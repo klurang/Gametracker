@@ -1,0 +1,58 @@
+name: NTE schedule and Pages
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '8,38,53 * * * *'
+    - cron: '23 * * * *'
+  push:
+    branches: [main]
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+concurrency:
+  group: gametracker-pages
+  cancel-in-progress: false
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python scripts/collect_nte.py --test
+      - name: Collect official notices (retain snapshot on error)
+        if: github.event_name == 'workflow_dispatch' || github.event.schedule == '23 * * * *'
+        run: python scripts/collect_nte.py
+        continue-on-error: true
+      - name: Test RSS parser
+        run: python scripts/collect_codes.py --test
+      - name: Collect redeem codes (experimental)
+        if: github.event_name != 'push'
+        run: python scripts/collect_codes.py
+        continue-on-error: true
+      - name: Save data changes
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add data/nte.json data/news.json data/codes.json
+          git diff --cached --quiet || (git commit -m 'Update NTE schedule' && git push)
+      - uses: actions/configure-pages@v5
+      - run: |
+          mkdir -p _site/data
+          cp index.html _site/
+          cp data/nte.json data/news.json data/codes.json _site/data/
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+  deploy:
+    needs: collect
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@v4
