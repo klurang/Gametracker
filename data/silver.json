@@ -2,7 +2,7 @@
   "schema": 1,
   "game": "silver",
   "mode": "automatic-partial",
-  "verified": "2026-12-16T16:56:50.045654+09:00",
+  "verified": "2026-12-16T17:21:29.290053+09:00",
   "events": [
     {
       "id": "silver-1057b025ac1ca3dde551",
@@ -18,8 +18,9 @@
       "done": false,
       "preview": false,
       "pickupKind": "new",
-      "image": "https://klurang.github.io/Gametracker/data/silver-banners/v10-pickup-1.jpg",
-      "imageSource": "https://s.elementagames.com/official/image/20261205/8077de49bfb34f8b913060a0b593fb6f.jpg"
+      "image": "https://s.elementagames.com/official/image/20261209/7f8f9b9c6eba44bf8f9437f4638a3376.png",
+      "imageSource": "https://silverpalace.elementagames.com/ko-kr/newsDetail?id=258",
+      "imageKind": "official-card"
     },
     {
       "id": "silver-9c9f074260c92c6524b0",
@@ -68,8 +69,9 @@
       "note": "",
       "done": false,
       "preview": false,
-      "image": "https://klurang.github.io/Gametracker/data/silver-banners/v10-event-stars.jpg",
-      "imageSource": "https://s.elementagames.com/official/image/20261211/53f5dd647beb4c31b645495a1ebdb87e.jpg"
+      "image": "https://s.elementagames.com/official/image/20261209/695f90b569ae4765aa27d301ed882013.png",
+      "imageSource": "https://silverpalace.elementagames.com/ko-kr/newsDetail?id=306",
+      "imageKind": "official-card"
     },
     {
       "id": "silver-69a3a9f118c7fb25247a",
