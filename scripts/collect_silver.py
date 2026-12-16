@@ -189,7 +189,9 @@ def parse(text,url,raw='',article_images=()):
 def merge(prior,row):
  if row.get("preview") and prior and not prior.get("preview"):return prior
  result={**prior,**row}
- if prior.get("image") and not row.get("image"):result["image"]=prior["image"]
+ if prior.get('image') and (not row.get('image') or (prior.get('imageKind')=='official-card' and row.get('imageKind')!='official-card')):
+  for key in ('image','imageSource','imageKind'):
+   if key in prior:result[key]=prior[key]
  if '서버 시간' in row.get('note',''):
   for k in ('start','end'):
    if len(row.get(k,''))==10 and prior.get(k,'')[:10]==row[k]: result[k]=prior[k]
@@ -230,86 +232,113 @@ def list_titles(text):
  return list(dict.fromkeys(lines[i+2] for i in range(len(lines)-2)
   if re.fullmatch(r'\d{4}-\d{2}-\d{2}',lines[i]) and lines[i+1] in ('뉴스','공지사항','이벤트')))
 
-def click_discovery():
+# Match a list thumbnail to its own heading, never to a neighbouring card.
+CARD_IMAGE_JS = r"""(heading) => {
+ const visible=e=>e.getBoundingClientRect().width>0 && e.getBoundingClientRect().height>0;
+ for(let node=heading.parentElement, depth=0;node && depth<7 && node!==document.body;node=node.parentElement,depth++){
+  if(node.querySelectorAll('h3').length!==1)break;
+  const hits=[];
+  for(const e of node.querySelectorAll('img, [style], picture source')){
+   if(e.tagName==='IMG'){
+    const r=e.getBoundingClientRect();
+    const w=e.naturalWidth||r.width, h=e.naturalHeight||r.height;
+    const src=e.currentSrc||e.getAttribute('data-src')||e.getAttribute('src');
+    if(src && visible(e) && w>=180 && h>=90 && w/h>=1.15 && w/h<=3.8)hits.push({src,w,h});
+   }else if(visible(e)){
+    const r=e.getBoundingClientRect();const bg=getComputedStyle(e).backgroundImage;
+    const m=bg.match(/^url\(["']?(.*?)["']?\)$/);
+    if(m && r.width>=180 && r.height>=90 && r.width/r.height>=1.15 && r.width/r.height<=3.8)hits.push({src:m[1],w:r.width,h:r.height});
+   }
+  }
+  if(hits.length){const distinct=[...new Set(hits.map(x=>x.src))];return distinct.length===1?hits[0]:null;}
+ }
+ return null;
+}"""
+
+def card_image(heading):
+ try:
+  im=heading.evaluate(CARD_IMAGE_JS,timeout=2000)
+  if not im:return ''
+  url=image_url(im.get('src',''),BASE)
+  host=urllib.parse.urlparse(url).hostname or ''
+  return url if host=='elementagames.com' or host.endswith('.elementagames.com') else ''
+ except Exception:return ''
+
+def card_banner(row,thumbnail,url):
+ # A single schedule parsed from this exact notice may inherit its own card image.
+ if thumbnail and row.get('type') in ('pickup','event') and not row.get('preview'):
+  return {**row,'image':thumbnail,'imageSource':url,'imageKind':'official-card'}
+ return row
+
+def click_discovery(deadline=None):
  from playwright.sync_api import sync_playwright
- found=set()
+ found=set(); thumbnails={}; deadline=deadline or time.monotonic()+115
  with sync_playwright() as pw:
   browser=pw.chromium.launch(headless=True)
   context=browser.new_context(locale='ko-KR')
   page=context.new_page()
   context.route('**/*',lambda route: route.abort() if route.request.resource_type in ('media','font') else route.continue_())
-  def activate(locator, label):
-   # The public list uses Vue click handlers. The confirmed loader blocks pointer events.
-   locator.evaluate('(el) => el.click()',timeout=2500)
-  cookie_checked=False
-  page_signatures={}
-  def read_titles():
-   return list_titles(page.locator('body').inner_text(timeout=3000))
-  def load(n):
-   nonlocal cookie_checked
-   page.goto(BASE+'news',wait_until='domcontentloaded',timeout=10000)
-   page.get_by_text('공지사항',exact=True).first.wait_for(timeout=6000)
-   try:
-    ok=page.get_by_role('button',name='OK',exact=True).first
-    if not cookie_checked and ok.count() and ok.is_visible():activate(ok,'cookie OK')
-    cookie_checked=True
-   except Exception as exc:print('Silver cookie notice:',str(exc)[:120],flush=True)
-   # Wait for a populated list, not merely the navigation tab.
-   before=[]
-   for _ in range(24):
-    before=read_titles()
-    if before:break
-    page.wait_for_timeout(250)
-   if not before:raise RuntimeError('page 1 list not loaded')
-   page_signatures[1]=tuple(before)
-   if n==1:return before
-   button=page.get_by_role('button',name=str(n),exact=True).last
-   if not button.count():button=page.get_by_text(str(n),exact=True).last
-   activate(button,'page '+str(n))
-   excluded={sig for k,sig in page_signatures.items() if k!=n}
+  def activate(locator):locator.evaluate('(el) => el.click()',timeout=2000)
+  def read_titles():return list_titles(page.locator('body').inner_text(timeout=2500))
+  def stable_titles(previous=None):
    last=None
-   for _ in range(32):
-    current=read_titles(); sig=tuple(current)
-    if current and sig not in excluded and sig==last:
-     if n in page_signatures and sig!=page_signatures[n]:
-      raise RuntimeError('page titles changed during traversal')
-     page_signatures[n]=sig
-     return current
-    last=sig
-    page.wait_for_timeout(250)
-   raise RuntimeError('pagination did not load distinct article titles')
-  def load_checked(n):
-   try:return load(n)
-   except Exception as exc:
-    print('Silver pagination retry:',n,str(exc).splitlines()[0][:100],flush=True)
-    return load(n)
-  # Recent three pages only; never report a repeated page as successful.
-  for n in range(1,4):
-   try:
-    titles=load_checked(n)
-    print('Silver v1.16 click page:',n,'titles=',len(titles),flush=True)
-    for title in titles[:6]:
-     try:
-      if read_titles()!=titles:load_checked(n)
-      previous=set(context.pages)
-      heading=page.locator('h3').filter(has_text=re.compile('^'+re.escape(title)+'$')).last
-      if not heading.count():heading=page.get_by_text(title,exact=True).last
-      activate(heading,title)
-      target=page;hit=set()
-      for _ in range(24):
-       new=[p for p in context.pages if p not in previous]
-       if new:target=new[-1]
-       hit=discover(target.url)
-       if hit:break
-       target.wait_for_timeout(250)
-      if hit and urllib.parse.urlparse(target.url).hostname=='silverpalace.elementagames.com':
-       found.update(hit);print('Silver click found:',title,sorted(hit),flush=True)
-      else:print('Silver click no detail:',title,target.url,flush=True)
-      if target is not page:target.close()
-     except Exception as exc:print('Silver click failed:',title,str(exc).splitlines()[0][:180],flush=True)
-   except Exception as exc:print('Silver pagination failed:',n,str(exc).splitlines()[0][:180],flush=True)
+   for _ in range(24):
+    if time.monotonic()>=deadline:raise TimeoutError('discovery budget reached')
+    current=read_titles()
+    if current and current==last and (previous is None or current!=previous):return current
+    last=current;page.wait_for_timeout(250)
+   raise RuntimeError('list did not change or populate')
+  def load(category,n):
+   page.goto(BASE+'news',wait_until='domcontentloaded',timeout=8000)
+   before=stable_titles()
+   if category!='최신':
+    tab=page.get_by_role('button',name=category,exact=True).first
+    if not tab.count():tab=page.get_by_text(category,exact=True).first
+    activate(tab);before=stable_titles(before)
+   if n>1:
+    button=page.locator('button.pager').filter(has_text=re.compile('^'+str(n)+'$')).first
+    if not button.count():button=page.get_by_role('button',name=str(n),exact=True).first
+    if not button.count():return []
+    activate(button);before=stable_titles(before)
+   return before
+  # Events contain the real pickup/event cover images. News and latest remain fallback sources.
+  for category,limit in [('이벤트',2),('뉴스',1),('최신',2)]:
+   if time.monotonic()>=deadline:break
+   for n in range(1,limit+1):
+    if time.monotonic()>=deadline:break
+    try:
+     titles=load(category,n)
+     if not titles:break
+     print('Silver category:',category,'page=',n,'titles=',len(titles),flush=True)
+     for title in titles[:6]:
+      if time.monotonic()>=deadline:break
+      # Skip unrelated guidance in fallback lists, but retain actual event and broadcast notices.
+      if category!='이벤트' and not re.search(r'픽업|공연|이벤트|버전|방송|프리뷰|출시|점검|지령|독백',title):continue
+      try:
+       if read_titles()!=titles:
+        if load(category,n)!=titles:raise RuntimeError('category list changed')
+       heading=page.locator('h3').filter(has_text=re.compile('^'+re.escape(title)+'$')).last
+       if not heading.count():continue
+       thumb=card_image(heading)
+       previous=set(context.pages);activate(heading);target=page;hit=set()
+       for _ in range(16):
+        if time.monotonic()>=deadline:break
+        new=[p for p in context.pages if p not in previous]
+        if new:target=new[-1]
+        hit=discover(target.url)
+        if hit:break
+        target.wait_for_timeout(250)
+       if hit and urllib.parse.urlparse(target.url).hostname=='silverpalace.elementagames.com':
+        found.update(hit)
+        for i in hit:
+         if thumb and (i not in thumbnails or category=='이벤트'):thumbnails[i]=thumb
+        print('Silver card found:',title,sorted(hit),'thumbnail=',bool(thumb),flush=True)
+       else:print('Silver card no detail:',title,flush=True)
+       if target is not page:target.close()
+      except Exception as exc:print('Silver card failed:',title,str(exc).splitlines()[0][:120],flush=True)
+    except Exception as exc:print('Silver category unavailable:',category,n,str(exc).splitlines()[0][:120],flush=True)
   browser.close()
- return found
+ return found,thumbnails
 
 def discover(raw):
  return set(re.findall(r'newsDetail(?:/)?\?id=(\d+)',raw))
@@ -427,17 +456,21 @@ def official_broadcast_rows(text,url,raw=''):
 
 def main():
  started=time.monotonic()
- old=json.loads(DATA.read_text()); events={e['id']:dict(e) for e in old['events']}; ids={'258','306','282','244','230','210'}; discovered=set(); errors=0; parsed=0
+ old=json.loads(DATA.read_text()); events={e['id']:dict(e) for e in old['events']}; ids={'258','306','282','244','230','210'}; discovered=set(); thumbnails={}; errors=0; parsed=0
  reviewed_chart(events)
  try:
-  discovered.update(click_discovery())
+  new_ids, thumbnails=click_discovery(started+120); discovered.update(new_ids)
  except Exception as exc:
   print('Silver discovery unavailable:',str(exc).splitlines()[0][:200]);errors+=1
  try:
-  for url,text,raw,images in rendered_pages([BASE+'newsDetail?id='+i for i in (['210']+sorted((ids|discovered)-{'210'},key=int,reverse=True))[:25]]):
+  for url,text,raw,images in rendered_pages([BASE+'newsDetail?id='+i for i in (['210']+sorted((ids|set(thumbnails)) - {'210'},key=int,reverse=True)+sorted(discovered-ids-set(thumbnails),key=int,reverse=True))[:25]]):
    if time.monotonic()-started>245:
     print('Silver detail budget reached; retaining prior records');break
    rows=parse(text,url,raw,images)
+   detail_id=next(iter(discover(url)), '')
+   schedule_rows=[r for r in rows if r['type'] in ('pickup','event') and not r.get('preview')]
+   if len(schedule_rows)==1 and thumbnails.get(detail_id):
+    original=schedule_rows[0]; rows=[card_banner(r,thumbnails[detail_id],url) if r is original else r for r in rows]
    extra=official_broadcast_rows(text,url,raw)
    rows.extend(r for r in extra if not any(x["id"]==r["id"] for x in rows))
    if images and '버전 일정표' in text and time.monotonic()-started<210:
@@ -462,7 +495,9 @@ def main():
  for e in events.values():
   if e.get('type')=='broadcast' and e.get('title')=='정식 출시 프리뷰 특별 방송' and e.get('start','')[:10]=='2026-12-05':
    if not e.get('url'):e['url']=BASE+'newsDetail?id=230'
- print('Silver v1.16 official notice broadcast fallback enabled; OCR requires explicit matching rows',flush=True)
+ print('Silver v1.17 official notice broadcast fallback enabled; OCR requires explicit matching rows',flush=True)
+ print('Silver card thumbnails:',len(thumbnails),flush=True)
+ print('Silver stored official card banners:',sum(e.get('imageKind')=='official-card' for e in events.values()),flush=True)
  print('Silver stored broadcasts:',sum(e.get('type')=='broadcast' for e in events.values()))
  print('Silver stored preview pickups:',sum(e.get('type')=='pickup' and e.get('preview') for e in events.values()))
  print('Silver stored banner images:',sum(bool(e.get('image')) for e in events.values()))
@@ -502,11 +537,14 @@ def test():
  assert not chart_text_rows('픽업 캐릭터 「테스트」 신규 2027/03/21 ~ 2027/03/01',BASE)
  assert official_broadcast_rows('1.1 버전 특별 방송 안내\n방송 일시: 2027년 2월 12일 오후 8시 30분 (KST)',BASE)[0]['start']=='2027-02-12T20:30'
  assert not official_broadcast_rows('1.1 버전 특별 방송 안내\n2027-02-12',BASE)
- print('Silver v1.16 parser, preview, broadcast, image and merge fixtures OK')
+ assert card_banner(formal,'https://s.elementagames.com/cover.jpg',BASE)['imageKind']=='official-card'
+ assert 'image' not in card_banner(r,'https://s.elementagames.com/cover.jpg',BASE)
+ assert merge(card_banner(formal,'https://s.elementagames.com/cover.jpg',BASE),{**formal,'image':'https://example.com/other.jpg'})['image'].endswith('cover.jpg')
+ print('Silver v1.17 parser, preview, broadcast, image and merge fixtures OK')
 if __name__=='__main__':
  if '--test' in sys.argv:test()
  else:
-  print('Silver v1.16: DOM-first discovery; 300-second safety limit',flush=True)
+  print('Silver v1.17: event-card-first discovery; 300-second safety limit',flush=True)
   signal.alarm(300)
   try:main()
   finally:signal.alarm(0)
