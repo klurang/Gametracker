@@ -1,5 +1,5 @@
 """Silver Palace official notices: bounded discovery, explicit dates, retain snapshot."""
-import datetime as dt, hashlib, json, re, sys, urllib.request, urllib.parse
+import datetime as dt, hashlib, json, re, sys, urllib.request, urllib.parse, signal, time
 from html.parser import HTMLParser
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]; DATA=ROOT/'data/silver.json'
@@ -81,10 +81,10 @@ def rendered_pages(urls):
   for url in urls:
    try:
     observed.clear()
-    page.goto(url,wait_until='domcontentloaded',timeout=20000)
-    try: page.wait_for_function("document.body && document.body.innerText.length > 500",timeout=7000)
+    page.goto(url,wait_until='domcontentloaded',timeout=10000)
+    try: page.wait_for_function("document.body && document.body.innerText.length > 500",timeout=4000)
     except Exception: pass
-    page.wait_for_timeout(1200)
+    page.wait_for_timeout(400)
     raw=page.content()+' '+ ' '.join('newsDetail?id='+i for i in observed)
     if '/news?' in url or url.endswith('/news'):
      print('Silver list text:',repr(page.locator('body').inner_text(timeout=5000)[:1500]))
@@ -106,25 +106,19 @@ def click_discovery():
   context=browser.new_context(locale='ko-KR')
   page=context.new_page()
   def activate(locator, label):
-   # The real site exposes Vue click targets rather than hyperlinks.
-   # Try ordinary interaction first, then dispatch the same DOM click if
-   # a loading/cookie overlay prevents pointer interaction.
-   try:
-    locator.click(timeout=2500)
-   except Exception as exc:
-    print('Silver pointer blocked:',label,str(exc)[:800])
-    locator.evaluate('(el) => el.click()',timeout=4000)
-    print('Silver DOM click:',label)
+   # The public list uses Vue click handlers. The confirmed loader blocks pointer events.
+   locator.evaluate('(el) => el.click()',timeout=2500)
+  cookie_checked=False
   def load(n):
-   page.goto(BASE+'news',wait_until='domcontentloaded',timeout=20000)
-   page.get_by_text('공지사항',exact=True).first.wait_for(timeout=12000)
+   nonlocal cookie_checked
+   page.goto(BASE+'news',wait_until='domcontentloaded',timeout=10000)
+   page.get_by_text('공지사항',exact=True).first.wait_for(timeout=6000)
    try:
     ok=page.get_by_role('button',name='OK',exact=True).first
     if not ok.count(): ok=page.get_by_text('OK',exact=True).first
-    if ok.is_visible():activate(ok,'cookie OK')
+    if not cookie_checked and ok.is_visible():activate(ok,'cookie OK')
+    cookie_checked=True
    except Exception as exc:print('Silver cookie notice:',str(exc)[:300])
-   try:page.wait_for_load_state('networkidle',timeout=5000)
-   except Exception:pass
    if n>1:
     before=list_titles(page.locator('body').inner_text())
     button=page.get_by_role('button',name=str(n),exact=True).last
@@ -135,15 +129,15 @@ def click_discovery():
      if current and current!=before:break
      page.wait_for_timeout(250)
     else:raise RuntimeError('pagination did not change article titles')
-   page.wait_for_timeout(500)
+   page.wait_for_timeout(250)
   # Recent three pages only; do not crawl the entire archive every hour.
   for n in range(1,4):
    try:
     load(n); titles=list_titles(page.locator('body').inner_text())
-    print('Silver v1.10 click page:',n,'titles=',len(titles))
+    print('Silver v1.11 click page:',n,'titles=',len(titles))
     for title in titles[:6]:
      try:
-      load(n)
+      if list_titles(page.locator('body').inner_text(timeout=3000)) != titles: load(n)
       previous=set(context.pages)
       heading=page.locator('h3').filter(has_text=re.compile('^'+re.escape(title)+'$')).last
       if not heading.count():heading=page.get_by_text(title,exact=True).last
@@ -159,8 +153,8 @@ def click_discovery():
        found.update(hit);print('Silver click found:',title,sorted(hit))
       else:print('Silver click no detail:',title,target.url)
       if target is not page:target.close()
-     except Exception as exc:print('Silver click failed:',title,str(exc)[:800])
-   except Exception as exc:print('Silver pagination failed:',n,str(exc)[:800])
+     except Exception as exc:print('Silver click failed:',title,str(exc).splitlines()[0][:180])
+   except Exception as exc:print('Silver pagination failed:',n,str(exc).splitlines()[0][:180])
   browser.close()
  return found
 
@@ -169,39 +163,20 @@ def discover(raw):
 
 def main():
  old=json.loads(DATA.read_text()); events={e['id']:e for e in old['events']}; ids={'258','306','282','244','230'}; discovered=set(); errors=0; parsed=0
- for suffix in ('news','news?id=196',''):
-  try:
-   p,raw=get(BASE+suffix)
-   for href in p.links:
-    u=urllib.parse.urljoin(BASE,href); parts=urllib.parse.urlparse(u)
-    if parts.hostname=='silverpalace.elementagames.com' and parts.path.endswith('/newsDetail'):
-     ident=urllib.parse.parse_qs(parts.query).get('id',[''])[0]
-     if ident.isdigit():discovered.add(ident)
-   discovered.update(discover(raw))
-  except Exception as e:print('Silver list unavailable:',e);errors+=1
- for ident in sorted(ids|discovered,key=int,reverse=True)[:25]:
-  url=BASE+'newsDetail?id='+ident
-  try:
-   p,_=get(url)
-   for row in parse('\n'.join(p.parts),url):
-    prev=next((e for e in events.values() if e.get('type')==row['type'] and e.get('title')==row['title'] and e.get('start','')[:10]==row['start'][:10]),{}); row['id']=prev.get('id',row['id']); events[row['id']]=merge(prev,row);parsed+=1
-  except Exception as e:print('Silver detail unavailable:',ident,e);errors+=1
- if not discovered or parsed==0:
-  try:
-   for url,text,raw in rendered_pages([BASE+'news',BASE+'news?id=196']):
-    found=discover(raw);discovered.update(found)
-    print('Silver browser list:',url,'text=',len(text),'links=',len(found))
-   try: discovered.update(click_discovery())
-   except Exception as exc: print('Silver click discovery unavailable:',str(exc)[:300]);errors+=1
-   for url,text,raw in rendered_pages([BASE+'newsDetail?id='+i for i in sorted(ids|discovered,key=int,reverse=True)[:25]]):
-    rows=parse(text,url)
-    print('Silver browser detail:',url,'text=',len(text),'parsed=',len(rows))
-    if not rows: print('Silver detail sample:',repr(text[:500]))
-    for row in rows:
-     prior=next((e for e in events.values() if e.get('type')==row['type'] and e.get('title')==row['title'] and e.get('start','')[:10]==row['start'][:10]),{})
-     if prior: row['id']=prior['id']
-     events[row['id']]=merge(prior,row);parsed+=1
-  except Exception as exc: print('Silver browser fallback unavailable:',str(exc)[:400]);errors+=1
+ try:
+  discovered.update(click_discovery())
+ except Exception as exc:
+  print('Silver discovery unavailable:',str(exc).splitlines()[0][:200]);errors+=1
+ try:
+  for url,text,raw in rendered_pages([BASE+'newsDetail?id='+i for i in sorted(ids|discovered,key=int,reverse=True)[:25]]):
+   rows=parse(text,url)
+   print('Silver browser detail:',url,'parsed=',len(rows),flush=True)
+   for row in rows:
+    prior=next((e for e in events.values() if e.get('type')==row['type'] and e.get('title')==row['title'] and e.get('start','')[:10]==row['start'][:10]),{})
+    if prior:row['id']=prior['id']
+    events[row['id']]=merge(prior,row);parsed+=1
+ except Exception as exc:
+  print('Silver browser detail unavailable:',str(exc).splitlines()[0][:200]);errors+=1
  print(f'Silver official discovery={len(discovered)} parsed={parsed} errors={errors}; stored={len(events)}')
  if parsed==0: print('No readable official schedule extracted; snapshot retained. JS-rendered site may require a separate adapter.');return
  payload={**old,'mode':'automatic-partial','verified':dt.datetime.now(KST).isoformat(),'events':list(events.values())}
@@ -218,4 +193,8 @@ def test():
  print('Silver explicit KST, ambiguous timezone and list title tests OK')
 if __name__=='__main__':
  if '--test' in sys.argv:test()
- else:main()
+ else:
+  print('Silver v1.11: DOM-first discovery; 300-second safety limit',flush=True)
+  signal.alarm(300)
+  try:main()
+  finally:signal.alarm(0)
