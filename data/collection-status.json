@@ -2,26 +2,29 @@
   "schema": 1,
   "collectors": {
     "nte": {
-      "lastStarted": "2026-12-16T12:33:08.430786+00:00",
-      "lastAttempt": "2026-12-16T12:33:33.166662+00:00",
+      "lastStarted": "2026-12-16T12:44:40.966231+00:00",
+      "lastAttempt": "2026-12-16T12:45:05.734877+00:00",
       "status": "ok",
       "exitCode": 0,
       "changed": false,
-      "lastSuccess": "2026-12-16T12:33:33.166662+00:00"
+      "lastSuccess": "2026-12-16T12:45:05.734877+00:00"
     },
     "silver": {
-      "lastStarted": "2026-12-16T12:34:21.917477+00:00",
-      "lastAttempt": "2026-12-16T12:36:39.726766+00:00",
-      "status": "partial",
+      "lastStarted": "2026-12-16T12:45:29.597293+00:00",
+      "lastAttempt": "2026-12-16T12:47:41.465800+00:00",
+      "status": "ok",
       "exitCode": 0,
-      "changed": false
+      "changed": false,
+      "lastSuccess": "2026-12-16T12:47:41.465800+00:00"
     },
     "codes": {
-      "lastStarted": "2026-12-16T12:36:39.818518+00:00",
-      "lastAttempt": "2026-12-16T12:36:40.055385+00:00",
-      "status": "partial",
+      "lastStarted": "2026-12-16T12:47:41.576618+00:00",
+      "lastAttempt": "2026-12-16T12:47:42.031017+00:00",
+      "status": "ok",
       "exitCode": 0,
-      "changed": false
+      "changed": true,
+      "lastChanged": "2026-12-16T12:47:42.031017+00:00",
+      "lastSuccess": "2026-12-16T12:47:42.031017+00:00"
     }
   }
 }
