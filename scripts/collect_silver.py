@@ -272,7 +272,7 @@ def card_banner(row,thumbnail,url):
 
 def click_discovery(deadline=None):
  from playwright.sync_api import sync_playwright
- found=set(); thumbnails={}; deadline=deadline or time.monotonic()+115
+ found=set(); thumbnails={}; seen_titles=set(); deadline=deadline or time.monotonic()+150
  with sync_playwright() as pw:
   browser=pw.chromium.launch(headless=True)
   context=browser.new_context(locale='ko-KR')
@@ -310,15 +310,19 @@ def click_discovery(deadline=None):
    return before
   # Events contain the real pickup/event cover images. News and latest remain fallback sources.
   for category,limit in [('이벤트',2),('뉴스',1),('최신',2)]:
-   if time.monotonic()>=deadline:break
+   if time.monotonic()>=deadline:
+    print('Silver category unavailable:',category,'discovery budget reached',flush=True);break
    for n in range(1,limit+1):
-    if time.monotonic()>=deadline:break
+    if time.monotonic()>=deadline:
+     print('Silver category unavailable:',category,n,'discovery budget reached',flush=True);break
     try:
      titles=load(category,n)
      if not titles:break
      print('Silver category:',category,'page=',n,'titles=',len(titles),flush=True)
      for title in titles[:6]:
-      if time.monotonic()>=deadline:break
+      if time.monotonic()>=deadline:
+       print('Silver category unavailable:',category,n,'discovery budget reached',flush=True);break
+      if title in seen_titles:continue
       # Skip unrelated guidance in fallback lists, but retain actual event and broadcast notices.
       if category!='이벤트' and not re.search(r'픽업|공연|이벤트|버전|방송|프리뷰|출시|점검|지령|독백',title):continue
       try:
@@ -337,6 +341,7 @@ def click_discovery(deadline=None):
         target.wait_for_timeout(250)
        if hit and urllib.parse.urlparse(target.url).hostname=='silverpalace.elementagames.com':
         found.update(hit)
+        seen_titles.add(title)
         for i in hit:
          if thumb and (i not in thumbnails or category=='이벤트'):thumbnails[i]=thumb
         print('Silver card found:',title,sorted(hit),'thumbnail=',bool(thumb),flush=True)
@@ -466,7 +471,7 @@ def main():
  old=json.loads(DATA.read_text()); events={e['id']:dict(e) for e in old['events']}; ids={'258','306','282','244','230','210'}; discovered=set(); thumbnails={}; errors=0; parsed=0
  reviewed_chart(events)
  try:
-  new_ids, thumbnails=click_discovery(started+120); discovered.update(new_ids)
+  new_ids, thumbnails=click_discovery(started+150); discovered.update(new_ids)
  except Exception as exc:
   print('Silver discovery unavailable:',str(exc).splitlines()[0][:200]);errors+=1
  try:
@@ -492,7 +497,8 @@ def main():
  except Exception as exc:
   print('Silver browser detail unavailable:',str(exc).splitlines()[0][:200]);errors+=1
  try:
-  videos=youtube() if time.monotonic()-started<255 else [];print('Silver YouTube OK:',len(videos),'supported entries',flush=True)
+  if time.monotonic()-started>=255:raise TimeoutError('collection budget reached')
+  videos=youtube();print('Silver YouTube OK:',len(videos),'supported entries',flush=True)
   for row in videos:
    prior=next((e for e in events.values() if e.get('type')==row['type'] and e.get('title')==row['title'] and e.get('start','')[:10]==row['start'][:10]),{})
    if prior:row['id']=prior['id']
@@ -502,7 +508,7 @@ def main():
  for e in events.values():
   if e.get('type')=='broadcast' and e.get('title')=='정식 출시 프리뷰 특별 방송' and e.get('start','')[:10]=='2026-12-05':
    if not e.get('url'):e['url']=BASE+'newsDetail?id=230'
- print('Silver v1.18 official notice broadcast fallback enabled; OCR requires explicit matching rows',flush=True)
+ print('Silver v1.19 official notice broadcast fallback enabled; OCR requires explicit matching rows',flush=True)
  print('Silver card thumbnails:',len(thumbnails),flush=True)
  print('Silver stored official card banners:',sum(e.get('imageKind')=='official-card' for e in events.values()),flush=True)
  for e in events.values():
@@ -549,11 +555,11 @@ def test():
  assert card_banner(formal,'https://s.elementagames.com/cover.jpg',BASE)['imageKind']=='official-card'
  assert 'image' not in card_banner(r,'https://s.elementagames.com/cover.jpg',BASE)
  assert merge(card_banner(formal,'https://s.elementagames.com/cover.jpg',BASE),{**formal,'image':'https://example.com/other.jpg'})['image'].endswith('cover.jpg')
- print('Silver v1.18 parser, preview, broadcast, image and merge fixtures OK')
+ print('Silver v1.19 parser, preview, broadcast, image and merge fixtures OK')
 if __name__=='__main__':
  if '--test' in sys.argv:test()
  else:
-  print('Silver v1.18: event-card-first discovery; 300-second safety limit',flush=True)
+  print('Silver v1.19: event-card-first discovery; 300-second safety limit',flush=True)
   signal.alarm(300)
   try:main()
   finally:signal.alarm(0)
