@@ -31,7 +31,8 @@ jobs:
         if: github.event_name == 'workflow_dispatch' || github.event.schedule == '23 * * * *'
         run: |
           python -m pip install playwright==1.51.0
-          python -m playwright install --with-deps chromium
+          python -m playwright install --with-deps --only-shell chromium
+          python -c "from playwright.sync_api import sync_playwright; p=sync_playwright().start(); b=p.chromium.launch(headless=True); print('Silver Chromium launch OK'); b.close(); p.stop()"
         continue-on-error: true
       - name: Collect Silver Palace notices
         if: github.event_name == 'workflow_dispatch' || github.event.schedule == '23 * * * *'
