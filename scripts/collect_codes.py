@@ -1,62 +1,121 @@
-"""Experimental RSS subscriber. Only explicit NTE codes with unambiguous status are accepted."""
-import json, re, sys, urllib.request, hashlib, xml.etree.ElementTree as ET
-from collections import Counter
+"""GAMETRACKER v0.96: Gachafeed RSS subscriber (NTE only)."""
+import hashlib
+import json
+import re
+import sys
+import urllib.request
+import xml.etree.ElementTree as ET
+from datetime import datetime, timedelta, timezone, date
 from pathlib import Path
-from datetime import datetime, timezone, timedelta
-P=Path(__file__).resolve().parents[1]/'data/codes.json'
-URL='https://gachafeed.moe/codes.xml'
-KST=timezone(timedelta(hours=9))
-def parse(raw):
-    root=ET.fromstring(raw)
-    if root.tag not in ('rss','{http://www.w3.org/2005/Atom}feed'): raise ValueError('Unexpected feed')
-    result=[]
-    for item in list(root.iter('item'))+list(root.iter('{http://www.w3.org/2005/Atom}entry')):
-        fields={x.tag.split('}')[-1]:''.join(x.itertext()).strip() for x in item}
-        title=fields.get('title',''); link=fields.get('link',''); game=fields.get('game','')
-        if not (re.search(r'neverness\s+to\s+everness|이환',title+' '+game,re.I) or re.search(r'gachafeed\.moe/(?:ko/)?nte/',link)): continue
-        code=fields.get('code','')
-        if not code:
-            m=re.fullmatch(r'(?:Neverness to Everness|이환)\s*[:–—-]\s*([A-Za-z0-9_-]{4,64})',title,re.I)
-            if m: code=m[1]
-        if not re.fullmatch(r'[A-Za-z0-9_-]{4,64}',code): continue
-        status=fields.get('status','').lower(); end=''
-        expiry=fields.get('expires') or fields.get('expiry') or fields.get('expiration') or ''
-        if expiry:
-            try:
-                dt=datetime.fromisoformat(expiry.replace('Z','+00:00'))
-                if dt.tzinfo is None: continue
-                end=dt.astimezone(KST).strftime('%Y-%m-%dT%H:%M')
-            except ValueError: continue
-        if status in ('expired','inactive','invalid'): active=False
-        elif status in ('active','working','valid') or end: active=not end or end>datetime.now(KST).strftime('%Y-%m-%dT%H:%M')
-        else: continue
-        result.append(dict(id='gf-'+hashlib.sha256(('nte:'+code).encode()).hexdigest()[:20],game='nte',type='code',title=code,code=code,end=end,active=active,url='https://gachafeed.moe/nte/codes/',source='gachafeed'))
-    return result
-if '--test' in sys.argv:
-    x=parse(b'<rss><channel><item><title>Neverness to Everness: TEST123</title><status>active</status></item><item><title>Neverness to Everness: OLD123</title><status>expired</status></item></channel></rss>'); assert len(x)==2 and x[0]['active'] and not x[1]['active']; print('fixture OK'); sys.exit()
-schedule=P.with_name('nte.json')
-try:
-    data=json.loads(schedule.read_text(encoding='utf-8'))
-    print('NTE schedule audit: mode=',data.get('mode'),'verified=',data.get('verified'))
-    for e in data.get('events',[]):
-        print('SCHEDULE',e.get('type'),e.get('title'),e.get('start'),'~',e.get('end'),'kind=',e.get('pickupKind',''), 'preview=',e.get('preview',False))
-except (OSError,ValueError) as exc:
-    print('Schedule audit unavailable:',exc)
-req=urllib.request.Request(URL,headers={'User-Agent':'GAMETRACKER personal RSS subscriber/0.95','Accept':'application/rss+xml, application/xml, text/xml'})
-with urllib.request.urlopen(req,timeout=25) as r: raw=r.read(2_000_000)
-items=parse(raw)
-if not items:
-    root=ET.fromstring(raw)
-    records=[x for x in root.iter() if x.tag.split('}')[-1] in ('item','entry')]
-    print('RSS diagnostic: root=',root.tag,'records=',len(records),'bytes=',len(raw))
-    print('Record fields:',dict(Counter(x.tag.split('}')[-1] for item in records for x in item)))
-    matches=[]
+from urllib.parse import urlparse
+
+P = Path(__file__).resolve().parents[1] / 'data/codes.json'
+URL = 'https://gachafeed.moe/codes.xml'
+KST = timezone(timedelta(hours=9))
+CODE = re.compile(r'[A-Za-z0-9_-]{4,64}')
+NAMES = {'neverness to everness', 'nte', '이환'}
+
+def parse(raw, now=None):
+    now = now or datetime.now(KST)
+    root = ET.fromstring(raw)
+    if root.tag != 'rss' or root.find('channel') is None:
+        raise ValueError('Unexpected RSS format')
+    records = root.findall('./channel/item')
+    result, matched, unsupported = [], 0, 0
     for item in records:
-        sample=ET.tostring(item,encoding='unicode')
-        if re.search(r'neverness|이환|/nte/|\bNTE\b',sample,re.I): matches.append(sample)
-    print('Possible NTE records:',len(matches))
-    for sample in (matches[:3] if matches else [ET.tostring(x,encoding='unicode') for x in records[:2]]):
-        print('Record example:',sample[:1800])
-    print('No verified NTE code records; prior data retained. No inference of zero active codes.')
-    sys.exit(0)
-old=json.loads(P.read_text()); merged={e['id']:e for e in old['events']}; merged.update({e['id']:e for e in items}); P.write_text(json.dumps({'schema':1,'events':list(merged.values()),'mode':'rss','checked':datetime.now(timezone.utc).isoformat()},ensure_ascii=False,indent=2)+'\n')
+        fields = {x.tag.split('}')[-1]: ''.join(x.itertext()).strip() for x in item}
+        title, link = fields.get('title', ''), fields.get('link', '')
+        u = urlparse(link)
+        m = re.fullmatch(r'(.+?)\s+code\s*:\s*([A-Za-z0-9_-]{4,64})', title, re.I)
+        category = fields.get('category', '').casefold().strip()
+        path = u.path.strip('/').split('/')
+        nte_link = u.scheme == 'https' and u.hostname == 'gachafeed.moe' and path in (['nte','codes'], ['ko','nte','codes'])
+        if not (nte_link or category in NAMES or (m and m[1].casefold().strip() in NAMES)):
+            continue
+        matched += 1
+        if not m or not CODE.fullmatch(m[2]) or not nte_link or m[1].casefold().strip() not in NAMES:
+            unsupported += 1
+            continue
+        code = m[2]
+        desc = fields.get('description', '').strip()
+        # The observed feed contains date-only expiry, with no timezone/time.
+        # Never invent a time. Keep that day's code until the date has passed in KST.
+        # A date-only deadline is stored separately, not as a fabricated exact time.
+        expiry_date = ''
+        end = ''
+        active = True
+        d = re.fullmatch(r'Expires\s+(\d{4}-\d{2}-\d{2})\.?', desc, re.I)
+        if d:
+            try:
+                expiry_date = date.fromisoformat(d[1]).isoformat()
+                active = expiry_date >= now.astimezone(KST).date().isoformat()
+            except ValueError:
+                unsupported += 1
+                continue
+        elif re.fullmatch(r'(?:expired|invalid|inactive)\.?', desc, re.I):
+            active = False
+        elif desc and not re.fullmatch(r'(?:no expir(?:y|ation)(?: date)?(?: specified| announced| known)?|expiry unknown|expiration unknown|unknown expiry|no known expiry|no expiration date known)\.?', desc, re.I):
+            unsupported += 1
+            continue
+        # RSS entry indicates reported code, not independent in-game validation.
+        result.append(dict(id='gf-'+hashlib.sha256(('nte:'+code).encode()).hexdigest()[:20],game='nte',type='code',title=code,code=code,end=end,expiryDate=expiry_date,active=active,url='https://gachafeed.moe/nte/codes/',source='gachafeed'))
+    return result, len(records), matched, unsupported
+
+def merge(old, incoming, now):
+    merged = {e['id']:e for e in old if isinstance(e,dict) and 'id' in e}
+    for e in incoming:
+        merged[e['id']] = e
+    today = now.astimezone(KST).date().isoformat()
+    for e in merged.values():
+        if e.get('expiryDate') and e['expiryDate'] < today:
+            e['active'] = False
+        if e.get('end') and e['end'] <= now.astimezone(KST).strftime('%Y-%m-%dT%H:%M'):
+            e['active'] = False
+    return list(merged.values())
+
+def test():
+    now = datetime(2026,12,16,12,tzinfo=KST)
+    def item(game, slug, code, desc):
+        return f'<item><title>{game} code: {code}</title><link>https://gachafeed.moe/{slug}/codes/</link><guid isPermaLink="false">{slug}:{code}</guid><category>{game}</category><description>{desc}</description></item>'
+    def feed(*items): return ('<rss><channel>'+''.join(items)+'</channel></rss>').encode()
+    other = item('Epic Seven','epic7','E7WC2026GG','Expires 2026-12-31')
+    a = item('Neverness to Everness','nte','TEST123','Expires 2026-12-31')
+    b = item('Neverness to Everness','nte','OLD123','Expires 2026-12-15')
+    c = item('Neverness to Everness','nte','TODAY123','Expires 2026-12-16')
+    d = item('Neverness to Everness','nte','BAD123','Expires 2026-99-99')
+    rows,total,matched,bad = parse(feed(other,a,b,c,d),now)
+    assert (total,matched,bad)==(5,4,1)
+    assert [e['active'] for e in rows]==[True,False,True]
+    assert rows[0]['end']=='' and rows[0]['expiryDate']=='2026-12-31'
+    assert parse(feed(other),now)==([],1,0,0)
+    assert len(merge(rows,rows,now))==3
+    assert not merge(rows,[],now+timedelta(days=1))[2]['active']
+    assert len(merge(rows,[],now))==3
+    print('RSS format, NTE filter, no-match, expiry, deduplication and retention tests OK')
+
+def main():
+    now = datetime.now(KST)
+    req = urllib.request.Request(URL,headers={'User-Agent':'GAMETRACKER personal RSS subscriber/0.96','Accept':'application/rss+xml, application/xml, text/xml'})
+    with urllib.request.urlopen(req,timeout=25) as r:
+        raw = r.read(2_000_001)
+    if len(raw)>2_000_000: raise ValueError('RSS exceeds size limit')
+    items,total,matched,unsupported = parse(raw,now)
+    old = json.loads(P.read_text(encoding='utf-8'))
+    if old.get('schema')!=1 or not isinstance(old.get('events'),list): raise ValueError('Invalid existing code data')
+    events = merge(old['events'],items,now)
+    print(f'RSS OK: {total} records; NTE matched={matched}; parsed={len(items)}; unsupported={unsupported}')
+    if matched==0: print('No NTE records in current RSS window; prior records retained (not proof that no active codes exist).')
+    if unsupported: print('Unrecognized NTE entries skipped; prior records retained.')
+    print(f'Stored NTE codes: {sum(bool(e.get("active")) for e in events)} reported active, {len(events)} total')
+    if events != old['events']:
+        payload = dict(schema=1,events=events,mode='rss',checked=now.astimezone(timezone.utc).isoformat())
+        tmp=P.with_suffix('.tmp'); tmp.write_text(json.dumps(payload,ensure_ascii=False,indent=2)+'\n',encoding='utf-8'); tmp.replace(P)
+    else: print('No data changes; existing JSON retained.')
+
+if __name__=='__main__':
+    if '--test' in sys.argv: test()
+    else:
+        try: main()
+        except Exception as exc:
+            print('RSS collection failed; prior data retained:',exc,file=sys.stderr)
+            sys.exit(1)
