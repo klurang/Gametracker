@@ -27,9 +27,15 @@ def entry(kind,title,start,end,url,**kw):
 D=r'(\d{4})[./-](\d{1,2})[./-](\d{1,2})\s+(\d{1,2}):(\d{2})(?::\d{2})?'
 def stamp(m): return dt.datetime(*map(int,m.groups())).isoformat(timespec='minutes')
 def parse(text,url):
- lines=[re.sub(r'\s+',' ',x).strip() for x in text.splitlines() if x.strip()]; out=[]
+ text=text.replace('\\~','~').replace('～','~'); lines=[re.sub(r'\s+',' ',x).strip() for x in text.splitlines() if x.strip()]; out=[]
  heading=next((x for x in lines if re.search(r'「[^」]+」\s*(?:기간 한정 공연|이벤트 안내|안내)',x) and len(x)<100),None)
- if not heading:return out
+ if not heading:
+  if 'Global Launch FAQs' in text:
+   m=re.search(r'officially launch on (\d{4})/(\d{1,2})/(\d{1,2}) at (\d{1,2}):(\d{2}) \(UTC\+8\)',text)
+   if m:
+    a=dt.datetime(*map(int,m.groups()),tzinfo=dt.timezone(dt.timedelta(hours=8))).astimezone(KST).replace(tzinfo=None).isoformat(timespec='minutes')
+    return [entry('update','1.0 버전 정식 출시',a,'',url)]
+  return out
  name=re.search(r'「([^」]+)」',heading)[1]; kind='pickup' if '기간 한정 공연' in heading else 'event'
  if kind=='pickup':
   m=re.search(r'한정\s*5성\s*캐릭터\s*「([^」]+)」',text)
@@ -37,30 +43,53 @@ def parse(text,url):
   name=m[1]
  for i,line in enumerate(lines):
   if not re.search(r'\[(?:오픈|이벤트) 기간\]',line):continue
-  s=' '.join(lines[i+1:i+3]); m=re.search(D+r'\s*~\s*'+D+r'\s*\(KST\)',s)
+  s=' '.join(lines[i+1:i+3]); m=re.search(D+r'\s*~\s*'+D+r'\s*\((KST|서버 시간)\)',s)
   try:
    if m:
-    a=dt.datetime(*map(int,m.groups()[:5])).isoformat(timespec='minutes'); b=dt.datetime(*map(int,m.groups()[5:])).isoformat(timespec='minutes')
+    a=dt.datetime(*map(int,m.groups()[:5])).isoformat(timespec='minutes'); b=dt.datetime(*map(int,m.groups()[5:10])).isoformat(timespec='minutes')
    else:
-    m=re.search(r'(?:서버 오픈 후|1\.0 버전 업데이트 이후)\s*~\s*'+D+r'\s*\(KST\)',s)
+    m=re.search(r'(?:서버 오픈 후|1\.0 버전 업데이트 이후)\s*~\s*'+D+r'\s*\((KST|서버 시간)\)',s)
     if not m:continue
-    a=LAUNCH;b=stamp(m)
-   if b>a:out.append(entry(kind,name,a,b,url));break
+    a=LAUNCH;b=dt.datetime(*map(int,m.groups()[:5])).isoformat(timespec='minutes')
+   if b>a:
+    server=m.groups()[-1]=='서버 시간'
+    note=('공식 공지 종료: '+b.replace('T',' ')+' (서버 시간). 한국 서버의 정확한 시각은 게임 내 표시 기준.') if server else ''
+    out.append(entry(kind,name,a[:10] if server else a,b[:10] if server else b,url,note=note));break
   except ValueError:continue
  return out
+
+def merge(prior,row):
+ result={**prior,**row}
+ if '서버 시간' in row.get('note',''):
+  for k in ('start','end'):
+   if len(row.get(k,''))==10 and prior.get(k,'')[:10]==row[k]: result[k]=prior[k]
+ return result
 
 def rendered_pages(urls):
  from playwright.sync_api import sync_playwright
  with sync_playwright() as pw:
   browser=pw.chromium.launch(headless=True)
   page=browser.new_page(locale='ko-KR')
+  observed=set()
+  def response(r):
+   try:
+    if r.request.resource_type in ('xhr','fetch') and 'elementagames.com' in (urllib.parse.urlparse(r.url).hostname or '') and 'json' in r.headers.get('content-type',''):
+     body=r.text()
+     if len(body)<2_000_000: observed.update(discover(body.replace('\\/','/')))
+   except Exception: pass
+  page.on('response',response)
   for url in urls:
    try:
+    observed.clear()
     page.goto(url,wait_until='domcontentloaded',timeout=20000)
     try: page.wait_for_function("document.body && document.body.innerText.length > 500",timeout=7000)
     except Exception: pass
     page.wait_for_timeout(1200)
-    yield url,page.locator('body').inner_text(timeout=5000),page.content()
+    raw=page.content()+' '+ ' '.join('newsDetail?id='+i for i in observed)
+    if '/news?' in url or url.endswith('/news'):
+     print('Silver list text:',repr(page.locator('body').inner_text(timeout=5000)[:1500]))
+     print('Silver list controls:',repr(page.locator('a,button,[role=button],[onclick]').evaluate_all('(els) => els.slice(0,40).map(e => ({text:e.innerText, href:e.getAttribute("href"), onclick:e.getAttribute("onclick")}))'))[:2500])
+    yield url,page.locator('body').inner_text(timeout=5000),raw
    except Exception as exc: print('Silver browser error:',url,str(exc)[:300])
   browser.close()
 
@@ -84,7 +113,7 @@ def main():
   try:
    p,_=get(url)
    for row in parse('\n'.join(p.parts),url):
-    prev=next((e for e in events.values() if e.get('type')==row['type'] and e.get('title')==row['title'] and e.get('start','')[:10]==row['start'][:10]),{}); row['id']=prev.get('id',row['id']); events[row['id']]={**prev,**row};parsed+=1
+    prev=next((e for e in events.values() if e.get('type')==row['type'] and e.get('title')==row['title'] and e.get('start','')[:10]==row['start'][:10]),{}); row['id']=prev.get('id',row['id']); events[row['id']]=merge(prev,row);parsed+=1
   except Exception as e:print('Silver detail unavailable:',ident,e);errors+=1
  if not discovered or parsed==0:
   try:
@@ -98,7 +127,7 @@ def main():
     for row in rows:
      prior=next((e for e in events.values() if e.get('type')==row['type'] and e.get('title')==row['title'] and e.get('start','')[:10]==row['start'][:10]),{})
      if prior: row['id']=prior['id']
-     events[row['id']]={**prior,**row};parsed+=1
+     events[row['id']]=merge(prior,row);parsed+=1
   except Exception as exc: print('Silver browser fallback unavailable:',str(exc)[:400]);errors+=1
  print(f'Silver official discovery={len(discovered)} parsed={parsed} errors={errors}; stored={len(events)}')
  if parsed==0: print('No readable official schedule extracted; snapshot retained. JS-rendered site may require a separate adapter.');return
@@ -108,7 +137,9 @@ def main():
 def test():
  t='「개미의 복수」 기간 한정 공연 오프닝\n한정 5성 캐릭터 「신데렐라」\n◇ [오픈 기간]\n◆ 2026/12/14 12:00 ~ 2027/1/4 11:59:59 (KST)'
  assert parse(t,BASE)[0]['title']=='신데렐라'
- assert not parse(t.replace('KST','서버 시간'),BASE)
+ assert parse(t.replace('KST','서버 시간'),BASE)[0]['end']=='2027-01-04'
+ assert parse('「탐정의 지령」 안내\n◇ [오픈 기간]\n◆ 1.0 버전 업데이트 이후 ~ 2027/2/17 03:59:59 (서버 시간)',BASE)[0]['end']=='2027-02-17'
+ assert parse('Silver Palace Global Launch FAQs\nThe game will officially launch on 2026/12/14 at 11:00 (UTC+8).',BASE)[0]['start']==LAUNCH
  assert parse('「별을 줍는 밤」 이벤트 안내\n◇ [이벤트 기간]\n◆ 1.0 버전 업데이트 이후 ~ 2027/1/25 06:59:59 (KST)',BASE)[0]['end']=='2027-01-25T06:59'
  print('Silver explicit KST and ambiguous timezone tests OK')
 if __name__=='__main__':
