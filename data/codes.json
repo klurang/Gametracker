@@ -12,7 +12,7 @@
       "active": true,
       "url": "https://gachafeed.moe/silverpalace/codes/",
       "source": "gachafeed",
-      "note": "2026-12-16 출처 확인본 · 게임 내 사용 미검증"
+      "note": "만료일 미확인 · 게임 내 사용 미검증"
     },
     {
       "id": "gf-7034a249258774d17673",
@@ -25,7 +25,7 @@
       "active": true,
       "url": "https://gachafeed.moe/silverpalace/codes/",
       "source": "gachafeed",
-      "note": "2026-12-16 출처 확인본 · 게임 내 사용 미검증"
+      "note": "만료일 미확인 · 게임 내 사용 미검증"
     },
     {
       "id": "gf-9027a941f4e8593f773b",
@@ -38,7 +38,7 @@
       "active": true,
       "url": "https://gachafeed.moe/silverpalace/codes/",
       "source": "gachafeed",
-      "note": "2026-12-16 출처 확인본 · 게임 내 사용 미검증"
+      "note": "만료일 미확인 · 게임 내 사용 미검증"
     },
     {
       "id": "gf-0ab9b6e23302eedec130",
@@ -52,8 +52,34 @@
       "url": "https://gachafeed.moe/silverpalace/codes/",
       "source": "gachafeed",
       "note": "2026-12-16 출처 확인본 · 게임 내 사용 미검증"
+    },
+    {
+      "id": "gf-ed66a2e7098be9cab286",
+      "game": "silver",
+      "type": "code",
+      "title": "JPOOH",
+      "code": "JPOOH",
+      "end": "",
+      "expiryDate": "",
+      "active": true,
+      "url": "https://gachafeed.moe/silverpalace/codes/",
+      "source": "gachafeed",
+      "note": "만료일 미확인 · 게임 내 사용 미검증"
+    },
+    {
+      "id": "gf-91411a97df7b6deff005",
+      "game": "silver",
+      "type": "code",
+      "title": "SILVERGIFT",
+      "code": "SILVERGIFT",
+      "end": "",
+      "expiryDate": "",
+      "active": true,
+      "url": "https://gachafeed.moe/silverpalace/codes/",
+      "source": "gachafeed",
+      "note": "만료일 미확인 · 게임 내 사용 미검증"
     }
   ],
   "mode": "rss",
-  "checked": "2026-12-16T00:46:39.210828+00:00"
+  "checked": "2026-12-16T00:55:46.289089+00:00"
 }
