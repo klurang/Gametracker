@@ -80,7 +80,7 @@ def broadcast(title,text,url):
  return []
 def youtube_rss():
  url='https://www.youtube.com/feeds/videos.xml?channel_id='+CHANNEL
- with urllib.request.urlopen(urllib.request.Request(url,headers={'User-Agent':'GAMETRACKER schedule reader/1.13'}),timeout=10) as r: raw=r.read(2_000_001)
+ with urllib.request.urlopen(urllib.request.Request(url,headers={'User-Agent':'GAMETRACKER schedule reader/1.14'}),timeout=10) as r: raw=r.read(2_000_001)
  if len(raw)>2_000_000:raise ValueError('feed too large')
  root=ET.fromstring(raw); rows=[]
  for el in root.findall('a:entry',ATOM):
@@ -267,7 +267,7 @@ def click_discovery():
   for n in range(1,4):
    try:
     load(n); titles=list_titles(page.locator('body').inner_text())
-    print('Silver v1.13 click page:',n,'titles=',len(titles))
+    print('Silver v1.14 click page:',n,'titles=',len(titles))
     for title in titles[:6]:
      try:
       if list_titles(page.locator('body').inner_text(timeout=3000)) != titles: load(n)
@@ -294,9 +294,75 @@ def click_discovery():
 def discover(raw):
  return set(re.findall(r'newsDetail(?:/)?\?id=(\d+)',raw))
 
+# Reviewed official 1.0 timetable. Coordinates are normalized to the published
+# image, not guessed from OCR. Unknown images never inherit these coordinates.
+CHART_URL='https://s.elementagames.com/official/image/20261205/8077de49bfb34f8b913060a0b593fb6f.jpg'
+EVENT_CHART='https://s.elementagames.com/official/image/20261211/53f5dd647beb4c31b645495a1ebdb87e.jpg'
+CHART_NOTICE=BASE+'newsDetail?id=210'
+BANNER_DIR=ROOT/'data'/'silver-banners'
+PUBLIC_BANNERS='https://klurang.github.io/Gametracker/data/silver-banners/'
+CHART_ROWS=[('신데렐라','2026-12-14','2027-01-04',(100,222,313,274)),('붉은 장미','2027-01-04','2027-01-25',(313,222,527,274)),('분젠','2027-01-25','',(528,278,743,330))]
+def crop_banner(url,box,base_size,name):
+ from PIL import Image
+ import io
+ dest=BANNER_DIR/(name+'.jpg')
+ if not dest.exists():
+  with urllib.request.urlopen(urllib.request.Request(url,headers={'User-Agent':'Mozilla/5.0'}),timeout=8) as r: data=r.read(12_000_001)
+  if len(data)>12_000_000:raise ValueError('image too large')
+  with Image.open(io.BytesIO(data)) as im:
+   if im.size != ((1920,1200) if url==CHART_URL else (1920,1296)):raise ValueError('unexpected chart dimensions')
+   x,y=im.width/base_size[0],im.height/base_size[1]
+   rect=tuple(round(v*(x if i%2==0 else y)) for i,v in enumerate(box))
+   BANNER_DIR.mkdir(parents=True,exist_ok=True)
+   tmp=dest.with_suffix('.tmp');im.crop(rect).convert('RGB').save(tmp,format='JPEG',quality=94);tmp.replace(dest)
+ return PUBLIC_BANNERS+dest.name
+
+def reviewed_chart(events):
+ # The official image explicitly marks the start of each phase; last end unknown.
+ for i,(name,start,end,box) in enumerate(CHART_ROWS):
+  prior=next((e for e in events.values() if e.get('type')=='pickup' and e.get('title')==name and e.get('start','')[:10]==start),{})
+  row=entry('pickup',name,start,end,CHART_NOTICE,preview=True,note='공식 버전 일정표 · 정확한 시간은 정식 공지 기준')
+  row['pickupKind']='new'
+  if prior:row['id']=prior['id']
+  result=merge(prior,row)
+  if result.get('preview'):result.update(url=CHART_NOTICE,note=row['note'])
+  if not result.get('image'):
+   try:result.update(image=crop_banner(CHART_URL,box,(1000,625),'v10-pickup-'+str(i+1)),imageSource=CHART_URL)
+   except Exception as exc:print('Silver chart crop unavailable:',name,str(exc)[:120],flush=True)
+  events[row['id']]=result
+ for e in events.values():
+  if e.get('type')=='event' and e.get('title')=='별을 줍는 밤' and e.get('start','')[:10]=='2026-12-14' and not e.get('image'):
+   try:e.update(image=crop_banner(EVENT_CHART,(400,381,776,425),(1000,675),'v10-event-stars'),imageSource=EVENT_CHART)
+   except Exception as exc:print('Silver chart crop unavailable: stars',str(exc)[:120],flush=True)
+  if e.get('type')=='broadcast' and e.get('start','')[:10]=='2026-12-05' and '프리뷰' in e.get('title',''):
+   e['url']='https://www.youtube.com/watch?v=vKlkViUQeXc'
+ print('Silver reviewed 1.0 chart: 3 pickup phases; official broadcast link verified',flush=True)
+
+def image_schedule_rows(images,url):
+ # Future image notices: conservative OCR of explicit full-date text only.
+ # A timeline with spatial columns is not a valid text date range.
+ import subprocess,tempfile
+ out=[]
+ for im in images[:2]:
+  src=im.get('src',''); host=urllib.parse.urlparse(src).hostname
+  if src in (CHART_URL,EVENT_CHART) or host!='s.elementagames.com' or not src.startswith('https://'):continue
+  if im.get('w',0)<800 or im.get('h',0)<400:continue
+  try:
+   with urllib.request.urlopen(src,timeout=6) as r: data=r.read(12_000_001)
+   if len(data)>12_000_000:continue
+   with tempfile.TemporaryDirectory() as td:
+    f=Path(td)/'chart';f.write_bytes(data)
+    result=subprocess.run(['tesseract',str(f),'stdout','-l','kor+eng','--psm','6'],capture_output=True,text=True,timeout=12)
+   if result.returncode:raise ValueError('OCR failed')
+   # OCR text is evidence for review, not authoritative schedule data.
+   print('Silver image OCR review:',url,repr(result.stdout[:1000]),flush=True)
+  except Exception as exc:print('Silver image OCR unavailable:',str(exc)[:120],flush=True)
+ return out
+
 def main():
  started=time.monotonic()
- old=json.loads(DATA.read_text()); events={e['id']:e for e in old['events']}; ids={'258','306','282','244','230'}; discovered=set(); errors=0; parsed=0
+ old=json.loads(DATA.read_text()); events={e['id']:dict(e) for e in old['events']}; ids={'258','306','282','244','230'}; discovered=set(); errors=0; parsed=0
+ reviewed_chart(events)
  try:
   discovered.update(click_discovery())
  except Exception as exc:
@@ -306,6 +372,8 @@ def main():
    if time.monotonic()-started>245:
     print('Silver detail budget reached; retaining prior records');break
    rows=parse(text,url,raw,images)
+   if images and '버전 일정표' in text and time.monotonic()-started<210:
+    image_schedule_rows(images,url)
    if images and (rows or re.search('버전 일정표|특별 방송',text)):
     print('Silver article image candidates:',url, json.dumps(images,ensure_ascii=False)[:1800],flush=True)
    print('Silver browser detail:',url,'parsed=',len(rows),flush=True)
@@ -330,7 +398,7 @@ def main():
  print('Silver stored preview pickups:',sum(e.get('type')=='pickup' and e.get('preview') for e in events.values()))
  print('Silver stored banner images:',sum(bool(e.get('image')) for e in events.values()))
  print(f'Silver official discovery={len(discovered)} parsed={parsed} errors={errors}; stored={len(events)}')
- if parsed==0: print('No readable official schedule extracted; snapshot retained. JS-rendered site may require a separate adapter.');return
+ if parsed==0: print('No new readable official schedule extracted; preserving prior records and reviewed chart.')
  payload={**old,'mode':'automatic-partial','verified':dt.datetime.now(KST).isoformat(),'events':list(events.values())}
  if payload['events']!=old['events']:
   tmp=DATA.with_suffix('.tmp');tmp.write_text(json.dumps(payload,ensure_ascii=False,indent=2)+'\n');tmp.replace(DATA)
@@ -358,11 +426,13 @@ def test():
  assert youtube_page_rows('var ytInitialData = '+json.dumps(fixture)+';')[0]['title']=='2.0 버전 특별 방송'
  del fixture['videoRenderer']['upcomingEventData']
  assert not youtube_page_rows('var ytInitialData = '+json.dumps(fixture)+';')
- print('Silver v1.13 parser, preview, broadcast, image and merge fixtures OK')
+ assert len(CHART_ROWS)==3 and CHART_ROWS[-1][2]==''
+ assert all(0<=b[0]<b[2]<=1000 and 0<=b[1]<b[3]<=625 for _,_,_,b in CHART_ROWS)
+ print('Silver v1.14 parser, preview, broadcast, image and merge fixtures OK')
 if __name__=='__main__':
  if '--test' in sys.argv:test()
  else:
-  print('Silver v1.13: DOM-first discovery; 300-second safety limit',flush=True)
+  print('Silver v1.14: DOM-first discovery; 300-second safety limit',flush=True)
   signal.alarm(300)
   try:main()
   finally:signal.alarm(0)
