@@ -1,4 +1,4 @@
-"""GAMETRACKER v0.96: Gachafeed RSS subscriber (NTE only)."""
+"""GAMETRACKER: Gachafeed RSS subscriber (NTE/Silver) with reviewed expiry correction."""
 import hashlib
 import json
 import re
@@ -58,6 +58,8 @@ def parse(raw, now=None):
             try:
                 expiry_date = date.fromisoformat(d[1]).isoformat()
                 active = expiry_date >= now.astimezone(KST).date().isoformat()
+                if (game,code.upper()) in REVIEWED_EXPIRY:
+                    active = REVIEWED_EXPIRY[(game,code.upper())] > now.astimezone(KST).strftime('%Y-%m-%dT%H:%M')
             except ValueError:
                 unsupported += 1
                 reject('invalid expiry date')
@@ -75,8 +77,12 @@ def parse(raw, now=None):
         result.append(dict(id='gf-'+hashlib.sha256((slug+':'+code).encode()).hexdigest()[:20],game=game,type='code',title=code,code=code,end=end,expiryDate=expiry_date,active=active,url=f'https://gachafeed.moe/{slug}/codes/',source='gachafeed',note='만료일 미확인 · 게임 내 사용 미검증' if not expiry_date and active else ''))
     return result, len(records), matched, unsupported
 
+# Reviewed launch-code deadline: 2026-12-21 23:59 UTC+8 = 2026-12-22 00:59 KST.
+# https://www.gachatiers.com/ko/silver-palace/codes/
+REVIEWED_EXPIRY = {('silver', 'SILVERPALACE1214'): '2026-12-22T00:59'}
+
 def merge(old, incoming, now):
-    merged = {e['id']:e for e in old if isinstance(e,dict) and 'id' in e}
+    merged = {e['id']:dict(e) for e in old if isinstance(e,dict) and 'id' in e}
     for e in incoming:
         previous = merged.get(e['id'], {})
         if not e.get('expiryDate') and not e.get('end'):
@@ -87,6 +93,12 @@ def merge(old, incoming, now):
         merged[e['id']] = e
     today = now.astimezone(KST).date().isoformat()
     for e in merged.values():
+        reviewed = REVIEWED_EXPIRY.get((e.get('game'), str(e.get('code','')).upper()))
+        if reviewed:
+            e['end'] = reviewed
+            e['expiryDate'] = reviewed[:10]
+            if e.get('note','').startswith('만료일 미확인'):
+                e['note'] = '게임 내 사용 미검증'
         if e.get('expiryDate') and e['expiryDate'] < today:
             e['active'] = False
         if e.get('end') and e['end'] <= now.astimezone(KST).strftime('%Y-%m-%dT%H:%M'):
@@ -118,6 +130,13 @@ def test():
     assert unknown[2:] == (1,0) and unknown[0][0]['expiryDate'] == '' and unknown[0][0]['active']
     known = parse(feed(item('Silver Palace','silverpalace','JPOOH','Expires 2026-12-31')),now)[0]
     assert merge(known,unknown[0],now)[0]['expiryDate']=='2026-12-31'
+    launch = parse(feed(item('Silver Palace','silverpalace','SILVERPALACE1214','Expires 2026-12-21')),now)[0]
+    corrected = merge([],launch,now)[0]
+    assert corrected['end']=='2026-12-22T00:59' and corrected['expiryDate']=='2026-12-22'
+    assert merge([corrected],[],datetime(2026,12,22,0,58,tzinfo=KST))[0]['active']
+    assert not merge([corrected],[],datetime(2026,12,22,0,59,tzinfo=KST))[0]['active']
+    assert merge([corrected],launch,now)[0]['end']==corrected['end']
+    print('Reviewed Silver launch expiry tests OK')
     print('RSS format, NTE/Silver filter, no-match, expiry, deduplication and retention tests OK')
 
 def main():
@@ -133,7 +152,7 @@ def main():
     if not any(e.get('game')=='silver' for e in prior):
         seeds=[]
         for code in ('SP1214','SP777','SP888','SILVERPALACE1214'):
-            seeds.append(dict(id='gf-'+hashlib.sha256(('silverpalace:'+code).encode()).hexdigest()[:20],game='silver',type='code',title=code,code=code,end='',expiryDate='2026-12-21' if code=='SILVERPALACE1214' else '',active=True,url='https://gachafeed.moe/silverpalace/codes/',source='gachafeed',note='2026-12-16 출처 확인본 · 게임 내 사용 미검증'))
+            seeds.append(dict(id='gf-'+hashlib.sha256(('silverpalace:'+code).encode()).hexdigest()[:20],game='silver',type='code',title=code,code=code,end='',expiryDate='2026-12-22' if code=='SILVERPALACE1214' else '',active=True,url='https://gachafeed.moe/silverpalace/codes/',source='gachafeed',note='2026-12-16 출처 확인본 · 게임 내 사용 미검증'))
         prior=merge(prior,seeds,now)
     events = merge(prior,items,now)
     print(f'RSS OK: {total} records; Supported games matched={matched}; parsed={len(items)}; unsupported={unsupported}')
