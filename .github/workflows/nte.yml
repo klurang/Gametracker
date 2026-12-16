@@ -26,6 +26,11 @@ jobs:
         if: github.event_name == 'workflow_dispatch' || github.event.schedule == '23 * * * *'
         run: python scripts/collect_nte.py
         continue-on-error: true
+      - run: python scripts/collect_silver.py --test
+      - name: Collect Silver Palace notices
+        if: github.event_name == 'workflow_dispatch' || github.event.schedule == '23 * * * *'
+        run: python scripts/collect_silver.py
+        continue-on-error: true
       - name: Test RSS parser
         run: python scripts/collect_codes.py --test
       - name: Collect redeem codes (experimental)
@@ -36,13 +41,13 @@ jobs:
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add data/nte.json data/news.json data/codes.json
+          git add data/nte.json data/news.json data/codes.json data/silver.json
           git diff --cached --quiet || (git commit -m 'Update NTE schedule' && git push)
       - uses: actions/configure-pages@v5
       - run: |
           mkdir -p _site/data
           cp index.html _site/
-          cp data/nte.json data/news.json data/codes.json _site/data/
+          cp data/nte.json data/news.json data/codes.json data/silver.json _site/data/
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
