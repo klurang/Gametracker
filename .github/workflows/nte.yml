@@ -49,9 +49,7 @@ jobs:
       - name: Collect upcoming game news
         if: github.event_name == 'workflow_dispatch' || github.event.schedule == '23 0,6,12,18 * * *'
         run: |
-          python -m pip install beautifulsoup4
-          python scripts/collect_news.py --test
-          python scripts/collect_news.py
+          python scripts/collect_status.py news
         continue-on-error: true
       - name: Save data changes
         run: |
