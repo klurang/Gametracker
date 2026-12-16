@@ -1,6 +1,59 @@
 {
   "schema": 1,
-  "events": [],
-  "mode": "snapshot",
-  "checked": "2026-12-16"
+  "events": [
+    {
+      "id": "gf-9b2b283cf015080bb929",
+      "game": "silver",
+      "type": "code",
+      "title": "SP1214",
+      "code": "SP1214",
+      "end": "",
+      "expiryDate": "",
+      "active": true,
+      "url": "https://gachafeed.moe/silverpalace/codes/",
+      "source": "gachafeed",
+      "note": "2026-12-16 출처 확인본 · 게임 내 사용 미검증"
+    },
+    {
+      "id": "gf-7034a249258774d17673",
+      "game": "silver",
+      "type": "code",
+      "title": "SP777",
+      "code": "SP777",
+      "end": "",
+      "expiryDate": "",
+      "active": true,
+      "url": "https://gachafeed.moe/silverpalace/codes/",
+      "source": "gachafeed",
+      "note": "2026-12-16 출처 확인본 · 게임 내 사용 미검증"
+    },
+    {
+      "id": "gf-9027a941f4e8593f773b",
+      "game": "silver",
+      "type": "code",
+      "title": "SP888",
+      "code": "SP888",
+      "end": "",
+      "expiryDate": "",
+      "active": true,
+      "url": "https://gachafeed.moe/silverpalace/codes/",
+      "source": "gachafeed",
+      "note": "2026-12-16 출처 확인본 · 게임 내 사용 미검증"
+    },
+    {
+      "id": "gf-0ab9b6e23302eedec130",
+      "game": "silver",
+      "type": "code",
+      "title": "SILVERPALACE1214",
+      "code": "SILVERPALACE1214",
+      "end": "",
+      "expiryDate": "2026-12-21",
+      "active": true,
+      "url": "https://gachafeed.moe/silverpalace/codes/",
+      "source": "gachafeed",
+      "note": "2026-12-16 출처 확인본 · 게임 내 사용 미검증"
+    }
+  ],
+  "mode": "rss",
+  "checked": "2026-12-16T00:46:39.210828+00:00"
 }
