@@ -14,6 +14,7 @@ URL = 'https://gachafeed.moe/codes.xml'
 KST = timezone(timedelta(hours=9))
 CODE = re.compile(r'[A-Za-z0-9_-]{4,64}')
 NAMES = {'neverness to everness', 'nte', '이환'}
+SILVER_NAMES = {'silver palace','silverpalace','실버 팰리스'}
 
 def parse(raw, now=None):
     now = now or datetime.now(KST)
@@ -30,10 +31,13 @@ def parse(raw, now=None):
         category = fields.get('category', '').casefold().strip()
         path = u.path.strip('/').split('/')
         nte_link = u.scheme == 'https' and u.hostname == 'gachafeed.moe' and path in (['nte','codes'], ['ko','nte','codes'])
-        if not (nte_link or category in NAMES or (m and m[1].casefold().strip() in NAMES)):
+        silver_link = u.scheme == 'https' and u.hostname == 'gachafeed.moe' and path in (['silverpalace','codes'], ['ko','silverpalace','codes'])
+        names = SILVER_NAMES if silver_link or category in SILVER_NAMES else NAMES
+        slug, game = ('silverpalace','silver') if names is SILVER_NAMES else ('nte','nte')
+        if not (nte_link or silver_link or category in names or (m and m[1].casefold().strip() in names)):
             continue
         matched += 1
-        if not m or not CODE.fullmatch(m[2]) or not nte_link or m[1].casefold().strip() not in NAMES:
+        if not m or not CODE.fullmatch(m[2]) or not (silver_link if game=='silver' else nte_link) or m[1].casefold().strip() not in names:
             unsupported += 1
             continue
         code = m[2]
@@ -58,7 +62,7 @@ def parse(raw, now=None):
             unsupported += 1
             continue
         # RSS entry indicates reported code, not independent in-game validation.
-        result.append(dict(id='gf-'+hashlib.sha256(('nte:'+code).encode()).hexdigest()[:20],game='nte',type='code',title=code,code=code,end=end,expiryDate=expiry_date,active=active,url='https://gachafeed.moe/nte/codes/',source='gachafeed'))
+        result.append(dict(id='gf-'+hashlib.sha256((slug+':'+code).encode()).hexdigest()[:20],game=game,type='code',title=code,code=code,end=end,expiryDate=expiry_date,active=active,url=f'https://gachafeed.moe/{slug}/codes/',source='gachafeed'))
     return result, len(records), matched, unsupported
 
 def merge(old, incoming, now):
@@ -91,7 +95,8 @@ def test():
     assert len(merge(rows,rows,now))==3
     assert not merge(rows,[],now+timedelta(days=1))[2]['active']
     assert len(merge(rows,[],now))==3
-    print('RSS format, NTE filter, no-match, expiry, deduplication and retention tests OK')
+    assert parse(feed(item('Silver Palace','silverpalace','SPTEST','Expires 2026-12-31')),now)[0][0]['game']=='silver'
+    print('RSS format, NTE/Silver filter, no-match, expiry, deduplication and retention tests OK')
 
 def main():
     now = datetime.now(KST)
@@ -102,11 +107,17 @@ def main():
     items,total,matched,unsupported = parse(raw,now)
     old = json.loads(P.read_text(encoding='utf-8'))
     if old.get('schema')!=1 or not isinstance(old.get('events'),list): raise ValueError('Invalid existing code data')
-    events = merge(old['events'],items,now)
-    print(f'RSS OK: {total} records; NTE matched={matched}; parsed={len(items)}; unsupported={unsupported}')
-    if matched==0: print('No NTE records in current RSS window; prior records retained (not proof that no active codes exist).')
-    if unsupported: print('Unrecognized NTE entries skipped; prior records retained.')
-    print(f'Stored NTE codes: {sum(bool(e.get("active")) for e in events)} reported active, {len(events)} total')
+    prior=old['events']
+    if not any(e.get('game')=='silver' for e in prior):
+        seeds=[]
+        for code in ('SP1214','SP777','SP888','SILVERPALACE1214'):
+            seeds.append(dict(id='gf-'+hashlib.sha256(('silverpalace:'+code).encode()).hexdigest()[:20],game='silver',type='code',title=code,code=code,end='',expiryDate='2026-12-21' if code=='SILVERPALACE1214' else '',active=True,url='https://gachafeed.moe/silverpalace/codes/',source='gachafeed',note='2026-12-16 출처 확인본 · 게임 내 사용 미검증'))
+        prior=merge(prior,seeds,now)
+    events = merge(prior,items,now)
+    print(f'RSS OK: {total} records; Supported games matched={matched}; parsed={len(items)}; unsupported={unsupported}')
+    if matched==0: print('No supported game records in current RSS window; prior records retained (not proof that no active codes exist).')
+    if unsupported: print('Unrecognized supported entries skipped; prior records retained.')
+    print(f'Stored supported codes: {sum(bool(e.get("active")) for e in events)} reported active, {len(events)} total')
     if events != old['events']:
         payload = dict(schema=1,events=events,mode='rss',checked=now.astimezone(timezone.utc).isoformat())
         tmp=P.with_suffix('.tmp'); tmp.write_text(json.dumps(payload,ensure_ascii=False,indent=2)+'\n',encoding='utf-8'); tmp.replace(P)

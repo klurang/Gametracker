@@ -1,0 +1,84 @@
+"""Silver Palace official notices: bounded discovery, explicit dates, retain snapshot."""
+import datetime as dt, hashlib, json, re, sys, urllib.request, urllib.parse
+from html.parser import HTMLParser
+from pathlib import Path
+ROOT=Path(__file__).resolve().parents[1]; DATA=ROOT/'data/silver.json'
+BASE='https://silverpalace.elementagames.com/ko-kr/'
+KST=dt.timezone(dt.timedelta(hours=9)); LAUNCH='2026-12-14T12:00'
+class Page(HTMLParser):
+ def __init__(self): super().__init__(convert_charrefs=True); self.parts=[]; self.links=[]; self.skip=0
+ def handle_starttag(self,t,a):
+  a=dict(a)
+  if t in ('script','style'): self.skip+=1
+  if t=='a' and a.get('href'): self.links.append(a['href'])
+  if t in ('p','br','div','li','h1','h2','h3','section'): self.parts.append('\n')
+ def handle_endtag(self,t):
+  if t in ('script','style'): self.skip=max(0,self.skip-1)
+  if t in ('p','div','li','h1','h2','h3','section'): self.parts.append('\n')
+ def handle_data(self,d):
+  if not self.skip: self.parts.append(d)
+def get(url):
+ with urllib.request.urlopen(urllib.request.Request(url,headers={'User-Agent':'GAMETRACKER personal schedule reader/1.02'}),timeout=15) as r:
+  raw=r.read(2_000_001)
+ if len(raw)>2_000_000: raise ValueError('page too large')
+ p=Page();p.feed(raw.decode('utf-8','replace'));return p,raw.decode('utf-8','replace')
+def entry(kind,title,start,end,url,**kw):
+ return dict(id='silver-'+hashlib.sha256((kind+'|'+title+'|'+start[:10]).encode()).hexdigest()[:20],game='silver',type=kind,title=title,start=start,end=end,url=url,source='silver-official',code='',note='',done=False,preview=False,**kw) if not kw else {**entry(kind,title,start,end,url),**kw}
+D=r'(\d{4})[./-](\d{1,2})[./-](\d{1,2})\s+(\d{1,2}):(\d{2})(?::\d{2})?'
+def stamp(m): return dt.datetime(*map(int,m.groups())).isoformat(timespec='minutes')
+def parse(text,url):
+ lines=[re.sub(r'\s+',' ',x).strip() for x in text.splitlines() if x.strip()]; out=[]
+ heading=next((x for x in lines if re.search(r'「[^」]+」\s*(?:기간 한정 공연|이벤트 안내|안내)',x) and len(x)<100),None)
+ if not heading:return out
+ name=re.search(r'「([^」]+)」',heading)[1]; kind='pickup' if '기간 한정 공연' in heading else 'event'
+ if kind=='pickup':
+  m=re.search(r'한정\s*5성\s*캐릭터\s*「([^」]+)」',text)
+  if not m:return out
+  name=m[1]
+ for i,line in enumerate(lines):
+  if not re.search(r'\[(?:오픈|이벤트) 기간\]',line):continue
+  s=' '.join(lines[i+1:i+3]); m=re.search(D+r'\s*~\s*'+D+r'\s*\(KST\)',s)
+  try:
+   if m:
+    a=dt.datetime(*map(int,m.groups()[:5])).isoformat(timespec='minutes'); b=dt.datetime(*map(int,m.groups()[5:])).isoformat(timespec='minutes')
+   else:
+    m=re.search(r'(?:서버 오픈 후|1\.0 버전 업데이트 이후)\s*~\s*'+D+r'\s*\(KST\)',s)
+    if not m:continue
+    a=LAUNCH;b=stamp(m)
+   if b>a:out.append(entry(kind,name,a,b,url));break
+  except ValueError:continue
+ return out
+
+def main():
+ old=json.loads(DATA.read_text()); events={e['id']:e for e in old['events']}; ids={'258','306','282','244','230'}; discovered=set(); errors=0; parsed=0
+ for suffix in ('news',''):
+  try:
+   p,raw=get(BASE+suffix)
+   for href in p.links:
+    u=urllib.parse.urljoin(BASE,href); parts=urllib.parse.urlparse(u)
+    if parts.hostname=='silverpalace.elementagames.com' and parts.path.endswith('/newsDetail'):
+     ident=urllib.parse.parse_qs(parts.query).get('id',[''])[0]
+     if ident.isdigit():discovered.add(ident)
+   discovered.update(re.findall(r'newsDetail\?id=(\d+)',raw))
+  except Exception as e:print('Silver list unavailable:',e);errors+=1
+ for ident in sorted(ids|discovered,key=int,reverse=True)[:25]:
+  url=BASE+'newsDetail?id='+ident
+  try:
+   p,_=get(url)
+   for row in parse('\n'.join(p.parts),url):
+    prev=events.get(row['id'],{}); events[row['id']]={**prev,**row};parsed+=1
+  except Exception as e:print('Silver detail unavailable:',ident,e);errors+=1
+ print(f'Silver official discovery={len(discovered)} parsed={parsed} errors={errors}; stored={len(events)}')
+ if parsed==0: print('No readable official schedule extracted; snapshot retained. JS-rendered site may require a separate adapter.');return
+ payload={**old,'mode':'automatic-partial','verified':dt.datetime.now(KST).isoformat(),'events':list(events.values())}
+ if payload['events']!=old['events']:
+  tmp=DATA.with_suffix('.tmp');tmp.write_text(json.dumps(payload,ensure_ascii=False,indent=2)+'\n');tmp.replace(DATA)
+def test():
+ t='「개미의 복수」 기간 한정 공연 오프닝\n한정 5성 캐릭터 「신데렐라」\n◇ [오픈 기간]\n◆ 2026/12/14 12:00 ~ 2027/1/4 11:59:59 (KST)'
+ assert parse(t,BASE)[0]['title']=='신데렐라'
+ assert not parse(t.replace('KST','서버 시간'),BASE)
+ assert parse('「별을 줍는 밤」 이벤트 안내\n◇ [이벤트 기간]\n◆ 1.0 버전 업데이트 이후 ~ 2027/1/25 06:59:59 (KST)',BASE)[0]['end']=='2027-01-25T06:59'
+ print('Silver explicit KST and ambiguous timezone tests OK')
+if __name__=='__main__':
+ if '--test' in sys.argv:test()
+ else:main()
