@@ -27,6 +27,12 @@ jobs:
         run: python scripts/collect_nte.py
         continue-on-error: true
       - run: python scripts/collect_silver.py --test
+      - name: Install Silver browser fallback
+        if: github.event_name == 'workflow_dispatch' || github.event.schedule == '23 * * * *'
+        run: |
+          python -m pip install playwright==1.51.0
+          python -m playwright install --with-deps chromium
+        continue-on-error: true
       - name: Collect Silver Palace notices
         if: github.event_name == 'workflow_dispatch' || github.event.schedule == '23 * * * *'
         run: python scripts/collect_silver.py
