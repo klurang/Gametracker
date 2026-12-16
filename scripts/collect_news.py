@@ -40,6 +40,23 @@ def field(card, name):
     return ', '.join(dict.fromkeys(v for v in values if v and v not in KINDS and len(v)<=100))
 
 
+def game_detail_url(card):
+    # Accept only an explicit Inven game detail URL within this game's row.
+    found=set()
+    for el in [card, *card.find_all(True)]:
+        for attr in ('href','data-href','data-url','data-link','onclick'):
+            val=el.get(attr,'')
+            if not isinstance(val,str): continue
+            if attr=='onclick':
+                candidates=re.findall(r"[\"']([^\"']*/webzine/calendar/game/\d+/?)[\"']",val)
+            else:
+                candidates=[val]
+            for candidate in candidates:
+                u=urlparse(urljoin(BASE,candidate.strip()))
+                if u.scheme=='https' and u.netloc in ('www.inven.co.kr','inven.co.kr') and re.fullmatch(r'/webzine/calendar/game/\d+/?',u.path):
+                    found.add('https://www.inven.co.kr'+u.path.rstrip('/'))
+    return next(iter(found)) if len(found)==1 else ''
+
 def parse(soup,year,month,today):
     rows=[]; recognized=0; seen=set(); samples=0
     for node in soup.find_all(string=lambda s:s and s.strip() in KINDS):
@@ -80,7 +97,9 @@ def parse(soup,year,month,today):
         if precision!='day' or date<=today: continue
         # Only release events are safe to publish in this initial trial: tests may be for already released games.
         if kind!='출시': continue
-        url=BASE+f'{year}/{month:02d}'
+        detail=game_detail_url(card)
+        url=detail or BASE+f'{year}/{month:02d}'
+        if not detail: print('INVEN DETAIL MISSING',repr(title), 'links=', [(a.get('href'),a.get('onclick')) for a in card.select('a')][:8],flush=True)
         image=''
         for img in card.select('img'):
             alt=img.get('alt','')
@@ -161,8 +180,8 @@ def main():
             FILE.parent.mkdir(parents=True,exist_ok=True)
             payload={'schema':1,'updated':dt.datetime.now(TZ).isoformat(timespec='seconds'),'items':items}
             tmp=FILE.with_suffix('.tmp'); tmp.write_text(json.dumps(payload,ensure_ascii=False,indent=2)+'\n',encoding='utf-8'); tmp.replace(FILE)
-            print('INVEN v1.64 saved',len(items),'recognized=',recognized,'failed months=',failed,flush=True)
-            for row in items: print('NEWS',row['title'],row['release'],flush=True)
+            print('INVEN v1.65 saved',len(items),'recognized=',recognized,'failed months=',failed,flush=True)
+            for row in items: print('NEWS',row['title'],row['release'],row['url'],flush=True)
 
 def test():
     def fixture(date,platform,genre='RPG',kind='출시'):
@@ -175,6 +194,13 @@ def test():
     assert not parse(fixture('12/16(수)','PC'),2026,12,t)[0]
     assert not parse(fixture('12/20(일)','PC','방치형'),2026,12,t)[0]
     assert not parse(fixture('12/20(일)','PC',kind='테스트'),2026,12,t)[0]
-    print('Inven v1.64 fixture tests OK')
+    for href in ('/webzine/calendar/game/12745','https://www.inven.co.kr/webzine/calendar/game/12745','game/12745'):
+        f=fixture('12/20(일)','PC'); a=f.new_tag('a',href=href); f.h3.wrap(a)
+        assert parse(f,2026,12,t)[0][0]['url']==BASE+'game/12745'
+    f=fixture('12/20(일)','PC'); a=f.new_tag('a',onclick="location.href='/webzine/calendar/game/12745'"); f.h3.wrap(a)
+    assert parse(f,2026,12,t)[0][0]['url']==BASE+'game/12745'
+    f=fixture('12/20(일)','PC'); a=f.new_tag('a',href='https://example.com/webzine/calendar/game/12745'); f.h3.wrap(a)
+    assert parse(f,2026,12,t)[0][0]['url']==BASE+'2026/12'
+    print('Inven v1.65 fixture tests OK')
 if __name__=='__main__':
     test() if '--test' in sys.argv else main()
