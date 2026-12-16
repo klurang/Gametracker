@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "game": "nte",
-  "verified": "2026-12-16",
-  "mode": "verified-snapshot",
+  "verified": "2026-12-16T00:02:10.539388+00:00",
+  "mode": "automatic",
   "events": [
     {
       "id": "nte-28b3364a3c850a1b42f2",
@@ -13,11 +13,12 @@
       "end": "2026-12-23T06:59",
       "url": "https://nte.perfectworld.com/kr/article/news/gamebroad/20261130/265302.html",
       "code": "",
-      "note": "점검 종료 예정 시각 기준 (실제 종료 시각은 달라질 수 있음)",
+      "note": "",
       "source": "nte-official",
       "done": false,
       "image": "https://neverless.moe/img/1536/plist2-yhglo.perfectworld.com/notice_test5/123ko.jpg",
-      "pickupKind": "new"
+      "pickupKind": "new",
+      "preview": false
     },
     {
       "id": "nte-ee2c4103b78c3f0369dd",
@@ -28,11 +29,12 @@
       "end": "2026-12-23T06:59",
       "url": "https://nte.perfectworld.com/kr/article/news/gamebroad/20261130/265302.html",
       "code": "",
-      "note": "점검 종료 예정 시각 기준 (실제 종료 시각은 달라질 수 있음)",
+      "note": "",
       "source": "nte-official",
       "done": false,
       "image": "https://neverless.moe/img/1536/plist2-yhglo.perfectworld.com/notice_test5/126ko.jpg",
-      "pickupKind": "rerun"
+      "pickupKind": "rerun",
+      "preview": false
     },
     {
       "id": "nte-25a7e69b6aba4b2e1d22",
@@ -43,7 +45,7 @@
       "end": "2026-12-23T06:59",
       "url": "https://nte.perfectworld.com/kr/article/news/gamebroad/20261130/265302.html",
       "code": "",
-      "note": "점검 종료 예정 시각 기준 (실제 종료 시각은 달라질 수 있음)",
+      "note": "",
       "source": "nte-official",
       "done": false,
       "image": "https://neverless.moe/img/1536/plist2-yhglo.perfectworld.com/notice_test5/129ko.jpg"
@@ -99,7 +101,7 @@
       "end": "2026-12-23T06:59",
       "url": "https://nte.perfectworld.com/kr/article/news/gamenews/20261109/264952.html",
       "code": "",
-      "note": "점검 종료 예정 시각 기준 (실제 종료 시각은 달라질 수 있음)",
+      "note": "",
       "source": "nte-official",
       "done": false,
       "image": "https://neverless.moe/img/1536/plist2-yhglo.perfectworld.com/notice_test5/119ko.jpg",
@@ -114,7 +116,7 @@
       "end": "2026-12-23T06:59",
       "url": "https://nte.perfectworld.com/kr/article/news/gamenews/20261109/264952.html",
       "code": "",
-      "note": "점검 종료 예정 시각 기준 (실제 종료 시각은 달라질 수 있음)",
+      "note": "",
       "source": "nte-official",
       "done": false,
       "image": "https://neverless.moe/img/1536/plist2-yhglo.perfectworld.com/notice_test5/113ko.jpg",
@@ -129,7 +131,7 @@
       "end": "2026-12-23T06:59",
       "url": "https://nte.perfectworld.com/kr/article/news/gamenews/20261109/264952.html",
       "code": "",
-      "note": "점검 종료 예정 시각 기준 (실제 종료 시각은 달라질 수 있음)",
+      "note": "",
       "source": "nte-official",
       "done": false,
       "image": "https://neverless.moe/img/1536/plist2-yhglo.perfectworld.com/notice_test5/114ko.jpg",
@@ -209,6 +211,64 @@
       "done": false,
       "pickupKind": "rerun",
       "preview": true
+    },
+    {
+      "id": "nte-067302d553d5f02d8433",
+      "game": "nte",
+      "type": "pickup",
+      "title": "엘림",
+      "start": "2026-11-11T12:00",
+      "end": "2026-12-02T06:59",
+      "url": "https://nte.perfectworld.com/kr/article/news/gamenews/20261109/264952.html",
+      "code": "",
+      "note": "",
+      "source": "nte-official",
+      "done": false,
+      "preview": false,
+      "pickupKind": "new"
+    },
+    {
+      "id": "nte-26aab9db4748d2af65e6",
+      "game": "nte",
+      "type": "pickup",
+      "title": "신쿠",
+      "start": "2026-11-11T12:00",
+      "end": "2026-12-02T06:59",
+      "url": "https://nte.perfectworld.com/kr/article/news/gamenews/20261109/264952.html",
+      "code": "",
+      "note": "",
+      "source": "nte-official",
+      "done": false,
+      "preview": false,
+      "pickupKind": "rerun"
+    },
+    {
+      "id": "nte-e0f816514540e3be3058",
+      "game": "nte",
+      "type": "pickup",
+      "title": "아카네 린",
+      "start": "2026-10-21T12:00",
+      "end": "2026-11-11T06:59",
+      "url": "https://nte.perfectworld.com/kr/article/news/gamenews/20261019/264679.html",
+      "code": "",
+      "note": "",
+      "source": "nte-official",
+      "done": false,
+      "preview": false,
+      "pickupKind": "new"
+    },
+    {
+      "id": "nte-38e1be9c66755f560a4b",
+      "game": "nte",
+      "type": "event",
+      "title": "바삭! 황금 더블 크런치",
+      "start": "2026-10-21T12:00",
+      "end": "2026-11-11T06:59",
+      "url": "https://nte.perfectworld.com/kr/article/news/gamenews/20261019/264679.html",
+      "code": "",
+      "note": "",
+      "source": "nte-official",
+      "done": false
     }
   ]
 }
