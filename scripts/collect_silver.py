@@ -105,30 +105,51 @@ def click_discovery():
   browser=pw.chromium.launch(headless=True)
   context=browser.new_context(locale='ko-KR')
   page=context.new_page()
+  def activate(locator, label):
+   # The real site exposes Vue click targets rather than hyperlinks.
+   # Try ordinary interaction first, then dispatch the same DOM click if
+   # a loading/cookie overlay prevents pointer interaction.
+   try:
+    locator.click(timeout=2500)
+   except Exception as exc:
+    print('Silver pointer blocked:',label,str(exc)[:800])
+    locator.evaluate('(el) => el.click()',timeout=4000)
+    print('Silver DOM click:',label)
   def load(n):
    page.goto(BASE+'news',wait_until='domcontentloaded',timeout=20000)
    page.get_by_text('공지사항',exact=True).first.wait_for(timeout=12000)
    try:
-    ok=page.get_by_text('OK',exact=True).first
-    if ok.is_visible():ok.click(timeout=1500)
+    ok=page.get_by_role('button',name='OK',exact=True).first
+    if not ok.count(): ok=page.get_by_text('OK',exact=True).first
+    if ok.is_visible():activate(ok,'cookie OK')
+   except Exception as exc:print('Silver cookie notice:',str(exc)[:300])
+   try:page.wait_for_load_state('networkidle',timeout=5000)
    except Exception:pass
    if n>1:
-    before=page.locator('body').inner_text()
-    page.get_by_text(str(n),exact=True).last.click(timeout=5000)
-    page.wait_for_function('(old) => document.body.innerText !== old',arg=before,timeout=8000)
-   page.wait_for_timeout(700)
+    before=list_titles(page.locator('body').inner_text())
+    button=page.get_by_role('button',name=str(n),exact=True).last
+    if not button.count():button=page.get_by_text(str(n),exact=True).last
+    activate(button,'page '+str(n))
+    for _ in range(24):
+     current=list_titles(page.locator('body').inner_text())
+     if current and current!=before:break
+     page.wait_for_timeout(250)
+    else:raise RuntimeError('pagination did not change article titles')
+   page.wait_for_timeout(500)
   # Recent three pages only; do not crawl the entire archive every hour.
   for n in range(1,4):
    try:
     load(n); titles=list_titles(page.locator('body').inner_text())
-    print('Silver click page:',n,'titles=',len(titles))
+    print('Silver v1.10 click page:',n,'titles=',len(titles))
     for title in titles[:6]:
      try:
       load(n)
       previous=set(context.pages)
-      page.get_by_text(title,exact=True).last.click(timeout=5000)
+      heading=page.locator('h3').filter(has_text=re.compile('^'+re.escape(title)+'$')).last
+      if not heading.count():heading=page.get_by_text(title,exact=True).last
+      activate(heading,title)
       target=page
-      for _ in range(12):
+      for _ in range(24):
        new=[p for p in context.pages if p not in previous]
        if new:target=new[-1]
        hit=discover(target.url)
@@ -138,8 +159,8 @@ def click_discovery():
        found.update(hit);print('Silver click found:',title,sorted(hit))
       else:print('Silver click no detail:',title,target.url)
       if target is not page:target.close()
-     except Exception as exc:print('Silver click failed:',title,str(exc)[:160])
-   except Exception as exc:print('Silver pagination failed:',n,str(exc)[:160])
+     except Exception as exc:print('Silver click failed:',title,str(exc)[:800])
+   except Exception as exc:print('Silver pagination failed:',n,str(exc)[:800])
   browser.close()
  return found
 
