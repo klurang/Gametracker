@@ -2,6 +2,7 @@
 import datetime as dt, hashlib, json, re, sys, urllib.request, urllib.parse, signal, time
 from html.parser import HTMLParser
 import xml.etree.ElementTree as ET
+from urllib.error import HTTPError, URLError
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]; DATA=ROOT/'data/silver.json'
 BASE='https://silverpalace.elementagames.com/ko-kr/'
@@ -77,9 +78,9 @@ def broadcast(title,text,url):
   name=v[1]+' 버전 특별 방송' if v else '정식 출시 프리뷰 특별 방송' if '정식 출시' in title else title.strip()
   return [entry('broadcast',name,start,'',url)]
  return []
-def youtube():
+def youtube_rss():
  url='https://www.youtube.com/feeds/videos.xml?channel_id='+CHANNEL
- with urllib.request.urlopen(urllib.request.Request(url,headers={'User-Agent':'GAMETRACKER schedule reader/1.12'}),timeout=10) as r: raw=r.read(2_000_001)
+ with urllib.request.urlopen(urllib.request.Request(url,headers={'User-Agent':'GAMETRACKER schedule reader/1.13'}),timeout=10) as r: raw=r.read(2_000_001)
  if len(raw)>2_000_000:raise ValueError('feed too large')
  root=ET.fromstring(raw); rows=[]
  for el in root.findall('a:entry',ATOM):
@@ -89,6 +90,40 @@ def youtube():
   rows.extend(broadcast(title,desc,'https://www.youtube.com/watch?v='+vid))
   rows.extend(preview_rows(title+'\n'+desc,'https://www.youtube.com/watch?v='+vid))
  return rows
+
+def youtube_page_rows(raw):
+ # Only explicit scheduled stream timestamps, never video publication dates.
+ m=re.search(r'(?:var\s+)?ytInitialData\s*=\s*',raw)
+ if not m:return []
+ root,_=json.JSONDecoder().raw_decode(raw[m.end():].lstrip())
+ out=[]; seen=set(); stack=[root]
+ while stack:
+  obj=stack.pop()
+  if isinstance(obj,list):stack.extend(obj);continue
+  if not isinstance(obj,dict):continue
+  stack.extend(obj.values())
+  vid=obj.get('videoId',''); title=obj.get('title',{}); upcoming=obj.get('upcomingEventData',{})
+  if not isinstance(title,dict) or not isinstance(upcoming,dict):continue
+  name=title.get('simpleText') or ''.join(x.get('text','') for x in title.get('runs',[]) if isinstance(x,dict))
+  if not isinstance(vid,str) or not re.fullmatch(r'[A-Za-z0-9_-]{11}',vid) or vid in seen or not re.search(BROADCAST,name):continue
+  try:start=dt.datetime.fromtimestamp(int(upcoming['startTime']),KST).replace(tzinfo=None).isoformat(timespec='minutes')
+  except (ValueError,KeyError,TypeError,OverflowError,OSError):continue
+  v=re.search(r'(\d+\.\d+)\s*버전',name)
+  title=v[1]+' 버전 특별 방송' if v else '정식 출시 프리뷰 특별 방송' if '정식 출시' in name else name
+  out.append(entry('broadcast',title,start,'','https://www.youtube.com/watch?v='+vid));seen.add(vid)
+ return out
+
+def youtube():
+ for attempt in range(2):
+  try:
+   rows=youtube_rss();print('Silver YouTube source: RSS',flush=True);return rows
+  except (HTTPError,URLError,TimeoutError,ET.ParseError) as exc:
+   print('Silver YouTube RSS attempt',attempt+1, str(exc)[:120],flush=True)
+   if attempt==0:time.sleep(2)
+ url='https://www.youtube.com/channel/'+CHANNEL+'/streams'
+ with urllib.request.urlopen(urllib.request.Request(url,headers={'User-Agent':'Mozilla/5.0','Accept-Language':'ko-KR,ko;q=0.9'}),timeout=8) as r:raw=r.read(5_000_001)
+ if len(raw)>5_000_000:raise ValueError('channel page too large')
+ rows=youtube_page_rows(raw.decode('utf-8','replace'));print('Silver YouTube source: public streams page',flush=True);return rows
 
 def preview_rows(text,url):
  # Explicit character, phase and date range on the same line or in one short block.
@@ -113,23 +148,43 @@ class NoticeImages(HTMLParser):
  def handle_starttag(self,t,attrs):
   a=dict(attrs)
   if t=='img':self.images.append((a.get('data-src') or a.get('src') or '',a.get('alt','')+' '+a.get('title','')))
-def attach_image(row,raw,url):
+def image_url(src,url):
+ u=urllib.parse.urljoin(url,src);p=urllib.parse.urlparse(u)
+ if p.scheme=='https' and p.hostname and not re.search(r'logo|icon|avatar|sprite|loading|qrcode|footer|header',p.path,re.I):return u
+ return ''
+def attach_image(row,raw,url,article_images=()):
  if row['type'] not in ('pickup','event'):return row
- p=NoticeImages();p.feed(raw); candidates=set()
+ p=NoticeImages();p.feed(raw); named=set(); scoped=set()
  for src,label in p.images:
-  if row['title'] not in label or not src:continue
-  u=urllib.parse.urljoin(url,src); parsed=urllib.parse.urlparse(u)
-  if parsed.scheme=='https' and parsed.hostname and not re.search(r'logo|icon|avatar|sprite',parsed.path,re.I):candidates.add(u)
- if len(candidates)==1:row={**row,'image':candidates.pop(),'imageSource':url}
+  u=image_url(src,url)
+  if u and src and row['title'] in label:named.add(u)
+ for im in article_images:
+  u=image_url(im.get('src',''),url)
+  if not u or not im.get('src'):continue
+  w,h=im.get('w',0),im.get('h',0)
+  if w<500 or h<200 or not 1.25<=w/h<=3.5:continue
+  if row['title'] in im.get('label',''):named.add(u)
+  scoped.add(u)
+ # One unambiguous wide article image may be used for a single formal schedule.
+ candidates=named or (scoped if len(scoped)==1 and not row.get('preview') else set())
+ if len(candidates)==1:row={**row,'image':next(iter(candidates)),'imageSource':url}
  return row
 
-def parse(text,url,raw=''):
+ARTICLE_IMAGES_JS=r"""() => {
+ const heading=[...document.querySelectorAll('h1,h2,h3,h4')].find(e=>/기간 한정|이벤트 안내|탐정의 지령|버전 일정표|특별 방송/.test(e.innerText||''));
+ let root=document.querySelector('article');
+ if(!root && heading){let p=heading.parentElement; for(let i=0;p&&i<6;i++,p=p.parentElement){if(p===document.body||p.querySelector('nav,footer'))break;if(p.querySelector('img') && (p.innerText||'').length>50){root=p;break;}}}
+ if(!root)return [];
+ return [...root.querySelectorAll('img')].map(e=>({src:e.currentSrc||e.getAttribute('data-src')||e.src||'',label:[e.alt,e.title,e.getAttribute('aria-label')].filter(Boolean).join(' '),w:e.naturalWidth||0,h:e.naturalHeight||0})).filter(e=>e.src).slice(0,20);
+}"""
+
+def parse(text,url,raw='',article_images=()):
  lines=[x.strip() for x in text.splitlines() if x.strip()]
  title=next((x for x in lines if re.search(BROADCAST+'|정식 출시 프리뷰',x) and len(x)<110),'')
  rows=parse_original(text,url)+broadcast(title,text,url)+preview_rows(text,url)
  # Avoid a preview replacing a formal notice in the same payload.
  formal={(r['type'],r['title'],r['start'][:10]) for r in rows if not r.get('preview')}
- return [attach_image(r,raw,url) for r in rows if not r.get('preview') or (r['type'],r['title'],r['start'][:10]) not in formal]
+ return [attach_image(r,raw,url,article_images if len(rows)==1 else ()) for r in rows if not r.get('preview') or (r['type'],r['title'],r['start'][:10]) not in formal]
 
 def merge(prior,row):
  if row.get("preview") and prior and not prior.get("preview"):return prior
@@ -145,6 +200,7 @@ def rendered_pages(urls):
  with sync_playwright() as pw:
   browser=pw.chromium.launch(headless=True)
   page=browser.new_page(locale='ko-KR')
+  page.route('**/*',lambda route: route.abort() if route.request.resource_type in ('media','font') else route.continue_())
   observed=set()
   def response(r):
    try:
@@ -159,12 +215,13 @@ def rendered_pages(urls):
     page.goto(url,wait_until='domcontentloaded',timeout=10000)
     try: page.wait_for_function("document.body && document.body.innerText.length > 500",timeout=4000)
     except Exception: pass
-    page.wait_for_timeout(400)
+    page.wait_for_timeout(250)
     raw=page.content()+' '+ ' '.join('newsDetail?id='+i for i in observed)
     if '/news?' in url or url.endswith('/news'):
      print('Silver list text:',repr(page.locator('body').inner_text(timeout=5000)[:1500]))
      print('Silver list controls:',repr(page.locator('a,button,[role=button],[onclick]').evaluate_all('(els) => els.slice(0,40).map(e => ({text:e.innerText, href:e.getAttribute("href"), onclick:e.getAttribute("onclick")}))'))[:2500])
-    yield url,page.locator('body').inner_text(timeout=5000),raw
+    images=page.evaluate(ARTICLE_IMAGES_JS)
+    yield url,page.locator('body').inner_text(timeout=5000),raw,images
    except Exception as exc: print('Silver browser error:',url,str(exc)[:300])
   browser.close()
 
@@ -180,6 +237,7 @@ def click_discovery():
   browser=pw.chromium.launch(headless=True)
   context=browser.new_context(locale='ko-KR')
   page=context.new_page()
+  context.route('**/*',lambda route: route.abort() if route.request.resource_type in ('media','font') else route.continue_())
   def activate(locator, label):
    # The public list uses Vue click handlers. The confirmed loader blocks pointer events.
    locator.evaluate('(el) => el.click()',timeout=2500)
@@ -209,7 +267,7 @@ def click_discovery():
   for n in range(1,4):
    try:
     load(n); titles=list_titles(page.locator('body').inner_text())
-    print('Silver v1.12 click page:',n,'titles=',len(titles))
+    print('Silver v1.13 click page:',n,'titles=',len(titles))
     for title in titles[:6]:
      try:
       if list_titles(page.locator('body').inner_text(timeout=3000)) != titles: load(n)
@@ -237,14 +295,19 @@ def discover(raw):
  return set(re.findall(r'newsDetail(?:/)?\?id=(\d+)',raw))
 
 def main():
+ started=time.monotonic()
  old=json.loads(DATA.read_text()); events={e['id']:e for e in old['events']}; ids={'258','306','282','244','230'}; discovered=set(); errors=0; parsed=0
  try:
   discovered.update(click_discovery())
  except Exception as exc:
   print('Silver discovery unavailable:',str(exc).splitlines()[0][:200]);errors+=1
  try:
-  for url,text,raw in rendered_pages([BASE+'newsDetail?id='+i for i in sorted(ids|discovered,key=int,reverse=True)[:25]]):
-   rows=parse(text,url,raw)
+  for url,text,raw,images in rendered_pages([BASE+'newsDetail?id='+i for i in sorted(ids|discovered,key=int,reverse=True)[:25]]):
+   if time.monotonic()-started>245:
+    print('Silver detail budget reached; retaining prior records');break
+   rows=parse(text,url,raw,images)
+   if images and (rows or re.search('버전 일정표|특별 방송',text)):
+    print('Silver article image candidates:',url, json.dumps(images,ensure_ascii=False)[:1800],flush=True)
    print('Silver browser detail:',url,'parsed=',len(rows),flush=True)
    for row in rows:
     prior=next((e for e in events.values() if e.get('type')==row['type'] and e.get('title')==row['title'] and e.get('start','')[:10]==row['start'][:10]),{})
@@ -253,7 +316,7 @@ def main():
  except Exception as exc:
   print('Silver browser detail unavailable:',str(exc).splitlines()[0][:200]);errors+=1
  try:
-  videos=youtube();print('Silver YouTube OK:',len(videos),'supported entries',flush=True)
+  videos=youtube() if time.monotonic()-started<255 else [];print('Silver YouTube OK:',len(videos),'supported entries',flush=True)
   for row in videos:
    prior=next((e for e in events.values() if e.get('type')==row['type'] and e.get('title')==row['title'] and e.get('start','')[:10]==row['start'][:10]),{})
    if prior:row['id']=prior['id']
@@ -262,7 +325,7 @@ def main():
  # Confirmed historical broadcast link; not counted as a live RSS discovery.
  for e in events.values():
   if e.get('type')=='broadcast' and e.get('title')=='정식 출시 프리뷰 특별 방송' and e.get('start','')[:10]=='2026-12-05':
-   if not e.get('url','').startswith('https://www.youtube.com/watch?v='):e['url']='https://www.youtube.com/watch?v=vKlkViUQeXc'
+   if not e.get('url'):e['url']=BASE+'newsDetail?id=230'
  print('Silver stored broadcasts:',sum(e.get('type')=='broadcast' for e in events.values()))
  print('Silver stored preview pickups:',sum(e.get('type')=='pickup' and e.get('preview') for e in events.values()))
  print('Silver stored banner images:',sum(bool(e.get('image')) for e in events.values()))
@@ -287,11 +350,19 @@ def test():
  assert attach_image(r,'<img src="/banner.jpg" alt="테스트 픽업">',BASE)['image'].endswith('banner.jpg')
  assert 'image' not in attach_image(r,'<img src="/banner.jpg" alt="다른 캐릭터">',BASE)
  assert merge({**r,'preview':False},r)['preview']==False
- print('Silver v1.12 parser, preview, broadcast, image and merge fixtures OK')
+ assert attach_image(r,'',BASE,[{'src':'/wide.jpg','w':1200,'h':600}]).get('image') is None
+ formal={**r,'preview':False}
+ assert attach_image(formal,'',BASE,[{'src':'/wide.jpg','w':1200,'h':600}])['image'].endswith('wide.jpg')
+ assert not attach_image(formal,'',BASE,[{'src':'/a.jpg','w':1200,'h':600},{'src':'/b.jpg','w':1200,'h':600}]).get('image')
+ fixture={'videoRenderer':{'videoId':'abcdefghijk','title':{'runs':[{'text':'2.0 버전 특별 방송'}]},'upcomingEventData':{'startTime':'1800000000'}}}
+ assert youtube_page_rows('var ytInitialData = '+json.dumps(fixture)+';')[0]['title']=='2.0 버전 특별 방송'
+ del fixture['videoRenderer']['upcomingEventData']
+ assert not youtube_page_rows('var ytInitialData = '+json.dumps(fixture)+';')
+ print('Silver v1.13 parser, preview, broadcast, image and merge fixtures OK')
 if __name__=='__main__':
  if '--test' in sys.argv:test()
  else:
-  print('Silver v1.12: DOM-first discovery; 300-second safety limit',flush=True)
+  print('Silver v1.13: DOM-first discovery; 300-second safety limit',flush=True)
   signal.alarm(300)
   try:main()
   finally:signal.alarm(0)
