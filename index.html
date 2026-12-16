@@ -417,7 +417,7 @@ html[data-theme="light"] .pickupListSpread .pickupCardFooter .tag {background:#e
 .overviewCalendar .dayPager .pagerRows{height:22px;min-height:22px;gap:0;overflow:hidden;scrollbar-width:none;scroll-behavior:auto}
 .overviewCalendar .dayPager .pagerRows::-webkit-scrollbar{display:none}
 .overviewCalendar .dayPager .pagerRows>.event{flex:0 0 22px;height:22px;min-height:22px;max-height:22px;margin:0}
-</style></head><body><svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute;pointer-events:none" aria-hidden="true"><defs><filter id="solidWhiteLogo" color-interpolation-filters="sRGB"><feComponentTransfer><feFuncR type="linear" slope="0" intercept="1"/><feFuncG type="linear" slope="0" intercept="1"/><feFuncB type="linear" slope="0" intercept="1"/><feFuncA type="linear" slope="1.55" intercept="0"/></feComponentTransfer></filter></defs></svg><header><div class="logo"><a class="homeLogo" href="#home" onclick="event.preventDefault();filter='all';go('home');window.scrollTo(0,0)" aria-label="GAMETRACKER 홈으로 이동">GAME<b>TRACKER</b></a><small style="font-size:10px;letter-spacing:1px;margin-left:10px" class="hideMobile">made by Kurang</small><small title="Dashboard fix" style="font-size:10px;opacity:.65;margin-left:8px">v1.40</small></div><div class="right"><span class="pill hideMobile">● 로컬 저장</span><button id="themeToggle" onclick="toggleTheme()" aria-label="화면 테마 전환"></button><button onclick="go('settings')" aria-label="설정">⚙</button></div></header><div class="layout"><aside><nav id="nav"></nav><button type="button" id="myGamesAdd" class="myGamesAdd" onclick="openNav('games')" title="게임 추가" aria-label="MY GAMES - 게임 추가"><span>MY GAMES</span><span class="myGamesPlus" aria-hidden="true">+</span></button><div id="sidegames"></div></aside><main id="main"></main></div><div class="modal" id="modal"><div class="dialog" id="dialog"></div></div><input type="file" id="importfile" accept="application/json" hidden><script>
+</style></head><body><svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute;pointer-events:none" aria-hidden="true"><defs><filter id="solidWhiteLogo" color-interpolation-filters="sRGB"><feComponentTransfer><feFuncR type="linear" slope="0" intercept="1"/><feFuncG type="linear" slope="0" intercept="1"/><feFuncB type="linear" slope="0" intercept="1"/><feFuncA type="linear" slope="1.55" intercept="0"/></feComponentTransfer></filter></defs></svg><header><div class="logo"><a class="homeLogo" href="#home" onclick="event.preventDefault();filter='all';go('home');window.scrollTo(0,0)" aria-label="GAMETRACKER 홈으로 이동">GAME<b>TRACKER</b></a><small style="font-size:10px;letter-spacing:1px;margin-left:10px" class="hideMobile">made by Kurang</small><small title="Dashboard fix" style="font-size:10px;opacity:.65;margin-left:8px">v1.41</small></div><div class="right"><span class="pill hideMobile">● 로컬 저장</span><button id="themeToggle" onclick="toggleTheme()" aria-label="화면 테마 전환"></button><button onclick="go('settings')" aria-label="설정">⚙</button></div></header><div class="layout"><aside><nav id="nav"></nav><button type="button" id="myGamesAdd" class="myGamesAdd" onclick="openNav('games')" title="게임 추가" aria-label="MY GAMES - 게임 추가"><span>MY GAMES</span><span class="myGamesPlus" aria-hidden="true">+</span></button><div id="sidegames"></div></aside><main id="main"></main></div><div class="modal" id="modal"><div class="dialog" id="dialog"></div></div><input type="file" id="importfile" accept="application/json" hidden><script>
 const defaultIcons={"nte": "https://play-lh.googleusercontent.com/TGl3DdDbi4hty6ooOhEvv_2s5tkpGLbL6derP8y5hK-_Bw--Ve375b08ba9HHQ9ueRpoQ9oye1T_T24BJriLUmw=w240-h480", "azur": "https://play-lh.googleusercontent.com/3RQcMLdaNzl3OpgQPr3cnwwbFeVyZq_iE3bmh7cs9f9YUZnl07MtWxCcKAsfRhrt47DFFAl1IQvyp2CRYIyN1cY=w240-h480", "silver": "https://play-lh.googleusercontent.com/MtgEUppacG78tdQOmd8BfkKCNmK0XsMjO1BNU-cD4hfbbBU1vnfK0Iqieblr8n6eHoG4Ipmls4pUrL1_rQFxYw=w240-h480", "ww": "https://play-lh.googleusercontent.com/S4HjezIFmL17FpPu7Z8VzxZvFMABYUjfLkcrDSEKxpjCYIL3tWLQK76_16SDOTiZlVHm_KeoMawvC7BPcyW_=w240-h480", "zzz": "https://play-lh.googleusercontent.com/N8j-t_IXvDvqFzN3U_19OJPIyAHHgljwVa7TMyCYpdRXRykalU3HKq9u9oPnzDXEkUOX1yyuX16yuWNDrUC_Uw=w240-h480", "genshin": "https://play-lh.googleusercontent.com/YQqyKaXX-63krqsfIzUEJWUWLINxcb5tbS6QVySdxbS7eZV7YB2dUjUvX27xA0TIGtfxQ5v-tQjwlT5tTB-O=w240-h480", "hsr": "https://play-lh.googleusercontent.com/aWrGocSA7hEuk1qAPe7L4T57LvLKrwwH26cK2_LOqxRQMQX7j3uHYojC-EKWgYEV2PdrmE0ahqvvhLhXrAGk6Q=w240-h480", "nikke": "https://play-lh.googleusercontent.com/JK5mejs0bVT_9613gCxNfCjRw_m3JiQ4wC8B8Kt471yu7ThFQazVkCLTfPZ81hnenft7ilaE-qSwVGpQT6sEFcY=w240-h480", "ba": "https://play-lh.googleusercontent.com/vlVAv0UGD-knTIap84gJDkKZlnZjzhgYdAU3W6mRVkzIjc-rxtRcy5EHud3Om2haqzqW9-73AjYnYiuSluy39S4=w240-h480", "cza": "https://play-lh.googleusercontent.com/rZ0kLPx7Y_zRavJ1TImLv3oj0HYRrye8K9wJOuegTIrfxaS2qyGu9tWJcXphO0ELMfj3BgOSG_BPKKVST6zDPg=w240-h480", "endfield": "https://play-lh.googleusercontent.com/l6FVNa293RykBWy88TqEhUakIcGSC8bRygSnKOBgztln48JX-WzMWnrBAETrKZsxDNC4HhwCsvfle_UI7rBE=w240-h480", "ananta": "https://play-lh.googleusercontent.com/VV52RLZ43ZGnMvBL0KVrpgSCb-n5hWEamMmBMLVd3VCK1VwGQCPGQe7XxdM_srQclSxdUVRC4sQKBzXZwch5Yg=w240-h480"};
 function sideIcon(g){const url=defaultIcons[g.id];return `<span class="sideIcon" style="--c:${color(g.id)}"><span class="sideIconFallback" aria-hidden="true">${esc(g.name.slice(0,1))}</span>${url?`<img src="${esc(url)}" alt="" onerror="this.remove()" referrerpolicy="no-referrer">`:""}</span>`}
 const defaultLogos={"cza":"https://m.smilegate.com/assets/img/game/chaoszeronightmare/logo%402x_ko.png","nte": "https://recal.kr/images/gamelogo/nte-kr.webp", "azur": "https://recal.kr/images/gamelogo/azurpromilia-kr.webp", "silver": "https://recal.kr/images/gamelogo/silverpalace-kr.svg", "ww": "https://recal.kr/images/gamelogo/wuwa-kr.webp", "zzz": "https://recal.kr/images/gamelogo/zenless-kr.svg", "genshin": "https://recal.kr/images/gamelogo/genshin-kr-trim.webp", "hsr": "https://recal.kr/images/gamelogo/starrail-kr.webp", "endfield": "https://recal.kr/images/gamelogo/endfield-kr.svg", "nikke": "https://recal.kr/images/gamelogo/nikke-kr.webp", "ba": "https://recal.kr/images/gamelogo/bluearchive-kr.svg", "ananta": "https://recal.kr/images/gamelogo/ananta-kr.webp"};
@@ -553,6 +553,29 @@ function stepDayPager(pager,step){
 }
 function changeDayPager(event,step){event.preventDefault();event.stopPropagation();stepDayPager(event.currentTarget.closest('.dayPager'),step)}
 // Native vertical scrolling in game-home day cells; dashboard pager stays discrete.
+const calendarWheelMotion=new WeakMap();
+function smoothCalendarWheel(rows,delta){
+ const max=Math.max(0,rows.scrollHeight-rows.clientHeight);
+ let m=calendarWheelMotion.get(rows);
+ if(!m){m={target:rows.scrollTop,pos:rows.scrollTop,frame:0,last:0,direction:0};calendarWheelMotion.set(rows,m)}
+ const direction=Math.sign(delta);
+ if(!m.frame||direction!==m.direction){m.pos=rows.scrollTop;m.target=m.pos;}
+ m.direction=direction;
+ m.target=Math.max(0,Math.min(max,m.target+delta));
+ if(matchMedia('(prefers-reduced-motion: reduce)').matches){cancelAnimationFrame(m.frame);m.frame=0;rows.scrollTop=m.target;m.pos=m.target;return}
+ if(m.frame)return;
+ m.last=performance.now();
+ function tick(now){
+  if(!rows.isConnected){m.frame=0;return}
+  const dt=Math.max(1,Math.min(40,now-m.last));m.last=now;
+  m.target=Math.max(0,Math.min(rows.scrollHeight-rows.clientHeight,m.target));
+  const remaining=m.target-m.pos;
+  if(Math.abs(remaining)<0.5){m.pos=m.target;rows.scrollTop=m.target;m.frame=0;return}
+  m.pos+=remaining*(1-Math.exp(-dt/78));rows.scrollTop=m.pos;
+  m.frame=requestAnimationFrame(tick);
+ }
+ m.frame=requestAnimationFrame(tick);
+}
 const dayPagerWheelTimes=new WeakMap();
 document.addEventListener('wheel',event=>{
  if(event.ctrlKey||!event.deltaY||Math.abs(event.deltaX)>Math.abs(event.deltaY))return;
@@ -561,8 +584,8 @@ document.addEventListener('wheel',event=>{
   const rows=scrollCell.querySelector('.dayItems');
   if(!rows||rows.scrollHeight<=rows.clientHeight)return;
   event.preventDefault();
-  // Retain proportional wheel movement, with a modest 25% reduction.
-  rows.scrollBy({top:event.deltaY*(event.deltaMode===1?20:event.deltaMode===2?rows.clientHeight:1)*0.75,behavior:'auto'});
+  // Accumulate wheel input into a continuous, eased scroll target.
+  smoothCalendarWheel(rows,event.deltaY*(event.deltaMode===1?20:event.deltaMode===2?rows.clientHeight:1)*0.75);
   return;
  }
  const pager=event.target.closest?.('.overviewCalendar .day')?.querySelector('.dayPager[data-multiple="true"]');
