@@ -242,40 +242,60 @@ def click_discovery():
    # The public list uses Vue click handlers. The confirmed loader blocks pointer events.
    locator.evaluate('(el) => el.click()',timeout=2500)
   cookie_checked=False
+  page_signatures={}
+  def read_titles():
+   return list_titles(page.locator('body').inner_text(timeout=3000))
   def load(n):
    nonlocal cookie_checked
    page.goto(BASE+'news',wait_until='domcontentloaded',timeout=10000)
    page.get_by_text('공지사항',exact=True).first.wait_for(timeout=6000)
    try:
     ok=page.get_by_role('button',name='OK',exact=True).first
-    if not ok.count(): ok=page.get_by_text('OK',exact=True).first
-    if not cookie_checked and ok.is_visible():activate(ok,'cookie OK')
+    if not cookie_checked and ok.count() and ok.is_visible():activate(ok,'cookie OK')
     cookie_checked=True
-   except Exception as exc:print('Silver cookie notice:',str(exc)[:300])
-   if n>1:
-    before=list_titles(page.locator('body').inner_text())
-    button=page.get_by_role('button',name=str(n),exact=True).last
-    if not button.count():button=page.get_by_text(str(n),exact=True).last
-    activate(button,'page '+str(n))
-    for _ in range(24):
-     current=list_titles(page.locator('body').inner_text())
-     if current and current!=before:break
-     page.wait_for_timeout(250)
-    else:raise RuntimeError('pagination did not change article titles')
-   page.wait_for_timeout(250)
-  # Recent three pages only; do not crawl the entire archive every hour.
+   except Exception as exc:print('Silver cookie notice:',str(exc)[:120],flush=True)
+   # Wait for a populated list, not merely the navigation tab.
+   before=[]
+   for _ in range(24):
+    before=read_titles()
+    if before:break
+    page.wait_for_timeout(250)
+   if not before:raise RuntimeError('page 1 list not loaded')
+   page_signatures[1]=tuple(before)
+   if n==1:return before
+   button=page.get_by_role('button',name=str(n),exact=True).last
+   if not button.count():button=page.get_by_text(str(n),exact=True).last
+   activate(button,'page '+str(n))
+   excluded={sig for k,sig in page_signatures.items() if k!=n}
+   last=None
+   for _ in range(32):
+    current=read_titles(); sig=tuple(current)
+    if current and sig not in excluded and sig==last:
+     if n in page_signatures and sig!=page_signatures[n]:
+      raise RuntimeError('page titles changed during traversal')
+     page_signatures[n]=sig
+     return current
+    last=sig
+    page.wait_for_timeout(250)
+   raise RuntimeError('pagination did not load distinct article titles')
+  def load_checked(n):
+   try:return load(n)
+   except Exception as exc:
+    print('Silver pagination retry:',n,str(exc).splitlines()[0][:100],flush=True)
+    return load(n)
+  # Recent three pages only; never report a repeated page as successful.
   for n in range(1,4):
    try:
-    load(n); titles=list_titles(page.locator('body').inner_text())
-    print('Silver v1.15 click page:',n,'titles=',len(titles))
+    titles=load_checked(n)
+    print('Silver v1.16 click page:',n,'titles=',len(titles),flush=True)
     for title in titles[:6]:
      try:
-      if list_titles(page.locator('body').inner_text(timeout=3000)) != titles: load(n)
+      if read_titles()!=titles:load_checked(n)
       previous=set(context.pages)
       heading=page.locator('h3').filter(has_text=re.compile('^'+re.escape(title)+'$')).last
       if not heading.count():heading=page.get_by_text(title,exact=True).last
       activate(heading,title)
-      target=page
+      target=page;hit=set()
       for _ in range(24):
        new=[p for p in context.pages if p not in previous]
        if new:target=new[-1]
@@ -283,11 +303,11 @@ def click_discovery():
        if hit:break
        target.wait_for_timeout(250)
       if hit and urllib.parse.urlparse(target.url).hostname=='silverpalace.elementagames.com':
-       found.update(hit);print('Silver click found:',title,sorted(hit))
-      else:print('Silver click no detail:',title,target.url)
+       found.update(hit);print('Silver click found:',title,sorted(hit),flush=True)
+      else:print('Silver click no detail:',title,target.url,flush=True)
       if target is not page:target.close()
-     except Exception as exc:print('Silver click failed:',title,str(exc).splitlines()[0][:180])
-   except Exception as exc:print('Silver pagination failed:',n,str(exc).splitlines()[0][:180])
+     except Exception as exc:print('Silver click failed:',title,str(exc).splitlines()[0][:180],flush=True)
+   except Exception as exc:print('Silver pagination failed:',n,str(exc).splitlines()[0][:180],flush=True)
   browser.close()
  return found
 
@@ -384,7 +404,7 @@ def image_schedule_rows(images,url):
 def official_broadcast_rows(text,url,raw=''):
  # Official article title and explicit date/time; publication date alone is never used.
  lines=[x.strip() for x in text.splitlines() if x.strip()]
- title=next((x for x in lines if re.search(BROADCAST+'|특별\s*생방송|프리뷰\s*생방송',x) and len(x)<110),'')
+ title=next((x for x in lines if re.search(BROADCAST+r'|특별\s*생방송|프리뷰\s*생방송',x) and len(x)<110),'')
  if not title:return []
  out=[]
  for line in lines:
@@ -407,14 +427,14 @@ def official_broadcast_rows(text,url,raw=''):
 
 def main():
  started=time.monotonic()
- old=json.loads(DATA.read_text()); events={e['id']:dict(e) for e in old['events']}; ids={'258','306','282','244','230'}; discovered=set(); errors=0; parsed=0
+ old=json.loads(DATA.read_text()); events={e['id']:dict(e) for e in old['events']}; ids={'258','306','282','244','230','210'}; discovered=set(); errors=0; parsed=0
  reviewed_chart(events)
  try:
   discovered.update(click_discovery())
  except Exception as exc:
   print('Silver discovery unavailable:',str(exc).splitlines()[0][:200]);errors+=1
  try:
-  for url,text,raw,images in rendered_pages([BASE+'newsDetail?id='+i for i in sorted(ids|discovered,key=int,reverse=True)[:25]]):
+  for url,text,raw,images in rendered_pages([BASE+'newsDetail?id='+i for i in (['210']+sorted((ids|discovered)-{'210'},key=int,reverse=True))[:25]]):
    if time.monotonic()-started>245:
     print('Silver detail budget reached; retaining prior records');break
    rows=parse(text,url,raw,images)
@@ -442,7 +462,7 @@ def main():
  for e in events.values():
   if e.get('type')=='broadcast' and e.get('title')=='정식 출시 프리뷰 특별 방송' and e.get('start','')[:10]=='2026-12-05':
    if not e.get('url'):e['url']=BASE+'newsDetail?id=230'
- print('Silver v1.15 official notice broadcast fallback enabled; OCR requires explicit matching rows',flush=True)
+ print('Silver v1.16 official notice broadcast fallback enabled; OCR requires explicit matching rows',flush=True)
  print('Silver stored broadcasts:',sum(e.get('type')=='broadcast' for e in events.values()))
  print('Silver stored preview pickups:',sum(e.get('type')=='pickup' and e.get('preview') for e in events.values()))
  print('Silver stored banner images:',sum(bool(e.get('image')) for e in events.values()))
@@ -482,11 +502,11 @@ def test():
  assert not chart_text_rows('픽업 캐릭터 「테스트」 신규 2027/03/21 ~ 2027/03/01',BASE)
  assert official_broadcast_rows('1.1 버전 특별 방송 안내\n방송 일시: 2027년 2월 12일 오후 8시 30분 (KST)',BASE)[0]['start']=='2027-02-12T20:30'
  assert not official_broadcast_rows('1.1 버전 특별 방송 안내\n2027-02-12',BASE)
- print('Silver v1.15 parser, preview, broadcast, image and merge fixtures OK')
+ print('Silver v1.16 parser, preview, broadcast, image and merge fixtures OK')
 if __name__=='__main__':
  if '--test' in sys.argv:test()
  else:
-  print('Silver v1.15: DOM-first discovery; 300-second safety limit',flush=True)
+  print('Silver v1.16: DOM-first discovery; 300-second safety limit',flush=True)
   signal.alarm(300)
   try:main()
   finally:signal.alarm(0)
