@@ -80,7 +80,7 @@ def broadcast(title,text,url):
  return []
 def youtube_rss():
  url='https://www.youtube.com/feeds/videos.xml?channel_id='+CHANNEL
- with urllib.request.urlopen(urllib.request.Request(url,headers={'User-Agent':'GAMETRACKER schedule reader/1.14'}),timeout=10) as r: raw=r.read(2_000_001)
+ with urllib.request.urlopen(urllib.request.Request(url,headers={'User-Agent':'GAMETRACKER schedule reader/1.15'}),timeout=10) as r: raw=r.read(2_000_001)
  if len(raw)>2_000_000:raise ValueError('feed too large')
  root=ET.fromstring(raw); rows=[]
  for el in root.findall('a:entry',ATOM):
@@ -267,7 +267,7 @@ def click_discovery():
   for n in range(1,4):
    try:
     load(n); titles=list_titles(page.locator('body').inner_text())
-    print('Silver v1.14 click page:',n,'titles=',len(titles))
+    print('Silver v1.15 click page:',n,'titles=',len(titles))
     for title in titles[:6]:
      try:
       if list_titles(page.locator('body').inner_text(timeout=3000)) != titles: load(n)
@@ -338,9 +338,23 @@ def reviewed_chart(events):
    e['url']='https://www.youtube.com/watch?v=vKlkViUQeXc'
  print('Silver reviewed 1.0 chart: 3 pickup phases; official broadcast link verified',flush=True)
 
+def chart_text_rows(text,url):
+ # Accept explicit, self-contained labelled ranges only; never infer from adjacent columns.
+ out=[]
+ for line in text.splitlines():
+  line=re.sub(r'\s+',' ',line).strip()
+  m=re.search(r'(한정\s*5성\s*캐릭터|픽업\s*캐릭터|이벤트)\s*[:：]?\s*[「『]([^」』]+)[」』]\s*(신규|복각)?\s*[:：]?\s*'+DATE+r'\s*[~～–]\s*'+DATE,line)
+  if not m:continue
+  try:a=dt.date(*map(int,m.groups()[3:6]));b=dt.date(*map(int,m.groups()[6:9]))
+  except ValueError:continue
+  if not 0<(b-a).days<=120:continue
+  kind='event' if m[1]=='이벤트' else 'pickup'
+  extra={'preview':True,'note':'공식 일정표 OCR · 날짜만 등록 (시간 미확인)'}
+  if kind=='pickup' and m[3]:extra['pickupKind']='new' if m[3]=='신규' else 'rerun'
+  out.append(entry(kind,m[2].strip(),a.isoformat(),b.isoformat(),url,**extra))
+ return out
+
 def image_schedule_rows(images,url):
- # Future image notices: conservative OCR of explicit full-date text only.
- # A timeline with spatial columns is not a valid text date range.
  import subprocess,tempfile
  out=[]
  for im in images[:2]:
@@ -352,11 +366,43 @@ def image_schedule_rows(images,url):
    if len(data)>12_000_000:continue
    with tempfile.TemporaryDirectory() as td:
     f=Path(td)/'chart';f.write_bytes(data)
-    result=subprocess.run(['tesseract',str(f),'stdout','-l','kor+eng','--psm','6'],capture_output=True,text=True,timeout=12)
-   if result.returncode:raise ValueError('OCR failed')
-   # OCR text is evidence for review, not authoritative schedule data.
-   print('Silver image OCR review:',url,repr(result.stdout[:1000]),flush=True)
+    # Require matching independently segmented OCR results before registering.
+    readings=[]
+    for mode in ('6','11'):
+     result=subprocess.run(['tesseract',str(f),'stdout','-l','kor+eng','--psm',mode],capture_output=True,text=True,timeout=12)
+     if result.returncode:raise ValueError('OCR failed')
+     readings.append(chart_text_rows(result.stdout,url))
+    agreed={r['id']:r for r in readings[1]}
+    rows=[r for r in readings[0] if r['id'] in agreed and r==agreed[r['id']]]
+    for r in rows:r['imageSource']=src
+    out.extend(rows)
+    print('Silver image OCR auto accepted:',len(rows),'source=',src,flush=True)
+    if not rows:print('Silver image OCR review required: ambiguous layout or missing explicit dates',flush=True)
   except Exception as exc:print('Silver image OCR unavailable:',str(exc)[:120],flush=True)
+ return out
+
+def official_broadcast_rows(text,url,raw=''):
+ # Official article title and explicit date/time; publication date alone is never used.
+ lines=[x.strip() for x in text.splitlines() if x.strip()]
+ title=next((x for x in lines if re.search(BROADCAST+'|특별\s*생방송|프리뷰\s*생방송',x) and len(x)<110),'')
+ if not title:return []
+ out=[]
+ for line in lines:
+  if not re.search(r'방송|생방송|일시|시청|진행',line):continue
+  m=re.search(r'(\d{4})\s*[년./-]\s*(\d{1,2})\s*[월./-]\s*(\d{1,2})\s*일?\s*(?:\([^)]{1,3}\))?\s*(오전|오후)?\s*(\d{1,2})\s*[:시]\s*(\d{1,2})?\s*분?\s*\(?(KST|한국시간|한국 시간|UTC\s*\+\s*[89])\)?',line)
+  if not m:continue
+  y,mo,d,amp,h,mi,tz=m.groups();h=int(h)
+  if amp:
+   if not 1<=h<=12:continue
+   h=h%12+(12 if amp=='오후' else 0)
+  try:start=dt.datetime(int(y),int(mo),int(d),h,int(mi or 0),tzinfo=dt.timezone(dt.timedelta(hours=8 if re.sub(r'\s','',tz)=='UTC+8' else 9))).astimezone(KST).replace(tzinfo=None).isoformat(timespec='minutes')
+  except ValueError:continue
+  v=re.search(r'(\d+\.\d+)\s*버전',title+' '+line)
+  name=v[1]+' 버전 특별 방송' if v else title
+  # Keep the official notice as the source unless it contains exactly one video link.
+  links=set(re.findall(r'https://(?:www\.)?youtube\.com/watch\?v=([A-Za-z0-9_-]{11})|https://youtu\.be/([A-Za-z0-9_-]{11})',raw))
+  target='https://www.youtube.com/watch?v='+next(iter(links))[0] if len(links)==1 and next(iter(links))[0] else 'https://www.youtube.com/watch?v='+next(iter(links))[1] if len(links)==1 else url
+  out.append(entry('broadcast',name,start,'',target));break
  return out
 
 def main():
@@ -372,8 +418,10 @@ def main():
    if time.monotonic()-started>245:
     print('Silver detail budget reached; retaining prior records');break
    rows=parse(text,url,raw,images)
+   extra=official_broadcast_rows(text,url,raw)
+   rows.extend(r for r in extra if not any(x["id"]==r["id"] for x in rows))
    if images and '버전 일정표' in text and time.monotonic()-started<210:
-    image_schedule_rows(images,url)
+    rows.extend(image_schedule_rows(images,url))
    if images and (rows or re.search('버전 일정표|특별 방송',text)):
     print('Silver article image candidates:',url, json.dumps(images,ensure_ascii=False)[:1800],flush=True)
    print('Silver browser detail:',url,'parsed=',len(rows),flush=True)
@@ -394,6 +442,7 @@ def main():
  for e in events.values():
   if e.get('type')=='broadcast' and e.get('title')=='정식 출시 프리뷰 특별 방송' and e.get('start','')[:10]=='2026-12-05':
    if not e.get('url'):e['url']=BASE+'newsDetail?id=230'
+ print('Silver v1.15 official notice broadcast fallback enabled; OCR requires explicit matching rows',flush=True)
  print('Silver stored broadcasts:',sum(e.get('type')=='broadcast' for e in events.values()))
  print('Silver stored preview pickups:',sum(e.get('type')=='pickup' and e.get('preview') for e in events.values()))
  print('Silver stored banner images:',sum(bool(e.get('image')) for e in events.values()))
@@ -428,11 +477,16 @@ def test():
  assert not youtube_page_rows('var ytInitialData = '+json.dumps(fixture)+';')
  assert len(CHART_ROWS)==3 and CHART_ROWS[-1][2]==''
  assert all(0<=b[0]<b[2]<=1000 and 0<=b[1]<b[3]<=625 for _,_,_,b in CHART_ROWS)
- print('Silver v1.14 parser, preview, broadcast, image and merge fixtures OK')
+ assert chart_text_rows('픽업 캐릭터 「테스트」 신규 2027/03/01 ~ 2027/03/21',BASE)[0]['end']=='2027-03-21'
+ assert not chart_text_rows('테스트 2027/03/01 ~ 2027/03/21',BASE)
+ assert not chart_text_rows('픽업 캐릭터 「테스트」 신규 2027/03/21 ~ 2027/03/01',BASE)
+ assert official_broadcast_rows('1.1 버전 특별 방송 안내\n방송 일시: 2027년 2월 12일 오후 8시 30분 (KST)',BASE)[0]['start']=='2027-02-12T20:30'
+ assert not official_broadcast_rows('1.1 버전 특별 방송 안내\n2027-02-12',BASE)
+ print('Silver v1.15 parser, preview, broadcast, image and merge fixtures OK')
 if __name__=='__main__':
  if '--test' in sys.argv:test()
  else:
-  print('Silver v1.14: DOM-first discovery; 300-second safety limit',flush=True)
+  print('Silver v1.15: DOM-first discovery; 300-second safety limit',flush=True)
   signal.alarm(300)
   try:main()
   finally:signal.alarm(0)
