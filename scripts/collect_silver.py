@@ -1,6 +1,7 @@
 """Silver Palace official notices: bounded discovery, explicit dates, retain snapshot."""
 import datetime as dt, hashlib, json, re, sys, urllib.request, urllib.parse, signal, time
 from html.parser import HTMLParser
+import xml.etree.ElementTree as ET
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]; DATA=ROOT/'data/silver.json'
 BASE='https://silverpalace.elementagames.com/ko-kr/'
@@ -26,7 +27,7 @@ def entry(kind,title,start,end,url,**kw):
  return dict(id='silver-'+hashlib.sha256((kind+'|'+title+'|'+start[:10]).encode()).hexdigest()[:20],game='silver',type=kind,title=title,start=start,end=end,url=url,source='silver-official',code='',note='',done=False,preview=False,**kw) if not kw else {**entry(kind,title,start,end,url),**kw}
 D=r'(\d{4})[./-](\d{1,2})[./-](\d{1,2})\s+(\d{1,2}):(\d{2})(?::\d{2})?'
 def stamp(m): return dt.datetime(*map(int,m.groups())).isoformat(timespec='minutes')
-def parse(text,url):
+def parse_original(text,url):
  text=text.replace('\\~','~').replace('～','~'); lines=[re.sub(r'\s+',' ',x).strip() for x in text.splitlines() if x.strip()]; out=[]
  heading=next((x for x in lines if re.search(r'「[^」]+」\s*(?:기간 한정 공연|이벤트 안내|안내)',x) and len(x)<100),None)
  if not heading:
@@ -58,8 +59,82 @@ def parse(text,url):
   except ValueError:continue
  return out
 
+CHANNEL='UC2_90rY9bL2-aAK1Ttox6Pw'
+ATOM={'a':'http://www.w3.org/2005/Atom','m':'http://search.yahoo.com/mrss/','yt':'http://www.youtube.com/xml/schemas/2015'}
+DATE=r'(\d{4})[./-](\d{1,2})[./-](\d{1,2})'
+BROADCAST=r'(?:특별\s*방송|프리뷰\s*방송|프리뷰\s*특별\s*방송)'
+def broadcast(title,text,url):
+ if not re.search(BROADCAST+'|정식 출시 프리뷰',title):return []
+ for line in text.splitlines():
+  if not re.search(BROADCAST,line):continue
+  m=re.search(DATE+r'\s+(\d{1,2}):(\d{2})\s*\((KST|UTC\+8|UTC\+9)\)',line)
+  if not m:continue
+  try:
+   zone=dt.timezone(dt.timedelta(hours=8 if m[6]=='UTC+8' else 9))
+   start=dt.datetime(*map(int,m.groups()[:5]),tzinfo=zone).astimezone(KST).replace(tzinfo=None).isoformat(timespec='minutes')
+  except ValueError:continue
+  v=re.search(r'(\d+\.\d+)\s*버전',title+' '+line)
+  name=v[1]+' 버전 특별 방송' if v else '정식 출시 프리뷰 특별 방송' if '정식 출시' in title else title.strip()
+  return [entry('broadcast',name,start,'',url)]
+ return []
+def youtube():
+ url='https://www.youtube.com/feeds/videos.xml?channel_id='+CHANNEL
+ with urllib.request.urlopen(urllib.request.Request(url,headers={'User-Agent':'GAMETRACKER schedule reader/1.12'}),timeout=10) as r: raw=r.read(2_000_001)
+ if len(raw)>2_000_000:raise ValueError('feed too large')
+ root=ET.fromstring(raw); rows=[]
+ for el in root.findall('a:entry',ATOM):
+  vid=el.findtext('yt:videoId','',ATOM)
+  if not re.fullmatch(r'[A-Za-z0-9_-]{11}',vid):continue
+  title=el.findtext('a:title','',ATOM); desc=el.findtext('m:group/m:description','',ATOM)
+  rows.extend(broadcast(title,desc,'https://www.youtube.com/watch?v='+vid))
+  rows.extend(preview_rows(title+'\n'+desc,'https://www.youtube.com/watch?v='+vid))
+ return rows
+
+def preview_rows(text,url):
+ # Explicit character, phase and date range on the same line or in one short block.
+ # Image-only timetables and unlabeled date ranges are deliberately not guessed.
+ if not re.search(r'예정|프리뷰|버전 일정표|픽업 일정',text):return []
+ out=[]; lines=[x.strip() for x in text.splitlines() if x.strip()]
+ for i,line in enumerate(lines):
+  m=re.search(r'(?:한정\s*5성\s*캐릭터|픽업\s*캐릭터)\s*[:：]?\s*「([^」]+)」',line)
+  if not m:continue
+  block=' '.join(lines[i:i+3]); d=re.search(DATE+r'(?:\s+\d{1,2}:\d{2}(?::\d{2})?)?\s*[~～–]\s*'+DATE,block)
+  if not d or not re.search(r'예정|전반|후반|1차|2차',block):continue
+  try:a=dt.date(*map(int,d.groups()[:3])).isoformat(); b=dt.date(*map(int,d.groups()[3:])).isoformat()
+  except ValueError:continue
+  if b<a:continue
+  extra={'preview':True,'note':'공식 예고 날짜 · 정확한 시간은 정식 공지 기준'}
+  if '복각' in block:extra['pickupKind']='rerun'
+  elif re.search(r'신규|첫 등장',block):extra['pickupKind']='new'
+  out.append(entry('pickup',m[1],a,b,url,**extra))
+ return out
+class NoticeImages(HTMLParser):
+ def __init__(self):super().__init__(convert_charrefs=True);self.images=[]
+ def handle_starttag(self,t,attrs):
+  a=dict(attrs)
+  if t=='img':self.images.append((a.get('data-src') or a.get('src') or '',a.get('alt','')+' '+a.get('title','')))
+def attach_image(row,raw,url):
+ if row['type'] not in ('pickup','event'):return row
+ p=NoticeImages();p.feed(raw); candidates=set()
+ for src,label in p.images:
+  if row['title'] not in label or not src:continue
+  u=urllib.parse.urljoin(url,src); parsed=urllib.parse.urlparse(u)
+  if parsed.scheme=='https' and parsed.hostname and not re.search(r'logo|icon|avatar|sprite',parsed.path,re.I):candidates.add(u)
+ if len(candidates)==1:row={**row,'image':candidates.pop(),'imageSource':url}
+ return row
+
+def parse(text,url,raw=''):
+ lines=[x.strip() for x in text.splitlines() if x.strip()]
+ title=next((x for x in lines if re.search(BROADCAST+'|정식 출시 프리뷰',x) and len(x)<110),'')
+ rows=parse_original(text,url)+broadcast(title,text,url)+preview_rows(text,url)
+ # Avoid a preview replacing a formal notice in the same payload.
+ formal={(r['type'],r['title'],r['start'][:10]) for r in rows if not r.get('preview')}
+ return [attach_image(r,raw,url) for r in rows if not r.get('preview') or (r['type'],r['title'],r['start'][:10]) not in formal]
+
 def merge(prior,row):
+ if row.get("preview") and prior and not prior.get("preview"):return prior
  result={**prior,**row}
+ if prior.get("image") and not row.get("image"):result["image"]=prior["image"]
  if '서버 시간' in row.get('note',''):
   for k in ('start','end'):
    if len(row.get(k,''))==10 and prior.get(k,'')[:10]==row[k]: result[k]=prior[k]
@@ -134,7 +209,7 @@ def click_discovery():
   for n in range(1,4):
    try:
     load(n); titles=list_titles(page.locator('body').inner_text())
-    print('Silver v1.11 click page:',n,'titles=',len(titles))
+    print('Silver v1.12 click page:',n,'titles=',len(titles))
     for title in titles[:6]:
      try:
       if list_titles(page.locator('body').inner_text(timeout=3000)) != titles: load(n)
@@ -169,7 +244,7 @@ def main():
   print('Silver discovery unavailable:',str(exc).splitlines()[0][:200]);errors+=1
  try:
   for url,text,raw in rendered_pages([BASE+'newsDetail?id='+i for i in sorted(ids|discovered,key=int,reverse=True)[:25]]):
-   rows=parse(text,url)
+   rows=parse(text,url,raw)
    print('Silver browser detail:',url,'parsed=',len(rows),flush=True)
    for row in rows:
     prior=next((e for e in events.values() if e.get('type')==row['type'] and e.get('title')==row['title'] and e.get('start','')[:10]==row['start'][:10]),{})
@@ -177,6 +252,20 @@ def main():
     events[row['id']]=merge(prior,row);parsed+=1
  except Exception as exc:
   print('Silver browser detail unavailable:',str(exc).splitlines()[0][:200]);errors+=1
+ try:
+  videos=youtube();print('Silver YouTube OK:',len(videos),'supported entries',flush=True)
+  for row in videos:
+   prior=next((e for e in events.values() if e.get('type')==row['type'] and e.get('title')==row['title'] and e.get('start','')[:10]==row['start'][:10]),{})
+   if prior:row['id']=prior['id']
+   events[row['id']]=merge(prior,row);parsed+=1
+ except Exception as exc:print('Silver YouTube unavailable:',str(exc).splitlines()[0][:180])
+ # Confirmed historical broadcast link; not counted as a live RSS discovery.
+ for e in events.values():
+  if e.get('type')=='broadcast' and e.get('title')=='정식 출시 프리뷰 특별 방송' and e.get('start','')[:10]=='2026-12-05':
+   if not e.get('url','').startswith('https://www.youtube.com/watch?v='):e['url']='https://www.youtube.com/watch?v=vKlkViUQeXc'
+ print('Silver stored broadcasts:',sum(e.get('type')=='broadcast' for e in events.values()))
+ print('Silver stored preview pickups:',sum(e.get('type')=='pickup' and e.get('preview') for e in events.values()))
+ print('Silver stored banner images:',sum(bool(e.get('image')) for e in events.values()))
  print(f'Silver official discovery={len(discovered)} parsed={parsed} errors={errors}; stored={len(events)}')
  if parsed==0: print('No readable official schedule extracted; snapshot retained. JS-rendered site may require a separate adapter.');return
  payload={**old,'mode':'automatic-partial','verified':dt.datetime.now(KST).isoformat(),'events':list(events.values())}
@@ -190,11 +279,19 @@ def test():
  assert parse('Silver Palace Global Launch FAQs\nThe game will officially launch on 2026/12/14 at 11:00 (UTC+8).',BASE)[0]['start']==LAUNCH
  assert parse('「별을 줍는 밤」 이벤트 안내\n◇ [이벤트 기간]\n◆ 1.0 버전 업데이트 이후 ~ 2027/1/25 06:59:59 (KST)',BASE)[0]['end']=='2027-01-25T06:59'
  assert list_titles('소식\n2026-12-15\n공지사항\n규정 위반 계정 제재 내역 공지\n2026-12-14\n뉴스\n탐정님께 드리는 환영 선물')==['규정 위반 계정 제재 내역 공지','탐정님께 드리는 환영 선물']
- print('Silver explicit KST, ambiguous timezone and list title tests OK')
+ assert broadcast('정식 출시 프리뷰','정식 출시 프리뷰 특별 방송이 2026/12/5 20:00 (KST)에 진행됩니다.',BASE)[0]['start']=='2026-12-05T20:00'
+ assert not broadcast('특별 영상','특별 영상 2026/12/5 20:00 (KST)',BASE)
+ r=preview_rows('버전 일정표\n한정 5성 캐릭터 「테스트」 신규 전반 예정\n2027/1/4 ~ 2027/1/25',BASE)[0]
+ assert r['preview'] and r['pickupKind']=='new' and r['start']=='2027-01-04'
+ assert not preview_rows('버전 일정표\n한정 5성 캐릭터 「테스트」',BASE)
+ assert attach_image(r,'<img src="/banner.jpg" alt="테스트 픽업">',BASE)['image'].endswith('banner.jpg')
+ assert 'image' not in attach_image(r,'<img src="/banner.jpg" alt="다른 캐릭터">',BASE)
+ assert merge({**r,'preview':False},r)['preview']==False
+ print('Silver v1.12 parser, preview, broadcast, image and merge fixtures OK')
 if __name__=='__main__':
  if '--test' in sys.argv:test()
  else:
-  print('Silver v1.11: DOM-first discovery; 300-second safety limit',flush=True)
+  print('Silver v1.12: DOM-first discovery; 300-second safety limit',flush=True)
   signal.alarm(300)
   try:main()
   finally:signal.alarm(0)
