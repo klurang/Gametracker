@@ -278,11 +278,20 @@ def click_discovery(deadline=None):
   context=browser.new_context(locale='ko-KR')
   page=context.new_page()
   context.route('**/*',lambda route: route.abort() if route.request.resource_type in ('media','font') else route.continue_())
-  def activate(locator):locator.evaluate('(el) => el.click()',timeout=2000)
+  def activate(locator):locator.evaluate('(el) => el.click()',timeout=4000)
+  def select_category(category):
+   # Only click the tab button, not the identical category badge inside a card.
+   tab=page.locator('button').filter(has_text=re.compile(r'^\s*'+re.escape(category)+r'\s*$'))
+   tab.first.wait_for(state='attached',timeout=6000)
+   if tab.count()!=1:
+    visible=page.locator('button:visible').filter(has_text=re.compile(r'^\s*'+re.escape(category)+r'\s*$'))
+    if visible.count()!=1:raise RuntimeError('ambiguous category tab: '+category)
+    tab=visible
+   activate(tab.first)
   def read_titles():return list_titles(page.locator('body').inner_text(timeout=2500))
   def stable_titles(previous=None):
    last=None
-   for _ in range(24):
+   for _ in range(32):
     if time.monotonic()>=deadline:raise TimeoutError('discovery budget reached')
     current=read_titles()
     if current and current==last and (previous is None or current!=previous):return current
@@ -292,9 +301,7 @@ def click_discovery(deadline=None):
    page.goto(BASE+'news',wait_until='domcontentloaded',timeout=8000)
    before=stable_titles()
    if category!='최신':
-    tab=page.get_by_role('button',name=category,exact=True).first
-    if not tab.count():tab=page.get_by_text(category,exact=True).first
-    activate(tab);before=stable_titles(before)
+    select_category(category);before=stable_titles(before)
    if n>1:
     button=page.locator('button.pager').filter(has_text=re.compile('^'+str(n)+'$')).first
     if not button.count():button=page.get_by_role('button',name=str(n),exact=True).first
@@ -495,9 +502,11 @@ def main():
  for e in events.values():
   if e.get('type')=='broadcast' and e.get('title')=='정식 출시 프리뷰 특별 방송' and e.get('start','')[:10]=='2026-12-05':
    if not e.get('url'):e['url']=BASE+'newsDetail?id=230'
- print('Silver v1.17 official notice broadcast fallback enabled; OCR requires explicit matching rows',flush=True)
+ print('Silver v1.18 official notice broadcast fallback enabled; OCR requires explicit matching rows',flush=True)
  print('Silver card thumbnails:',len(thumbnails),flush=True)
  print('Silver stored official card banners:',sum(e.get('imageKind')=='official-card' for e in events.values()),flush=True)
+ for e in events.values():
+  if e.get('imageKind')=='official-card':print('Silver official banner:',e.get('title'),e.get('imageSource'),flush=True)
  print('Silver stored broadcasts:',sum(e.get('type')=='broadcast' for e in events.values()))
  print('Silver stored preview pickups:',sum(e.get('type')=='pickup' and e.get('preview') for e in events.values()))
  print('Silver stored banner images:',sum(bool(e.get('image')) for e in events.values()))
@@ -540,11 +549,11 @@ def test():
  assert card_banner(formal,'https://s.elementagames.com/cover.jpg',BASE)['imageKind']=='official-card'
  assert 'image' not in card_banner(r,'https://s.elementagames.com/cover.jpg',BASE)
  assert merge(card_banner(formal,'https://s.elementagames.com/cover.jpg',BASE),{**formal,'image':'https://example.com/other.jpg'})['image'].endswith('cover.jpg')
- print('Silver v1.17 parser, preview, broadcast, image and merge fixtures OK')
+ print('Silver v1.18 parser, preview, broadcast, image and merge fixtures OK')
 if __name__=='__main__':
  if '--test' in sys.argv:test()
  else:
-  print('Silver v1.17: event-card-first discovery; 300-second safety limit',flush=True)
+  print('Silver v1.18: event-card-first discovery; 300-second safety limit',flush=True)
   signal.alarm(300)
   try:main()
   finally:signal.alarm(0)
