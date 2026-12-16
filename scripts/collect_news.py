@@ -86,27 +86,52 @@ def parse(soup,year,month,today):
     return rows,recognized
 
 def main():
-    now=dt.datetime.now(TZ); today=now.date(); rows=[]; count=0; failures=0
-    for offset in range(6):
-        y,m=divmod(today.year*12+today.month-1+offset,12); m+=1
-        url=BASE+f'{y}/{m:02d}'
+    # Diagnostic only. Never writes news.json.
+    import subprocess
+    try:
+        from playwright.sync_api import sync_playwright
+    except ImportError:
+        subprocess.check_call([sys.executable, '-m', 'pip', 'install', 'playwright==1.51.0'])
+        from playwright.sync_api import sync_playwright
+    with sync_playwright() as pw:
         try:
-            r,n=parse(fetch(url),y,m,today); rows+=r; count+=n
-        except Exception as e: failures+=1; print('INVEN request/parse failed',url,repr(e))
-    print('INVEN summary recognized=',count,'eligible=',len(rows),'failed months=',failures)
-    if not count or not rows: raise RuntimeError('Inven trial produced no verified PC release rows; news.json unchanged')
-    if failures: raise RuntimeError('Partial calendar access; news.json unchanged during trial')
-    random.Random(now.isoformat()).shuffle(rows)
-    rows.sort(key=lambda e:(not (e['precision']=='day' and (dt.date.fromisoformat(e['release'])-today).days<=30),not e['subculture'],e['release'][:7]))
-    seen=set(); result=[]
-    for e in rows:
-        k=norm(e['title'])
-        if k in seen: continue
-        seen.add(k); result.append(e)
-    result=result[:15]
-    for e in result: print('NEWS',e['title'],e['release'],e['platform'],'subculture=',e['subculture'])
-    # Trial deliberately does not publish until real HTML is verified.
-    print('INVEN TRIAL ONLY: news.json unchanged; proposed items=',len(result))
+            browser=pw.chromium.launch(headless=True)
+        except Exception as e:
+            print('INVEN browser launch failed:', repr(e), flush=True)
+            subprocess.check_call([sys.executable,'-m','playwright','install','--with-deps','--only-shell','chromium'])
+            browser=pw.chromium.launch(headless=True)
+        with browser:
+            page=browser.new_page(locale='ko-KR')
+            today=dt.datetime.now(TZ).date()
+            for url in (BASE, BASE+f'{today.year}/{today.month:02d}'):
+                print('INVEN BROWSER REQUEST',url,flush=True)
+                try:
+                    response=page.goto(url,wait_until='domcontentloaded',timeout=30000)
+                except Exception as e:
+                    print('INVEN NAVIGATION FAILED',repr(e),flush=True)
+                    continue
+                status=response.status if response else None
+                print('INVEN HTTP',status,'final URL',page.url,flush=True)
+                if status in (401,403,429):
+                    print('INVEN ACCESS RESTRICTED: stopping diagnostic',flush=True)
+                    break
+                if status is None or status>=400: continue
+                if urlparse(page.url).hostname not in ('www.inven.co.kr','inven.co.kr'):
+                    print('INVEN unexpected redirect; stopping',flush=True); break
+                page.wait_for_timeout(2000)
+                html=page.content()
+                soup=BeautifulSoup(html,'html.parser')
+                text=' '.join(soup.stripped_strings)
+                print('INVEN TITLE',page.title(),'HTML bytes',len(html.encode()),flush=True)
+                print('INVEN PAGE SAMPLE',text[:3500],flush=True)
+                if re.search(r'Access Denied|verify you are human|captcha|접근이 차단|접근이 제한',text,re.I):
+                    print('INVEN possible access restriction; stopping',flush=True); break
+                rows,count=parse(soup,today.year,today.month,today)
+                print('INVEN BROWSER RESULT recognized=',count,'eligible=',len(rows),flush=True)
+                if count:
+                    for row in rows[:15]: print('NEWS',row['title'],row['release'],row['platform'])
+                    break
+    print('INVEN v1.62 diagnostic finished; news.json unchanged',flush=True)
 
 def test():
     def fixture(date,platform,genre='RPG',kind='출시'):
@@ -117,6 +142,6 @@ def test():
     assert not parse(fixture('12/20(일)','모바일'),2026,12,t)[0]
     assert not parse(fixture('12/20(일)','PC','방치형'),2026,12,t)[0]
     assert not parse(fixture('12/20(일)','PC',kind='테스트'),2026,12,t)[0]
-    print('Inven v1.61 trial fixture tests OK')
+    print('Inven v1.62 trial fixture tests OK')
 if __name__=='__main__':
     test() if '--test' in sys.argv else main()
