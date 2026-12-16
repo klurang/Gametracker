@@ -3,7 +3,8 @@ on:
   workflow_dispatch:
   schedule:
     - cron: '8,38,53 * * * *'
-    - cron: '23 * * * *'
+    - cron: '23 0,6,12,18 * * *'
+    - cron: '23 1-5,7-11,13-17,19-23 * * *'
   push:
     branches: [main]
 permissions:
@@ -23,12 +24,12 @@ jobs:
           python-version: '3.12'
       - run: python scripts/collect_nte.py --test
       - name: Collect NTE notices
-        if: github.event_name == 'workflow_dispatch' || github.event.schedule == '23 * * * *'
+        if: github.event_name == 'workflow_dispatch' || (github.event.schedule == '23 0,6,12,18 * * *' || github.event.schedule == '23 1-5,7-11,13-17,19-23 * * *')
         run: python scripts/collect_status.py nte
         continue-on-error: true
       - run: python scripts/collect_silver.py --test
       - name: Install Silver browser fallback
-        if: github.event_name == 'workflow_dispatch' || github.event.schedule == '23 * * * *'
+        if: github.event_name == 'workflow_dispatch' || (github.event.schedule == '23 0,6,12,18 * * *' || github.event.schedule == '23 1-5,7-11,13-17,19-23 * * *')
         run: |
           python -m pip install playwright==1.51.0 Pillow
           sudo apt-get install -y tesseract-ocr tesseract-ocr-kor tesseract-ocr-eng || true
@@ -36,7 +37,7 @@ jobs:
           python -c "from playwright.sync_api import sync_playwright; p=sync_playwright().start(); b=p.chromium.launch(headless=True); print('Silver Chromium launch OK'); b.close(); p.stop()"
         continue-on-error: true
       - name: Collect Silver Palace notices
-        if: github.event_name == 'workflow_dispatch' || github.event.schedule == '23 * * * *'
+        if: github.event_name == 'workflow_dispatch' || (github.event.schedule == '23 0,6,12,18 * * *' || github.event.schedule == '23 1-5,7-11,13-17,19-23 * * *')
         run: python scripts/collect_status.py silver
         continue-on-error: true
       - name: Test RSS parser
@@ -44,6 +45,13 @@ jobs:
       - name: Collect redeem codes
         if: github.event_name != 'push'
         run: python scripts/collect_status.py codes
+        continue-on-error: true
+      - name: Collect upcoming game news
+        if: github.event_name == 'workflow_dispatch' || github.event.schedule == '23 0,6,12,18 * * *'
+        run: |
+          python -m pip install beautifulsoup4
+          python scripts/collect_news.py --test
+          python scripts/collect_news.py
         continue-on-error: true
       - name: Save data changes
         run: |
