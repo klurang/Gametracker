@@ -22,7 +22,7 @@ jobs:
         with:
           python-version: '3.12'
       - run: python scripts/collect_nte.py --test
-      - name: Collect official notices (retain snapshot on error)
+      - name: Collect NTE notices
         if: github.event_name == 'workflow_dispatch' || github.event.schedule == '23 * * * *'
         run: python scripts/collect_status.py nte
         continue-on-error: true
@@ -41,7 +41,7 @@ jobs:
         continue-on-error: true
       - name: Test RSS parser
         run: python scripts/collect_codes.py --test
-      - name: Collect redeem codes (experimental)
+      - name: Collect redeem codes
         if: github.event_name != 'push'
         run: python scripts/collect_status.py codes
         continue-on-error: true
