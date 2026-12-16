@@ -65,16 +65,25 @@ def parse(raw, now=None):
         elif re.fullmatch(r'(?:expired|invalid|inactive)\.?', desc, re.I):
             active = False
         elif desc and not re.fullmatch(r'(?:no expir(?:y|ation)(?: date)?(?: specified| announced| known)?|expiry unknown|expiration unknown|unknown expiry|no known expiry|no expiration date known)\.?', desc, re.I):
-            unsupported += 1
-            reject('unknown expiry description')
-            continue
+            # Reward-only descriptions do not establish an expiration date.
+            if re.search(r'\b(?:expir\w*|invalid|inactive|revoked)\b', desc, re.I):
+                unsupported += 1
+                reject('unrecognized expiry status')
+                continue
+            print('RSS code with unknown expiry:', game, code)
         # RSS entry indicates reported code, not independent in-game validation.
-        result.append(dict(id='gf-'+hashlib.sha256((slug+':'+code).encode()).hexdigest()[:20],game=game,type='code',title=code,code=code,end=end,expiryDate=expiry_date,active=active,url=f'https://gachafeed.moe/{slug}/codes/',source='gachafeed'))
+        result.append(dict(id='gf-'+hashlib.sha256((slug+':'+code).encode()).hexdigest()[:20],game=game,type='code',title=code,code=code,end=end,expiryDate=expiry_date,active=active,url=f'https://gachafeed.moe/{slug}/codes/',source='gachafeed',note='만료일 미확인 · 게임 내 사용 미검증' if not expiry_date and active else ''))
     return result, len(records), matched, unsupported
 
 def merge(old, incoming, now):
     merged = {e['id']:e for e in old if isinstance(e,dict) and 'id' in e}
     for e in incoming:
+        previous = merged.get(e['id'], {})
+        if not e.get('expiryDate') and not e.get('end'):
+            e = dict(e)
+            for key in ('expiryDate', 'end'):
+                if previous.get(key): e[key] = previous[key]
+            if previous.get('active') is False: e['active'] = False
         merged[e['id']] = e
     today = now.astimezone(KST).date().isoformat()
     for e in merged.values():
@@ -105,6 +114,10 @@ def test():
     assert parse(feed(item('Silver Palace','silverpalace','SPTEST','Expires 2026-12-31')),now)[0][0]['game']=='silver'
     assert parse(feed(item('Silver Palace','silver-palace','SPTEST','Expires 2026-12-31')),now)[0][0]['game']=='silver'
     assert parse(feed('<item><title>New code</title><guid>silver-palace:SPTEST</guid><category>Silver Palace</category><description>Expires on 2026-12-31</description></item>'),now)[0][0]['code']=='SPTEST'
+    unknown = parse(feed(item('Silver Palace','silverpalace','JPOOH','Purple Character EXP ×2, Ounces ×20,000')),now)
+    assert unknown[2:] == (1,0) and unknown[0][0]['expiryDate'] == '' and unknown[0][0]['active']
+    known = parse(feed(item('Silver Palace','silverpalace','JPOOH','Expires 2026-12-31')),now)[0]
+    assert merge(known,unknown[0],now)[0]['expiryDate']=='2026-12-31'
     print('RSS format, NTE/Silver filter, no-match, expiry, deduplication and retention tests OK')
 
 def main():
