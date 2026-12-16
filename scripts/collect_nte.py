@@ -1,5 +1,5 @@
 """Conservative NTE official notice collector. Only explicit KST ranges; preserve last data on failure."""
-import json,re,hashlib,urllib.request,urllib.parse,datetime,time,sys
+import json,re,hashlib,urllib.request,urllib.parse,datetime,time,sys,xml.etree.ElementTree as ET
 from html.parser import HTMLParser
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]; BASE='https://nte.perfectworld.com'; DATA=ROOT/'data/nte.json'
@@ -28,7 +28,7 @@ def extract_announcements(text,url,links=()):
  lines=[x.strip() for x in text.splitlines() if x.strip() and not x.startswith('[IMG:')]
  def emit(typ,title,start,end='',link=url):
   ident='nte-'+hashlib.sha256((typ+'|'+title+'|'+start[:10]).encode()).hexdigest()[:20]
-  out.append(dict(id=ident,game='nte',type=typ,title=title,start=start,end=end,url=link,code='',note='',source='nte-official',done=False))
+  out.append(dict(id=ident,game='nte',type=typ,title=title,start=start,end=end,url=link,code='',note='',source='nte-official',done=False,preview=False))
  def stamp(y,m,d,h,mi):
   return datetime.datetime(int(y or year),int(m),int(d),int(h),int(mi)).isoformat(timespec='minutes')
  # Require a version-update heading, not an ordinary mid-version maintenance notice.
@@ -98,6 +98,60 @@ def extract(text,url,images=()):
   if len(candidates)==1: entry.update(image=candidates.pop(),imageSource=url)
   result.append(entry)
  return result
+# Supplement official web notices with the publisher's Korean YouTube Atom feed.
+CHANNEL='UC0042GfGERAl0AzXR0j8TPA'
+ATOM={'a':'http://www.w3.org/2005/Atom','m':'http://search.yahoo.com/mrss/','yt':'http://www.youtube.com/xml/schemas/2015'}
+def entry(typ,title,start,end,url,**extra):
+ ident='nte-'+hashlib.sha256((typ+'|'+title+'|'+start[:10]).encode()).hexdigest()[:20]
+ return dict(id=ident,game='nte',type=typ,title=title,start=start,end=end,url=url,code='',note='',source='nte-official',done=False,**extra)
+def video_entries(title,desc,url,year):
+ out=[]; v=re.search(r'(\d+\.\d+)\s*버전',title)
+ if not v:return out
+ version=v[1]; name=re.search(r'「([^」]+)」',title[ v.end():]) or re.search(re.escape(version)+r'\s*버전[^\n]*?「([^」]+)」',desc)
+ label=version+' 버전'+(' 「'+name[1]+'」' if name else '')
+ if re.search(r'특별\s*방송|프리뷰\s*방송',title):
+  for line in desc.splitlines():
+   if not re.search(r'방송|라이브|생중계',line):continue
+   m=re.search(D+r'\s*\(KST\)',line)
+   if m:
+    try:
+     y,mo,d,h,mi=m.groups(); start=datetime.datetime(int(y or year),int(mo),int(d),int(h),int(mi)).isoformat(timespec='minutes')
+     out.append(entry('broadcast',version+' 버전 특별 방송',start,'',url));break
+    except ValueError:pass
+ # A release date is not a confirmed maintenance time. Store date only.
+ for line in desc.splitlines():
+  m=re.search(re.escape(version)+r'\s*버전[^\n]{0,70}?(?:(\d{4})년\s*)?(\d{1,2})월\s*(\d{1,2})일\s*(?:정식\s*)?(?:출시|업데이트|오픈)',line)
+  if m:
+   try:
+    y,mo,d=m.groups(); day=datetime.date(int(y or year),int(mo),int(d)).isoformat()
+    e=entry('update',label,day,'',url,preview=True);e['note']='출시 예정일 · 점검 시간 미확정';out.append(e);break
+   except ValueError:pass
+ return out
+def youtube():
+ url='https://www.youtube.com/feeds/videos.xml?channel_id='+CHANNEL
+ with urllib.request.urlopen(urllib.request.Request(url,headers={'User-Agent':'GAMETRACKER personal schedule reader/0.98'}),timeout=25) as r: root=ET.fromstring(r.read())
+ result=[]
+ for e in root.findall('a:entry',ATOM):
+  if e.findtext('yt:channelId',namespaces=ATOM)!=CHANNEL:continue
+  vid=e.findtext('yt:videoId',namespaces=ATOM) or ''
+  if not re.fullmatch(r'[A-Za-z0-9_-]{11}',vid):continue
+  published=e.findtext('a:published',namespaces=ATOM) or ''
+  if not re.match(r'\d{4}-',published):continue
+  result+=video_entries(e.findtext('a:title',default='',namespaces=ATOM),e.findtext('m:group/m:description',default='',namespaces=ATOM),'https://www.youtube.com/watch?v='+vid,int(published[:4]))
+ return result
+
+def merge(merged,e):
+ k=e['id']; typ=e['type']
+ for oldkey,prior in list(merged.items()):
+  if prior['type']!=typ:continue
+  same=prior['title']==e['title'] and prior['start'][:10]==e['start'][:10]
+  if typ in ('update','broadcast'):
+   a=re.match(r'(\d+\.\d+) 버전',prior['title']); b=re.match(r'(\d+\.\d+) 버전',e['title']);same=bool(a and b and a[1]==b[1])
+  if same or oldkey==k:
+   if e.get('preview') and not prior.get('preview'):return
+   k=oldkey;break
+ e=dict(e,id=k); merged[k]={**merged.get(k,{}),**e}
+
 if '--test' in sys.argv:
  u=BASE+'/kr/article/news/gamebroad/20261130/265302.html'
  x=extract('● 기간 한정 이벤트 「기상천외 카드 뒤집기」\n이벤트 기간: 12월 10일 06:00 ~ 12월 23일 06:59(KST)\n● 기간 한정 이벤트 「불명」\n이벤트 기간: 12월 2일 점검 완료 후 ~ 12월 23일 06:59(KST)',u)
@@ -109,7 +163,10 @@ if '--test' in sys.argv:
  a=extract_announcements('1.6 버전 「테스트」 업데이트 공지\n12월 23일 07:00 ~ 12:00(KST)에 업데이트 점검이 진행됩니다.',u);assert len(a)==1 and a[0]['type']=='update' and a[0]['end']=='2026-12-23T12:00'
  a=extract_announcements('1.6 버전 특별 방송 예고\n방송 시간: 12월 9일 20:00(KST)',u,['https://www.youtube.com/watch?v=test']);assert len(a)==1 and a[0]['type']=='broadcast' and 'youtube' in a[0]['url']
  assert not extract_announcements('서버 점검 공지\n12월 23일 07:00 ~ 12:00(KST) 점검',u)
- print('date, maintenance, pickup kind, image, update and broadcast fixtures passed');sys.exit(0)
+ v=video_entries('이환 | 1.6 버전 PV 「인형의 아름다운 소원」','이환 1.6 버전 「인형의 아름다운 소원」 12월 23일 출시!', 'https://www.youtube.com/watch?v=example',2026);assert len(v)==1 and v[0]['start']=='2026-12-23' and v[0]['preview']
+ v=video_entries('「이환」1.6 버전 프리뷰 특별 방송','「이환」1.6 버전 프리뷰 특별 방송 「인형의 아름다운 소원」이 2026년 12월 9일 20:30(KST)에 시작됩니다!', 'https://www.youtube.com/watch?v=NVOMzgo9Bl4',2026);assert len(v)==1 and v[0]['start']=='2026-12-09T20:30'
+ merged={};merge(merged,v[0]);merge(merged,v[0]);assert len(merged)==1
+ print('official notice, date, image, YouTube description and merge fixtures passed');sys.exit(0)
 old=json.loads(DATA.read_text()); urls=set()
 for category in ('gamenews','gamebroad','gameevent'):
  h=get(BASE+'/kr/article/news/'+category+'/index.html')
@@ -124,12 +181,18 @@ for u in sorted(urls,reverse=True)[:30]:
  for e in extract(''.join(h.text),u,h.images)+extract_announcements(''.join(h.text),u,h.links):found[e['id']]=e
  time.sleep(2)
 if not found:raise SystemExit('No supported date ranges found; existing data retained')
-merged={e['id']:e for e in old['events']};
-for k,e in found.items():
- if e['type'] in ('update','broadcast'):
-  for oldkey, prior in list(merged.items()):
-   if prior['type']==e['type'] and prior['title']==e['title'] and oldkey!=k:
-    e['id']=oldkey;k=oldkey;break
- merged[k]={**merged.get(k,{}),**e}
+# Supplemental source failure never discards official results.
+try:
+ videos=youtube();print('YouTube OK:',len(videos),'supported entries')
+ for e in videos:found.setdefault(e['id'],e)
+except Exception as exc:print('YouTube unavailable:',type(exc).__name__,str(exc)[:200])
+# Verified past broadcast, retained even if the rolling feed no longer contains it.
+seed=entry('broadcast','1.6 버전 특별 방송','2026-12-09T20:30','','https://www.youtube.com/watch?v=NVOMzgo9Bl4')
+found.setdefault(seed['id'],seed)
+seed=entry('update','1.6 버전 「인형의 아름다운 소원」','2026-12-23','','https://www.youtube.com/channel/'+CHANNEL,preview=True);seed['note']='공식 PV 출시 예정일 · 점검 시간 미확정';found.setdefault(seed['id'],seed)
+merged={e['id']:e for e in old['events']}
+for e in sorted(found.values(),key=lambda e: not e.get('preview',False)):merge(merged,e)
 old.update(mode='automatic',verified=datetime.datetime.now(datetime.timezone.utc).isoformat(),events=list(merged.values()))
-DATA.write_text(json.dumps(old,ensure_ascii=False,indent=2)+'\n');print('Parsed',len(found),'entries');print('Updates:',sum(e['type']=='update' for e in found.values()),'Broadcasts:',sum(e['type']=='broadcast' for e in found.values()))
+tmp=DATA.with_suffix('.tmp');tmp.write_text(json.dumps(old,ensure_ascii=False,indent=2)+'\n');tmp.replace(DATA)
+print('Parsed',len(found),'entries');print('Updates:',sum(e['type']=='update' for e in found.values()),'Broadcasts:',sum(e['type']=='broadcast' for e in found.values()))
+for e in sorted(merged.values(),key=lambda e:e['start']):print('SCHEDULE',e['type'],e['title'],e['start'],'~',e['end'],'kind=',e.get('pickupKind','-'),'preview=',e.get('preview',False),'image=',bool(e.get('image')))
