@@ -93,6 +93,56 @@ def rendered_pages(urls):
    except Exception as exc: print('Silver browser error:',url,str(exc)[:300])
   browser.close()
 
+def list_titles(text):
+ lines=[x.strip() for x in text.splitlines() if x.strip()]
+ return list(dict.fromkeys(lines[i+2] for i in range(len(lines)-2)
+  if re.fullmatch(r'\d{4}-\d{2}-\d{2}',lines[i]) and lines[i+1] in ('뉴스','공지사항','이벤트')))
+
+def click_discovery():
+ from playwright.sync_api import sync_playwright
+ found=set()
+ with sync_playwright() as pw:
+  browser=pw.chromium.launch(headless=True)
+  context=browser.new_context(locale='ko-KR')
+  page=context.new_page()
+  def load(n):
+   page.goto(BASE+'news',wait_until='domcontentloaded',timeout=20000)
+   page.get_by_text('공지사항',exact=True).first.wait_for(timeout=12000)
+   try:
+    ok=page.get_by_text('OK',exact=True).first
+    if ok.is_visible():ok.click(timeout=1500)
+   except Exception:pass
+   if n>1:
+    before=page.locator('body').inner_text()
+    page.get_by_text(str(n),exact=True).last.click(timeout=5000)
+    page.wait_for_function('(old) => document.body.innerText !== old',arg=before,timeout=8000)
+   page.wait_for_timeout(700)
+  # Recent three pages only; do not crawl the entire archive every hour.
+  for n in range(1,4):
+   try:
+    load(n); titles=list_titles(page.locator('body').inner_text())
+    print('Silver click page:',n,'titles=',len(titles))
+    for title in titles[:6]:
+     try:
+      load(n)
+      previous=set(context.pages)
+      page.get_by_text(title,exact=True).last.click(timeout=5000)
+      target=page
+      for _ in range(12):
+       new=[p for p in context.pages if p not in previous]
+       if new:target=new[-1]
+       hit=discover(target.url)
+       if hit:break
+       target.wait_for_timeout(250)
+      if hit and urllib.parse.urlparse(target.url).hostname=='silverpalace.elementagames.com':
+       found.update(hit);print('Silver click found:',title,sorted(hit))
+      else:print('Silver click no detail:',title,target.url)
+      if target is not page:target.close()
+     except Exception as exc:print('Silver click failed:',title,str(exc)[:160])
+   except Exception as exc:print('Silver pagination failed:',n,str(exc)[:160])
+  browser.close()
+ return found
+
 def discover(raw):
  return set(re.findall(r'newsDetail(?:/)?\?id=(\d+)',raw))
 
@@ -120,6 +170,8 @@ def main():
    for url,text,raw in rendered_pages([BASE+'news',BASE+'news?id=196']):
     found=discover(raw);discovered.update(found)
     print('Silver browser list:',url,'text=',len(text),'links=',len(found))
+   try: discovered.update(click_discovery())
+   except Exception as exc: print('Silver click discovery unavailable:',str(exc)[:300]);errors+=1
    for url,text,raw in rendered_pages([BASE+'newsDetail?id='+i for i in sorted(ids|discovered,key=int,reverse=True)[:25]]):
     rows=parse(text,url)
     print('Silver browser detail:',url,'text=',len(text),'parsed=',len(rows))
@@ -141,7 +193,8 @@ def test():
  assert parse('「탐정의 지령」 안내\n◇ [오픈 기간]\n◆ 1.0 버전 업데이트 이후 ~ 2027/2/17 03:59:59 (서버 시간)',BASE)[0]['end']=='2027-02-17'
  assert parse('Silver Palace Global Launch FAQs\nThe game will officially launch on 2026/12/14 at 11:00 (UTC+8).',BASE)[0]['start']==LAUNCH
  assert parse('「별을 줍는 밤」 이벤트 안내\n◇ [이벤트 기간]\n◆ 1.0 버전 업데이트 이후 ~ 2027/1/25 06:59:59 (KST)',BASE)[0]['end']=='2027-01-25T06:59'
- print('Silver explicit KST and ambiguous timezone tests OK')
+ assert list_titles('소식\n2026-12-15\n공지사항\n규정 위반 계정 제재 내역 공지\n2026-12-14\n뉴스\n탐정님께 드리는 환영 선물')==['규정 위반 계정 제재 내역 공지','탐정님께 드리는 환영 선물']
+ print('Silver explicit KST, ambiguous timezone and list title tests OK')
 if __name__=='__main__':
  if '--test' in sys.argv:test()
  else:main()
