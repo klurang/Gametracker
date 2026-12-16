@@ -1,0 +1,77 @@
+"""Run an existing collector, retaining independent attempt and content-change history."""
+import datetime as dt
+import json
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+STATUS = Path('data/collection-status.json')
+TARGETS = {'nte': ('collect_nte.py', 480), 'silver': ('collect_silver.py', 330), 'codes': ('collect_codes.py', 90)}
+
+def now():
+    return dt.datetime.now(dt.timezone.utc).isoformat()
+
+def read(path):
+    try:
+        return json.loads(path.read_text(encoding='utf-8'))
+    except (OSError, ValueError):
+        return None
+
+def snapshot(key):
+    obj = read(Path('data') / (key + '.json'))
+    if not isinstance(obj, dict) or obj.get('schema') != 1 or not isinstance(obj.get('events'), list):
+        return None
+    return sorted(json.dumps(e, sort_keys=True, ensure_ascii=False) for e in obj['events'])
+
+def classify(key, rc, output, valid):
+    if rc != 0 or not valid:
+        return 'error'
+    if key == 'nte':
+        if not re.search(r'^Parsed [1-9]\d* entries', output, re.M): return 'error'
+        if 'YouTube unavailable:' in output: return 'partial'
+    elif key == 'silver':
+        m = re.search(r'Silver official discovery=(\d+) parsed=(\d+) errors=(\d+);', output)
+        if not m or not int(m[2]): return 'error'
+        if not int(m[1]) or int(m[3]) or re.search(r'Silver (?:category unavailable|card failed|card no detail|browser error|discovery unavailable|browser detail unavailable|detail budget reached|YouTube unavailable|chart crop unavailable|image OCR unavailable|image OCR review required):?', output): return 'partial'
+    elif key == 'codes':
+        m = re.search(r'RSS OK: (\d+) records; Supported games matched=(\d+); parsed=(\d+); unsupported=(\d+)', output)
+        if not m: return 'error'
+        if not int(m[2]) or int(m[4]): return 'partial'
+    return 'ok'
+
+def main(key):
+    script, timeout = TARGETS[key]
+    before = snapshot(key)
+    started = now()
+    try:
+        result = subprocess.run([sys.executable, '-u', 'scripts/' + script], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding='utf-8', errors='replace', timeout=timeout)
+        output, rc = result.stdout, result.returncode
+    except subprocess.TimeoutExpired as exc:
+        output = exc.stdout or b''
+        if isinstance(output, bytes): output = output.decode('utf-8', 'replace')
+        output += '\nCollector timed out\n'; rc = 124
+    except OSError as exc:
+        output, rc = str(exc), 1
+    print(output, end='\n', flush=True)
+    finished = now()
+    after = snapshot(key)
+    status = classify(key, rc, output, after is not None)
+    doc = read(STATUS)
+    if not isinstance(doc, dict) or doc.get('schema') != 1 or not isinstance(doc.get('collectors'), dict):
+        doc = {'schema': 1, 'collectors': {}}
+    prior = doc['collectors'].get(key, {})
+    changed = after is not None and before != after
+    row = {**prior, 'lastStarted': started, 'lastAttempt': finished, 'status': status, 'exitCode': rc, 'changed': changed}
+    if changed: row['lastChanged'] = finished
+    if status == 'ok': row['lastSuccess'] = finished
+    doc['collectors'][key] = row
+    STATUS.parent.mkdir(parents=True, exist_ok=True)
+    tmp = STATUS.with_suffix('.tmp')
+    tmp.write_text(json.dumps(doc, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+    tmp.replace(STATUS)
+    print(f'Collection status: {key} {status}; changed={changed}', flush=True)
+    return rc if rc > 0 else (1 if status == 'error' else 0)
+
+if __name__ == '__main__':
+    sys.exit(main(sys.argv[1]))
