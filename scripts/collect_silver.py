@@ -49,9 +49,27 @@ def parse(text,url):
   except ValueError:continue
  return out
 
+def rendered_pages(urls):
+ from playwright.sync_api import sync_playwright
+ with sync_playwright() as pw:
+  browser=pw.chromium.launch(headless=True)
+  page=browser.new_page(locale='ko-KR')
+  for url in urls:
+   try:
+    page.goto(url,wait_until='domcontentloaded',timeout=20000)
+    try: page.wait_for_function("document.body && document.body.innerText.length > 500",timeout=7000)
+    except Exception: pass
+    page.wait_for_timeout(1200)
+    yield url,page.locator('body').inner_text(timeout=5000),page.content()
+   except Exception as exc: print('Silver browser error:',url,str(exc)[:300])
+  browser.close()
+
+def discover(raw):
+ return set(re.findall(r'newsDetail(?:/)?\?id=(\d+)',raw))
+
 def main():
  old=json.loads(DATA.read_text()); events={e['id']:e for e in old['events']}; ids={'258','306','282','244','230'}; discovered=set(); errors=0; parsed=0
- for suffix in ('news',''):
+ for suffix in ('news','news?id=196',''):
   try:
    p,raw=get(BASE+suffix)
    for href in p.links:
@@ -59,15 +77,29 @@ def main():
     if parts.hostname=='silverpalace.elementagames.com' and parts.path.endswith('/newsDetail'):
      ident=urllib.parse.parse_qs(parts.query).get('id',[''])[0]
      if ident.isdigit():discovered.add(ident)
-   discovered.update(re.findall(r'newsDetail\?id=(\d+)',raw))
+   discovered.update(discover(raw))
   except Exception as e:print('Silver list unavailable:',e);errors+=1
  for ident in sorted(ids|discovered,key=int,reverse=True)[:25]:
   url=BASE+'newsDetail?id='+ident
   try:
    p,_=get(url)
    for row in parse('\n'.join(p.parts),url):
-    prev=events.get(row['id'],{}); events[row['id']]={**prev,**row};parsed+=1
+    prev=next((e for e in events.values() if e.get('type')==row['type'] and e.get('title')==row['title'] and e.get('start','')[:10]==row['start'][:10]),{}); row['id']=prev.get('id',row['id']); events[row['id']]={**prev,**row};parsed+=1
   except Exception as e:print('Silver detail unavailable:',ident,e);errors+=1
+ if not discovered or parsed==0:
+  try:
+   for url,text,raw in rendered_pages([BASE+'news',BASE+'news?id=196']):
+    found=discover(raw);discovered.update(found)
+    print('Silver browser list:',url,'text=',len(text),'links=',len(found))
+   for url,text,raw in rendered_pages([BASE+'newsDetail?id='+i for i in sorted(ids|discovered,key=int,reverse=True)[:25]]):
+    rows=parse(text,url)
+    print('Silver browser detail:',url,'text=',len(text),'parsed=',len(rows))
+    if not rows: print('Silver detail sample:',repr(text[:500]))
+    for row in rows:
+     prior=next((e for e in events.values() if e.get('type')==row['type'] and e.get('title')==row['title'] and e.get('start','')[:10]==row['start'][:10]),{})
+     if prior: row['id']=prior['id']
+     events[row['id']]={**prior,**row};parsed+=1
+  except Exception as exc: print('Silver browser fallback unavailable:',str(exc)[:400]);errors+=1
  print(f'Silver official discovery={len(discovered)} parsed={parsed} errors={errors}; stored={len(events)}')
  if parsed==0: print('No readable official schedule extracted; snapshot retained. JS-rendered site may require a separate adapter.');return
  payload={**old,'mode':'automatic-partial','verified':dt.datetime.now(KST).isoformat(),'events':list(events.values())}

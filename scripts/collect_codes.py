@@ -28,19 +28,24 @@ def parse(raw, now=None):
         title, link = fields.get('title', ''), fields.get('link', '')
         u = urlparse(link)
         m = re.fullmatch(r'(.+?)\s+code\s*:\s*([A-Za-z0-9_-]{4,64})', title, re.I)
-        category = fields.get('category', '').casefold().strip()
+        def norm(x): return re.sub(r'[\s_-]+','',x.casefold())
+        aliases = {norm(n):('silverpalace','silver') for n in SILVER_NAMES}
+        aliases.update({norm(n):('nte','nte') for n in NAMES})
         path = u.path.strip('/').split('/')
-        nte_link = u.scheme == 'https' and u.hostname == 'gachafeed.moe' and path in (['nte','codes'], ['ko','nte','codes'])
-        silver_link = u.scheme == 'https' and u.hostname == 'gachafeed.moe' and path in (['silverpalace','codes'], ['ko','silverpalace','codes'])
-        names = SILVER_NAMES if silver_link or category in SILVER_NAMES else NAMES
-        slug, game = ('silverpalace','silver') if names is SILVER_NAMES else ('nte','nte')
-        if not (nte_link or silver_link or category in names or (m and m[1].casefold().strip() in names)):
-            continue
+        link_game = aliases.get(norm(path[-2])) if len(path)>=2 and path[-1]=='codes' and u.scheme=='https' and u.hostname=='gachafeed.moe' else None
+        guid = re.fullmatch(r'([^:]+):([A-Za-z0-9_-]{4,64})',fields.get('guid',''))
+        signals = [x for x in (link_game, aliases.get(norm(fields.get('category',''))), aliases.get(norm(m[1])) if m else None, aliases.get(norm(guid[1])) if guid else None) if x]
+        if not signals: continue
         matched += 1
-        if not m or not CODE.fullmatch(m[2]) or not (silver_link if game=='silver' else nte_link) or m[1].casefold().strip() not in names:
-            unsupported += 1
-            continue
-        code = m[2]
+        def reject(reason):
+            print('RSS skipped:',reason,repr({k:fields.get(k,'')[:220] for k in ('title','link','guid','category','description')}))
+        if len(set(signals))!=1:
+            unsupported += 1; reject('conflicting game identifiers'); continue
+        slug,game=signals[0]
+        candidates = [x for x in (m[2] if m and aliases.get(norm(m[1]))==signals[0] else None, guid[2] if guid and aliases.get(norm(guid[1]))==signals[0] else None) if x]
+        if not candidates or len({x.casefold() for x in candidates})!=1:
+            unsupported += 1; reject('missing or conflicting code'); continue
+        code=candidates[0]
         desc = fields.get('description', '').strip()
         # The observed feed contains date-only expiry, with no timezone/time.
         # Never invent a time. Keep that day's code until the date has passed in KST.
@@ -48,18 +53,20 @@ def parse(raw, now=None):
         expiry_date = ''
         end = ''
         active = True
-        d = re.fullmatch(r'Expires\s+(\d{4}-\d{2}-\d{2})\.?', desc, re.I)
+        d = re.fullmatch(r'Expires(?:\s+on|:)?\s+(\d{4}-\d{2}-\d{2})\.?', desc, re.I)
         if d:
             try:
                 expiry_date = date.fromisoformat(d[1]).isoformat()
                 active = expiry_date >= now.astimezone(KST).date().isoformat()
             except ValueError:
                 unsupported += 1
+                reject('invalid expiry date')
                 continue
         elif re.fullmatch(r'(?:expired|invalid|inactive)\.?', desc, re.I):
             active = False
         elif desc and not re.fullmatch(r'(?:no expir(?:y|ation)(?: date)?(?: specified| announced| known)?|expiry unknown|expiration unknown|unknown expiry|no known expiry|no expiration date known)\.?', desc, re.I):
             unsupported += 1
+            reject('unknown expiry description')
             continue
         # RSS entry indicates reported code, not independent in-game validation.
         result.append(dict(id='gf-'+hashlib.sha256((slug+':'+code).encode()).hexdigest()[:20],game=game,type='code',title=code,code=code,end=end,expiryDate=expiry_date,active=active,url=f'https://gachafeed.moe/{slug}/codes/',source='gachafeed'))
@@ -96,6 +103,8 @@ def test():
     assert not merge(rows,[],now+timedelta(days=1))[2]['active']
     assert len(merge(rows,[],now))==3
     assert parse(feed(item('Silver Palace','silverpalace','SPTEST','Expires 2026-12-31')),now)[0][0]['game']=='silver'
+    assert parse(feed(item('Silver Palace','silver-palace','SPTEST','Expires 2026-12-31')),now)[0][0]['game']=='silver'
+    assert parse(feed('<item><title>New code</title><guid>silver-palace:SPTEST</guid><category>Silver Palace</category><description>Expires on 2026-12-31</description></item>'),now)[0][0]['code']=='SPTEST'
     print('RSS format, NTE/Silver filter, no-match, expiry, deduplication and retention tests OK')
 
 def main():
