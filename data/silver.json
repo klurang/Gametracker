@@ -2,7 +2,7 @@
   "schema": 1,
   "game": "silver",
   "mode": "automatic-partial",
-  "verified": "2026-12-16T17:21:29.290053+09:00",
+  "verified": "2026-12-16T17:27:58.483135+09:00",
   "events": [
     {
       "id": "silver-1057b025ac1ca3dde551",
@@ -127,7 +127,10 @@
       "code": "",
       "note": "공식 공지 종료: 2027-02-17 03:59 (서버 시간). 한국 서버의 정확한 시각은 게임 내 표시 기준.",
       "done": false,
-      "preview": false
+      "preview": false,
+      "image": "https://s.elementagames.com/official/image/20261209/fdc8537b38c6430a869fce749747f327.jpg",
+      "imageSource": "https://silverpalace.elementagames.com/ko-kr/newsDetail?id=282",
+      "imageKind": "official-card"
     }
   ]
 }
