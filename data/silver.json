@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "game": "silver",
-  "mode": "verified-snapshot",
-  "verified": "2026-12-16",
+  "mode": "automatic-partial",
+  "verified": "2026-12-16T10:07:35.374996+09:00",
   "events": [
     {
       "id": "silver-1057b025ac1ca3dde551",
@@ -14,7 +14,7 @@
       "url": "https://silverpalace.elementagames.com/ko-kr/newsDetail?id=258",
       "source": "silver-official",
       "code": "",
-      "note": "한국 서버 일정 · 지역별 게임 내 시간 우선",
+      "note": "공식 공지 종료: 2027-01-04 11:59 (서버 시간). 한국 서버의 정확한 시각은 게임 내 표시 기준.",
       "done": false,
       "preview": false,
       "pickupKind": "new"
@@ -102,6 +102,20 @@
       "source": "silver-official",
       "code": "",
       "note": "",
+      "done": false,
+      "preview": false
+    },
+    {
+      "id": "silver-b521d682323837ac412b",
+      "game": "silver",
+      "type": "event",
+      "title": "탐정의 지령",
+      "start": "2026-12-14",
+      "end": "2027-02-17",
+      "url": "https://silverpalace.elementagames.com/ko-kr/newsDetail?id=282",
+      "source": "silver-official",
+      "code": "",
+      "note": "공식 공지 종료: 2027-02-17 03:59 (서버 시간). 한국 서버의 정확한 시각은 게임 내 표시 기준.",
       "done": false,
       "preview": false
     }
