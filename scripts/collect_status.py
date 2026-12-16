@@ -7,7 +7,7 @@ import sys
 from pathlib import Path
 
 STATUS = Path('data/collection-status.json')
-TARGETS = {'nte': ('collect_nte.py', 480), 'silver': ('collect_silver.py', 330), 'codes': ('collect_codes.py', 90)}
+TARGETS = {'nte': ('collect_nte.py', 480), 'silver': ('collect_silver.py', 330), 'codes': ('collect_codes.py', 90), 'news': ('collect_news.py', 600)}
 
 def now():
     return dt.datetime.now(dt.timezone.utc).isoformat()
@@ -20,9 +20,10 @@ def read(path):
 
 def snapshot(key):
     obj = read(Path('data') / (key + '.json'))
-    if not isinstance(obj, dict) or obj.get('schema') != 1 or not isinstance(obj.get('events'), list):
+    field = 'items' if key == 'news' else 'events'
+    if not isinstance(obj, dict) or obj.get('schema') != 1 or not isinstance(obj.get(field), list):
         return None
-    return sorted(json.dumps(e, sort_keys=True, ensure_ascii=False) for e in obj['events'])
+    return sorted(json.dumps(e, sort_keys=True, ensure_ascii=False) for e in obj[field])
 
 def classify(key, rc, output, valid):
     if rc != 0 or not valid:
@@ -38,15 +39,32 @@ def classify(key, rc, output, valid):
         m = re.search(r'RSS OK: (\d+) records; Supported games matched=(\d+); parsed=(\d+); unsupported=(\d+)', output)
         if not m: return 'error'
         if not int(m[2]) or int(m[4]): return 'partial'
+    elif key == 'news':
+        m = news_summary(output)
+        if not m or not m['recognized'] or not m['stored']: return 'error'
+        if m['failedMonths'] or re.search(r'INVEN (?:ACCESS RESTRICTED|unexpected redirect|possible access restriction)', output): return 'partial'
+        if re.search(r'^NEWS .* https://www\.inven\.co\.kr/webzine/calendar/20\d{2}/\d{2}\s*$', output, re.M): return 'partial'
     return 'ok'
+
+def news_summary(output):
+    m = re.search(r'INVEN v[\d.]+ saved (\d+) recognized=\s*(\d+) failed months=\s*(\d+)', output)
+    if not m: return None
+    return dict(zip(('stored', 'recognized', 'failedMonths'), map(int, m.groups())))
 
 def main(key):
     script, timeout = TARGETS[key]
     before = snapshot(key)
     started = now()
     try:
-        result = subprocess.run([sys.executable, '-u', 'scripts/' + script], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding='utf-8', errors='replace', timeout=timeout)
-        output, rc = result.stdout, result.returncode
+        commands = [[sys.executable, '-u', 'scripts/' + script]]
+        if key == 'news':
+            commands = [[sys.executable, '-m', 'pip', 'install', 'beautifulsoup4'], [sys.executable, '-u', 'scripts/' + script, '--test']] + commands
+        output, rc = '', 0
+        for command in commands:
+            result = subprocess.run(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding='utf-8', errors='replace', timeout=timeout)
+            output += result.stdout + '\n'
+            rc = result.returncode
+            if rc: break
     except subprocess.TimeoutExpired as exc:
         output = exc.stdout or b''
         if isinstance(output, bytes): output = output.decode('utf-8', 'replace')
@@ -63,6 +81,8 @@ def main(key):
     prior = doc['collectors'].get(key, {})
     changed = after is not None and before != after
     row = {**prior, 'lastStarted': started, 'lastAttempt': finished, 'status': status, 'exitCode': rc, 'changed': changed}
+    if key == 'news':
+        row['summary'] = news_summary(output) if status != 'error' else None
     if changed: row['lastChanged'] = finished
     if status == 'ok': row['lastSuccess'] = finished
     doc['collectors'][key] = row
