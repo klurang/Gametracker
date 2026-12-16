@@ -43,6 +43,27 @@
       "source": "OTAGA",
       "category": "CBT 진행",
       "image": "https://i.ytimg.com/vi/uzOXnYlejv4/hqdefault.jpg"
+    },
+    {
+      "title": "프로젝트 RX",
+      "url": "https://otakugame.vercel.app/game/%ED%94%84%EB%A1%9C%EC%A0%9D%ED%8A%B8-rx",
+      "source": "OTAGA",
+      "category": "정보 공개",
+      "image": "https://i.ytimg.com/vi/pFT4JxSEvu0/hqdefault.jpg"
+    },
+    {
+      "title": "리밋 제로 브레이커스",
+      "url": "https://otakugame.vercel.app/game/%EB%A6%AC%EB%B0%8B",
+      "source": "OTAGA",
+      "category": "정보 공개",
+      "image": "https://i.ytimg.com/vi/vHRCvbU4Kg0/hqdefault.jpg"
+    },
+    {
+      "title": "소녀전선: 블루 코버넌트",
+      "url": "https://otakugame.vercel.app/game/%EC%86%8C%EB%85%80%EC%A0%84%EC%84%A0-%EB%B8%94%EB%A3%A8-%EC%BD%94%EB%B2%84%EB%84%8C%ED%8A%B8",
+      "source": "OTAGA",
+      "category": "정보 공개",
+      "image": "https://static.inven.co.kr/column/2026/11/16/news/i1258432026.jpg"
     }
   ]
 }
