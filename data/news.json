@@ -1,27 +1,7 @@
 {
   "schema": 1,
-  "updated": "2026-12-16T22:31:42+09:00",
+  "updated": "2026-12-16T22:47:16+09:00",
   "items": [
-    {
-      "title": "이세계 유유자적 농가 드리미 라이프",
-      "url": "https://otakugame.vercel.app/game/%EC%9D%B4%EC%84%B8%EA%B3%84-%EC%9C%A0%EC%9C%A0%EC%9E%90%EC%A0%81-%EB%86%8D%EA%B0%80-%EB%93%9C%EB%A6%AC%EB%AF%B8-%EB%9D%BC%EC%9D%B4%ED%94%84",
-      "source": "OTAGA",
-      "category": "출시 확정",
-      "image": "https://cdn.gamemeca.com/gmdata/0001/785/532/gm361391_thumb_.webp",
-      "release": "2026-12-17",
-      "precision": "day",
-      "region": "KR/Global"
-    },
-    {
-      "title": "보이드 다이버: 이스케이프 프롬 디 어비스",
-      "url": "https://otakugame.vercel.app/game/%EB%B3%B4%EC%9D%B4%EB%93%9C-%EB%8B%A4%EC%9D%B4%EB%B2%84-%EC%9D%B4%EC%8A%A4%EC%BC%80%EC%9D%B4%ED%94%84-%ED%94%84%EB%A1%AC-%EB%94%94-%EC%96%B4%EB%B9%84%EC%8A%A4",
-      "source": "OTAGA",
-      "category": "출시 확정",
-      "image": "https://i3.ruliweb.com/ori/26/09/19/1a0b9667d50afd4.webp",
-      "release": "2027-01-01",
-      "precision": "day",
-      "region": "KR/Global"
-    },
     {
       "title": "무한대",
       "url": "https://otakugame.vercel.app/game/%EB%AC%B4%ED%95%9C%EB%8C%80",
@@ -30,97 +10,105 @@
       "image": "https://i.ytimg.com/vi/klnUMHqC3CA/hqdefault.jpg",
       "release": "2027-01-15",
       "precision": "day",
-      "region": "KR/Global"
+      "region": "KR/Global",
+      "genre": "오픈월드 액션 RPG",
+      "verified": true
     },
     {
-      "title": "오딘Q: 발키리스콜",
-      "url": "https://otakugame.vercel.app/game/%EC%98%A4%EB%94%98q-%EB%B0%9C%ED%82%A4%EB%A6%AC%EC%8A%A4%EC%BD%9C",
+      "title": "도원암귀 크림슨 인페르노",
+      "url": "https://otakugame.vercel.app/game/%EB%8F%84%EC%9B%90%EC%95%94%EA%B7%80-%ED%81%AC%EB%A6%BC%EC%8A%A8-%EC%9D%B8%ED%8E%98%EB%A5%B4%EB%85%B8",
+      "source": "OTAGA",
+      "category": "정보 공개",
+      "image": "https://cdn.gameple.co.kr/news/photo/202609/216422_248548_5339.png",
+      "release": "2026",
+      "precision": "year",
+      "region": "KR/Global",
+      "genre": "수집형 RPG",
+      "verified": true
+    },
+    {
+      "title": "테일즈 오브 리다이브",
+      "url": "https://otakugame.vercel.app/game/%ED%85%8C%EC%9D%BC%EC%A6%88-%EC%98%A4%EB%B8%8C-%EB%A6%AC%EB%8B%A4%EC%9D%B4%EB%B8%8C",
       "source": "OTAGA",
       "category": "출시 확정",
-      "image": "https://i3.ruliweb.com/ori/26/11/24/1a20b5125f2afd4.webp",
-      "release": "2027-01-26",
-      "precision": "day",
-      "region": "KR/Global"
+      "image": "https://gamefocus.co.kr/wys2/swf_upload/2026/11/30/17960005621839_N_7_300x200_100_2_2.jpg",
+      "release": "2026-12",
+      "precision": "month",
+      "region": "KR/Global",
+      "genre": "수집형 카드 게임",
+      "verified": true
     },
     {
-      "title": "페르소나4 리바이벌",
-      "url": "https://otakugame.vercel.app/game/%ED%8E%98%EB%A5%B4%EC%86%8C%EB%82%984-%EB%A6%AC%EB%B0%94%EC%9D%B4%EB%B2%8C",
+      "title": "샹그릴라 프론티어 일곱 최강종",
+      "url": "https://otakugame.vercel.app/game/%EC%83%B9%EA%B7%B8%EB%A6%B4%EB%9D%BC-%ED%94%84%EB%A1%A0%ED%8B%B0%EC%96%B4-%EC%9D%BC%EA%B3%B1-%EC%B5%9C%EA%B0%95%EC%A2%85",
       "source": "OTAGA",
       "category": "출시 확정",
-      "image": "https://i.ytimg.com/vi/oVI3oNfTEP0/hqdefault.jpg",
-      "release": "2027-02-18",
-      "precision": "day",
-      "region": "KR/Global"
+      "image": "https://i.ytimg.com/vi/K1j8HaufaAs/hqdefault.jpg",
+      "release": "2027-Q1",
+      "precision": "quarter",
+      "region": "KR/Global",
+      "genre": "수집형 RPG",
+      "verified": true
     },
     {
-      "title": "파이널 판타지 14: 백은의 탐구자",
-      "url": "https://otakugame.vercel.app/game/%ED%8C%8C%EC%9D%B4%EB%84%90-%ED%8C%90%ED%83%80%EC%A7%80-14-%EB%B0%B1%EC%9D%80%EC%9D%98-%ED%83%90%EA%B5%AC%EC%9E%90",
+      "title": "디펜폭",
+      "url": "https://otakugame.vercel.app/game/%EB%94%94%ED%8E%9C%ED%8F%AD",
       "source": "OTAGA",
-      "category": "출시 확정",
-      "image": "https://cdn.gamemeca.com/gmdata/0001/782/738/gm293651_ec.webp",
-      "release": "2027-02-23",
-      "precision": "day",
-      "region": "KR/Global"
+      "category": "정보 공개",
+      "image": "https://gamefocus.co.kr/wys2/swf_upload/2026/11/19/17950920925566_N_7_300x200_100_2_2.jpg",
+      "release": "2027",
+      "precision": "year",
+      "region": "KR/Global",
+      "genre": "수집형 RPG",
+      "verified": true
     },
     {
-      "title": "파이널 판타지7 리벨레이션",
-      "url": "https://otakugame.vercel.app/game/%ED%8C%8C%EC%9D%B4%EB%84%90-%ED%8C%90%ED%83%80%EC%A7%807-%EB%A6%AC%EB%B2%A8%EB%A0%88%EC%9D%B4%EC%85%98",
+      "title": "데스티니 차일드",
+      "url": "https://otakugame.vercel.app/game/%EB%8D%B0%EC%8A%A4%ED%8B%B0%EB%8B%88-%EC%B0%A8%EC%9D%BC%EB%93%9C",
       "source": "OTAGA",
-      "category": "출시 확정",
-      "image": "https://static.inven.co.kr/column/2026/08/26/news/i1958283500.jpg",
-      "release": "2027-03-01",
-      "precision": "day",
-      "region": "KR/Global"
+      "category": "정보 공개",
+      "image": "https://i.ytimg.com/vi/mPG2T-jXIi0/hqdefault.jpg",
+      "release": "2027",
+      "precision": "year",
+      "region": "KR/Global",
+      "genre": "수집형 RPG",
+      "verified": true
     },
     {
-      "title": "던파 키우기",
-      "url": "https://otakugame.vercel.app/game/%EB%8D%98%ED%8C%8C-%ED%82%A4%EC%9A%B0%EA%B8%B0",
+      "title": "펄 인 블루",
+      "url": "https://otakugame.vercel.app/game/%ED%8E%84-%EC%9D%B8-%EB%B8%94%EB%A3%A8",
       "source": "OTAGA",
-      "category": "출시 확정",
-      "image": "https://i.ytimg.com/vi/Vp14bkgznUA/hqdefault.jpg",
-      "release": "",
-      "precision": "",
-      "region": "KR/Global"
+      "category": "정보 공개",
+      "image": "https://cdn.gameple.co.kr/news/photo/202607/216096_247128_4751.jpg",
+      "release": "2027",
+      "precision": "year",
+      "region": "KR/Global",
+      "genre": "RPG",
+      "verified": true
     },
     {
-      "title": "도깨비의 세계",
-      "url": "https://otakugame.vercel.app/game/%EB%8F%84%EA%B9%A8%EB%B9%84%EC%9D%98-%EC%84%B8%EA%B3%84",
-      "source": "OTAGA",
-      "category": "출시 확정",
-      "image": "https://i.ytimg.com/vi/zsLzsvSYABk/hqdefault.jpg",
-      "release": "2026-10-08",
-      "precision": "day",
-      "region": "KR/Global"
-    },
-    {
-      "title": "이클립스: 더어웨이크닝",
-      "url": "https://otakugame.vercel.app/game/%EC%9D%B4%ED%81%B4%EB%A6%BD%EC%8A%A4-%EB%8D%94%EC%96%B4%EC%9B%A8%EC%9D%B4%ED%81%AC%EB%8B%9D",
-      "source": "OTAGA",
-      "category": "출시 확정",
-      "image": "https://i.ytimg.com/vi/wxgzf0cnp54/hqdefault.jpg",
-      "release": "2026-09-01",
-      "precision": "day",
-      "region": "KR/Global"
-    },
-    {
-      "title": "귀혼키우기",
-      "url": "https://otakugame.vercel.app/game/%EA%B7%80%ED%98%BC%ED%82%A4%EC%9A%B0%EA%B8%B0",
-      "source": "OTAGA",
-      "category": "출시 확정",
-      "image": "https://i.ytimg.com/vi/QuYuelsQ6Nc/hqdefault.jpg",
-      "release": "2026-11-24",
-      "precision": "day",
-      "region": "KR/Global"
-    },
-    {
-      "title": "펄인블루",
-      "url": "https://otakugame.vercel.app/game/%ED%8E%84%EC%9D%B8%EB%B8%94%EB%A3%A8",
+      "title": "카제나와 미래시",
+      "url": "https://otakugame.vercel.app/game/%EC%B9%B4%EC%A0%9C%EB%82%98%EC%99%80-%EB%AF%B8%EB%9E%98%EC%8B%9C",
       "source": "OTAGA",
       "category": "사전예약",
-      "image": "https://cdn.updownnews.co.kr/news/thumbnail/202608/318399_221894_3028_v150.jpg",
+      "image": "https://cdn.gamemeca.com/gmdata/0001/782/370/gm349920_thumb__AGF2026__.webp",
       "release": "",
       "precision": "",
-      "region": "KR/Global"
+      "region": "KR/Global",
+      "genre": "수집형 RPG",
+      "verified": true
+    },
+    {
+      "title": "뚜까펫: 서바이벌",
+      "url": "https://otakugame.vercel.app/game/%EB%9A%9C%EA%B9%8C%ED%8E%AB-%EC%84%9C%EB%B0%94%EC%9D%B4%EB%B2%8C",
+      "source": "OTAGA",
+      "category": "사전예약",
+      "image": "https://cdn.khgames.co.kr/news/photo/202608/307446_313419_118.jpg",
+      "release": "",
+      "precision": "",
+      "region": "KR/Global",
+      "genre": "수집형 RPG",
+      "verified": true
     },
     {
       "title": "체이싱: 칼레이도라이더",
@@ -130,17 +118,45 @@
       "image": "https://i.ytimg.com/vi/1MoP-LJLnDw/hqdefault.jpg",
       "release": "",
       "precision": "",
-      "region": "KR/Global"
+      "region": "KR/Global",
+      "genre": "RPG",
+      "verified": true
     },
     {
-      "title": "아스발드: 잔영",
-      "url": "https://otakugame.vercel.app/game/%EC%95%84%EC%8A%A4%EB%B0%9C%EB%93%9C-%EC%9E%94%EC%98%81",
+      "title": "에버소울",
+      "url": "https://otakugame.vercel.app/game/%EC%97%90%EB%B2%84%EC%86%8C%EC%9A%B8",
       "source": "OTAGA",
       "category": "사전예약",
-      "image": "https://sateconomy.co.kr/news/data/20261216/p1065594951843880_357_thum.png?12",
+      "image": "https://i.ytimg.com/vi/kewnlrW7e14/hqdefault.jpg",
       "release": "",
       "precision": "",
-      "region": "KR/Global"
+      "region": "KR/Global",
+      "genre": "수집형 RPG",
+      "verified": true
+    },
+    {
+      "title": "이세계 검과 마법",
+      "url": "https://otakugame.vercel.app/game/%EC%9D%B4%EC%84%B8%EA%B3%84-%EA%B2%80%EA%B3%BC-%EB%A7%88%EB%B2%95",
+      "source": "OTAGA",
+      "category": "사전예약",
+      "image": "https://www.youthdaily.co.kr/data/photos/20261146/art_17944623669287_39564f.jpg",
+      "release": "",
+      "precision": "",
+      "region": "KR/Global",
+      "genre": "수집형 RPG",
+      "verified": true
+    },
+    {
+      "title": "이모탈 라이징: 불멸의 각성",
+      "url": "https://otakugame.vercel.app/game/%EC%9D%B4%EB%AA%A8%ED%83%88-%EB%9D%BC%EC%9D%B4%EC%A7%95-%EB%B6%88%EB%A9%B8%EC%9D%98-%EA%B0%81%EC%84%B1",
+      "source": "OTAGA",
+      "category": "사전예약",
+      "image": "https://cdn.gamevu.co.kr/news/photo/202609/60915_94466_1214.png",
+      "release": "",
+      "precision": "",
+      "region": "KR/Global",
+      "genre": "수집형 RPG",
+      "verified": true
     },
     {
       "title": "킹스레이드 리버스",
@@ -150,7 +166,21 @@
       "image": "https://i.ytimg.com/vi/QbwNWRTRG-Q/hqdefault.jpg",
       "release": "",
       "precision": "",
-      "region": "KR/Global"
+      "region": "KR/Global",
+      "genre": "수집형 RPG",
+      "verified": true
+    },
+    {
+      "title": "프로젝트C",
+      "url": "https://otakugame.vercel.app/game/%ED%94%84%EB%A1%9C%EC%A0%9D%ED%8A%B8c",
+      "source": "OTAGA",
+      "category": "정보 공개",
+      "image": "https://cdn.byline.network/wp-content/uploads/2026/07/01111.jpg",
+      "release": "",
+      "precision": "",
+      "region": "KR/Global",
+      "genre": "수집형 RPG",
+      "verified": true
     }
   ]
 }
