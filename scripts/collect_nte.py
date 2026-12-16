@@ -10,7 +10,7 @@ class HTML(HTMLParser):
   if tag=='img' and not self.skip:
    a=dict(attrs); src=a.get('data-src') or a.get('data-original') or a.get('src')
    if src:
-    self.images.append((src,a.get('alt',''))); self.text.append('\n[IMG:'+str(len(self.images)-1)+']\n')
+    self.images.append((src,' '.join(filter(None,(a.get('alt'),a.get('title'),a.get('aria-label')))))); self.text.append('\n[IMG:'+str(len(self.images)-1)+']\n')
   if tag=='a': self.links.extend(v for k,v in attrs if k=='href' and v)
   if tag in ('p','br','div','li','h1','h2','h3'): self.text.append('\n')
  def handle_endtag(self,tag):
@@ -64,30 +64,35 @@ def extract(text,url,images=()):
  maintenance={}
  for mo,day,hh,mm in re.findall(r'(\d{1,2})월\s*(\d{1,2})일\s*\d{1,2}:\d{2}\s*~\s*(\d{1,2}):(\d{2})\s*\(KST\)',text):
   maintenance[(int(mo),int(day))]=(int(hh),int(mm))
- for block in re.split(r'●',text)[1:]:
-  head=block.split('\n',1)[0].strip(); name=re.search(r'「([^」]+)」',head)
+ for block in re.split(r'(?:●|◆|■)',text)[1:]:
+  head=block.split('\n',1)[0].strip(); name=re.search(r'「([^」]+)」|『([^』]+)』',head)
   if not name:continue
-  if 'S급 캐릭터' in head:typ='pickup';label='오픈 기간'
+  if re.search(r'S급\s*캐릭터',head):typ='pickup';label=r'(?:오픈|모집|픽업)\s*기간'
   elif '이벤트' in head and ('기간 한정' in head or '출석' in head):typ='event';label='이벤트 기간'
   else:continue
-  match=re.search(label+r'\s*:\s*([^\n]+)',block)
+  match=re.search(label+r'\s*[:：]\s*([^\n]+)',block)
   if not match:continue
+  pending=False
   m=R.search(match[1]);
   if not m:
-   a=re.search(r'(?:(\d{4})년\s*)?(\d{1,2})월\s*(\d{1,2})일\s*(?:점검 완료 후|버전 업데이트 후)\s*~\s*'+D+r'\s*\(KST\)',match[1])
+   a=re.search(r'(?:(\d{4})년\s*)?(\d{1,2})월\s*(\d{1,2})일\s*(?:점검 완료 후|버전 업데이트 후|업데이트 완료 후)\s*~\s*'+D+r'\s*\(KST\)',match[1])
    if not a:continue
    y,mo,d,y2,mo2,d2,h2,mi2=a.groups(); clock=maintenance.get((int(mo),int(d)))
-   if not clock:continue
-   h,mi=clock
+   if not clock:
+    if typ!='pickup':continue
+    h,mi=0,0; pending=True
+   else:h,mi=clock
   else:y,mo,d,h,mi,y2,mo2,d2,h2,mi2=m.groups();
   y=int(y or year); y2=int(y2 or y+(int(mo2)<int(mo)))
   try:s=datetime.datetime(y,int(mo),int(d),int(h),int(mi)).isoformat(timespec='minutes');e=datetime.datetime(y2,int(mo2),int(d2),int(h2),int(mi2)).isoformat(timespec='minutes')
   except ValueError:continue
+  if pending:s=s[:10]
   if e<s:continue
-  n=name[1]; ident='nte-'+hashlib.sha256((typ+'|'+n+'|'+s[:10]).encode()).hexdigest()[:20]
+  n=name[1] or name[2]; ident='nte-'+hashlib.sha256((typ+'|'+n+'|'+s[:10]).encode()).hexdigest()[:20]
   entry=dict(id=ident,game='nte',type=typ,title=n,start=s,end=e,url=url,code='',note='',source='nte-official',done=False)
   if typ=='pickup':
-   entry['preview']=False
+   entry['preview']=pending
+   if pending:entry['note']='점검 완료 후 시작 · 정확한 시작 시각 미확정'
    if '복각' in head:entry['pickupKind']='rerun'
    elif '신규' in head:entry['pickupKind']='new'
   # Only a title-labelled image inside the same notice section is accepted.
@@ -148,7 +153,9 @@ def merge(merged,e):
   if typ in ('update','broadcast'):
    a=re.match(r'(\d+\.\d+) 버전',prior['title']); b=re.match(r'(\d+\.\d+) 버전',e['title']);same=bool(a and b and a[1]==b[1])
   if same or oldkey==k:
-   if e.get('preview') and not prior.get('preview'):return
+   if e.get('preview') and not prior.get('preview'):
+    if e.get('image') and not prior.get('image'):prior.update(image=e['image'],imageSource=e.get('imageSource',e['url']))
+    return
    k=oldkey;break
  e=dict(e,id=k); merged[k]={**merged.get(k,{}),**e}
 
@@ -166,7 +173,10 @@ if '--test' in sys.argv:
  v=video_entries('이환 | 1.6 버전 PV 「인형의 아름다운 소원」','이환 1.6 버전 「인형의 아름다운 소원」 12월 23일 출시!', 'https://www.youtube.com/watch?v=example',2026);assert len(v)==1 and v[0]['start']=='2026-12-23' and v[0]['preview']
  v=video_entries('「이환」1.6 버전 프리뷰 특별 방송','「이환」1.6 버전 프리뷰 특별 방송 「인형의 아름다운 소원」이 2026년 12월 9일 20:30(KST)에 시작됩니다!', 'https://www.youtube.com/watch?v=NVOMzgo9Bl4',2026);assert len(v)==1 and v[0]['start']=='2026-12-09T20:30'
  merged={};merge(merged,v[0]);merge(merged,v[0]);assert len(merged)==1
- print('official notice, date, image, YouTube description and merge fixtures passed');sys.exit(0)
+ p=extract('◆ 신규 S급 캐릭터 『테스트』\n모집 기간：12월 23일 버전 업데이트 후 ~ 1월 13일 06:59(KST)',u);assert len(p)==1 and p[0]['start']=='2026-12-23' and p[0]['preview'] and p[0]['pickupKind']=='new'
+ merged={};merge(merged,p[0]);confirmed=dict(p[0],start='2026-12-23T12:00',preview=False,note='');merge(merged,confirmed);merge(merged,p[0]);assert len(merged)==1 and next(iter(merged.values()))['start']=='2026-12-23T12:00'
+ h=HTML();h.feed('<p>◆ 복각 S급 캐릭터 「테스트」</p><p>픽업 기간: 12월 23일 12:00 ~ 1월 13일 06:59(KST)</p><img data-src="https://nte.perfectworld.com/banner.png" title="테스트 배너">');p=extract(''.join(h.text),u,h.images);assert p[0]['image'].endswith('banner.png') and p[0]['pickupKind']=='rerun'
+ print('official notice, date, image, YouTube, preview and merge fixtures passed');sys.exit(0)
 old=json.loads(DATA.read_text()); urls=set()
 for category in ('gamenews','gamebroad','gameevent'):
  h=get(BASE+'/kr/article/news/'+category+'/index.html')
@@ -178,7 +188,7 @@ if not urls:raise SystemExit('No official article links found; existing data ret
 found={}
 for u in sorted(urls,reverse=True)[:30]:
  h=get(u)
- for e in extract(''.join(h.text),u,h.images)+extract_announcements(''.join(h.text),u,h.links):found[e['id']]=e
+ for e in extract(''.join(h.text),u,h.images)+extract_announcements(''.join(h.text),u,h.links):merge(found,e)
  time.sleep(2)
 if not found:raise SystemExit('No supported date ranges found; existing data retained')
 # Supplemental source failure never discards official results.
@@ -195,4 +205,5 @@ for e in sorted(found.values(),key=lambda e: not e.get('preview',False)):merge(m
 old.update(mode='automatic',verified=datetime.datetime.now(datetime.timezone.utc).isoformat(),events=list(merged.values()))
 tmp=DATA.with_suffix('.tmp');tmp.write_text(json.dumps(old,ensure_ascii=False,indent=2)+'\n');tmp.replace(DATA)
 print('Parsed',len(found),'entries');print('Updates:',sum(e['type']=='update' for e in found.values()),'Broadcasts:',sum(e['type']=='broadcast' for e in found.values()))
+print('Pickup preview entries:',sum(e['type']=='pickup' and bool(e.get('preview')) for e in found.values()));print('Pickup images:',sum(e['type']=='pickup' and bool(e.get('image')) for e in merged.values()))
 for e in sorted(merged.values(),key=lambda e:e['start']):print('SCHEDULE',e['type'],e['title'],e['start'],'~',e['end'],'kind=',e.get('pickupKind','-'),'preview=',e.get('preview',False),'image=',bool(e.get('image')))
