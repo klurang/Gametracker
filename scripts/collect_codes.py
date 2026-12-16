@@ -1,5 +1,6 @@
 """Experimental RSS subscriber. Only explicit NTE codes with unambiguous status are accepted."""
 import json, re, sys, urllib.request, hashlib, xml.etree.ElementTree as ET
+from collections import Counter
 from pathlib import Path
 from datetime import datetime, timezone, timedelta
 P=Path(__file__).resolve().parents[1]/'data/codes.json'
@@ -33,8 +34,29 @@ def parse(raw):
     return result
 if '--test' in sys.argv:
     x=parse(b'<rss><channel><item><title>Neverness to Everness: TEST123</title><status>active</status></item><item><title>Neverness to Everness: OLD123</title><status>expired</status></item></channel></rss>'); assert len(x)==2 and x[0]['active'] and not x[1]['active']; print('fixture OK'); sys.exit()
-req=urllib.request.Request(URL,headers={'User-Agent':'GAMETRACKER personal RSS subscriber/0.94','Accept':'application/rss+xml, application/xml, text/xml'})
+schedule=P.with_name('nte.json')
+try:
+    data=json.loads(schedule.read_text(encoding='utf-8'))
+    print('NTE schedule audit: mode=',data.get('mode'),'verified=',data.get('verified'))
+    for e in data.get('events',[]):
+        print('SCHEDULE',e.get('type'),e.get('title'),e.get('start'),'~',e.get('end'),'kind=',e.get('pickupKind',''), 'preview=',e.get('preview',False))
+except (OSError,ValueError) as exc:
+    print('Schedule audit unavailable:',exc)
+req=urllib.request.Request(URL,headers={'User-Agent':'GAMETRACKER personal RSS subscriber/0.95','Accept':'application/rss+xml, application/xml, text/xml'})
 with urllib.request.urlopen(req,timeout=25) as r: raw=r.read(2_000_000)
 items=parse(raw)
-if not items: raise SystemExit('No recognized explicit NTE code records; retained prior data (feed format unverified).')
+if not items:
+    root=ET.fromstring(raw)
+    records=[x for x in root.iter() if x.tag.split('}')[-1] in ('item','entry')]
+    print('RSS diagnostic: root=',root.tag,'records=',len(records),'bytes=',len(raw))
+    print('Record fields:',dict(Counter(x.tag.split('}')[-1] for item in records for x in item)))
+    matches=[]
+    for item in records:
+        sample=ET.tostring(item,encoding='unicode')
+        if re.search(r'neverness|이환|/nte/|\bNTE\b',sample,re.I): matches.append(sample)
+    print('Possible NTE records:',len(matches))
+    for sample in (matches[:3] if matches else [ET.tostring(x,encoding='unicode') for x in records[:2]]):
+        print('Record example:',sample[:1800])
+    print('No verified NTE code records; prior data retained. No inference of zero active codes.')
+    sys.exit(0)
 old=json.loads(P.read_text()); merged={e['id']:e for e in old['events']}; merged.update({e['id']:e for e in items}); P.write_text(json.dumps({'schema':1,'events':list(merged.values()),'mode':'rss','checked':datetime.now(timezone.utc).isoformat()},ensure_ascii=False,indent=2)+'\n')
