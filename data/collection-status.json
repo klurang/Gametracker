@@ -1,0 +1,27 @@
+{
+  "schema": 1,
+  "collectors": {
+    "nte": {
+      "lastStarted": "2026-12-16T12:33:08.430786+00:00",
+      "lastAttempt": "2026-12-16T12:33:33.166662+00:00",
+      "status": "ok",
+      "exitCode": 0,
+      "changed": false,
+      "lastSuccess": "2026-12-16T12:33:33.166662+00:00"
+    },
+    "silver": {
+      "lastStarted": "2026-12-16T12:34:21.917477+00:00",
+      "lastAttempt": "2026-12-16T12:36:39.726766+00:00",
+      "status": "partial",
+      "exitCode": 0,
+      "changed": false
+    },
+    "codes": {
+      "lastStarted": "2026-12-16T12:36:39.818518+00:00",
+      "lastAttempt": "2026-12-16T12:36:40.055385+00:00",
+      "status": "partial",
+      "exitCode": 0,
+      "changed": false
+    }
+  }
+}
