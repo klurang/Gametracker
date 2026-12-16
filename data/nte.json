@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "game": "nte",
-  "verified": "2026-12-16T00:22:12.569989+00:00",
+  "verified": "2026-12-16T00:27:02.218426+00:00",
   "mode": "automatic",
   "events": [
     {
@@ -90,7 +90,8 @@
       "code": "",
       "note": "",
       "source": "nte-official",
-      "done": false
+      "done": false,
+      "preview": false
     },
     {
       "id": "nte-f49f027d473b3690d3ef",
@@ -265,6 +266,33 @@
       "start": "2026-10-21T12:00",
       "end": "2026-11-11T06:59",
       "url": "https://nte.perfectworld.com/kr/article/news/gamenews/20261019/264679.html",
+      "code": "",
+      "note": "",
+      "source": "nte-official",
+      "done": false
+    },
+    {
+      "id": "nte-e63eecb3cc72de28c0a8",
+      "game": "nte",
+      "type": "update",
+      "title": "1.6 버전 「인형의 아름다운 소원」",
+      "start": "2026-12-23",
+      "end": "",
+      "url": "https://www.youtube.com/watch?v=-RxSHNpIW6Y",
+      "code": "",
+      "note": "출시 예정일 · 점검 시간 미확정",
+      "source": "nte-official",
+      "done": false,
+      "preview": true
+    },
+    {
+      "id": "nte-2484bae70e22459f983d",
+      "game": "nte",
+      "type": "broadcast",
+      "title": "1.6 버전 특별 방송",
+      "start": "2026-12-09T20:30",
+      "end": "",
+      "url": "https://www.youtube.com/watch?v=NVOMzgo9Bl4",
       "code": "",
       "note": "",
       "source": "nte-official",
