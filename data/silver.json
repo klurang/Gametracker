@@ -2,7 +2,7 @@
   "schema": 1,
   "game": "silver",
   "mode": "automatic-partial",
-  "verified": "2026-12-16T10:07:35.374996+09:00",
+  "verified": "2026-12-16T16:56:50.045654+09:00",
   "events": [
     {
       "id": "silver-1057b025ac1ca3dde551",
@@ -17,7 +17,9 @@
       "note": "공식 공지 종료: 2027-01-04 11:59 (서버 시간). 한국 서버의 정확한 시각은 게임 내 표시 기준.",
       "done": false,
       "preview": false,
-      "pickupKind": "new"
+      "pickupKind": "new",
+      "image": "https://klurang.github.io/Gametracker/data/silver-banners/v10-pickup-1.jpg",
+      "imageSource": "https://s.elementagames.com/official/image/20261205/8077de49bfb34f8b913060a0b593fb6f.jpg"
     },
     {
       "id": "silver-9c9f074260c92c6524b0",
@@ -26,13 +28,15 @@
       "title": "붉은 장미",
       "start": "2027-01-04",
       "end": "2027-01-25",
-      "url": "https://silverpalacelab.com/ko/events/",
+      "url": "https://silverpalace.elementagames.com/ko-kr/newsDetail?id=210",
       "source": "silver-official",
       "code": "",
-      "note": "예정 날짜 기준 · 정확한 시각 미확정",
+      "note": "공식 버전 일정표 · 정확한 시간은 정식 공지 기준",
       "done": false,
       "preview": true,
-      "pickupKind": "new"
+      "pickupKind": "new",
+      "image": "https://klurang.github.io/Gametracker/data/silver-banners/v10-pickup-2.jpg",
+      "imageSource": "https://s.elementagames.com/official/image/20261205/8077de49bfb34f8b913060a0b593fb6f.jpg"
     },
     {
       "id": "silver-17ed89f0c8a21a7265de",
@@ -41,13 +45,15 @@
       "title": "분젠",
       "start": "2027-01-25",
       "end": "",
-      "url": "https://silverpalacelab.com/ko/events/",
+      "url": "https://silverpalace.elementagames.com/ko-kr/newsDetail?id=210",
       "source": "silver-official",
       "code": "",
-      "note": "예정 날짜 기준 · 정확한 시각 미확정",
+      "note": "공식 버전 일정표 · 정확한 시간은 정식 공지 기준",
       "done": false,
       "preview": true,
-      "pickupKind": "new"
+      "pickupKind": "new",
+      "image": "https://klurang.github.io/Gametracker/data/silver-banners/v10-pickup-3.jpg",
+      "imageSource": "https://s.elementagames.com/official/image/20261205/8077de49bfb34f8b913060a0b593fb6f.jpg"
     },
     {
       "id": "silver-d4c960c719b89a6f7aa7",
@@ -61,7 +67,9 @@
       "code": "",
       "note": "",
       "done": false,
-      "preview": false
+      "preview": false,
+      "image": "https://klurang.github.io/Gametracker/data/silver-banners/v10-event-stars.jpg",
+      "imageSource": "https://s.elementagames.com/official/image/20261211/53f5dd647beb4c31b645495a1ebdb87e.jpg"
     },
     {
       "id": "silver-69a3a9f118c7fb25247a",
@@ -98,7 +106,7 @@
       "title": "정식 출시 프리뷰 특별 방송",
       "start": "2026-12-05T20:00",
       "end": "",
-      "url": "https://silverpalace.elementagames.com/ko-kr/newsDetail?id=230",
+      "url": "https://www.youtube.com/watch?v=vKlkViUQeXc",
       "source": "silver-official",
       "code": "",
       "note": "",
