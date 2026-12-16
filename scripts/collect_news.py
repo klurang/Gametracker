@@ -22,23 +22,26 @@ def fetch(url):
         return BeautifulSoup(raw,'html.parser')
 
 def field(card, name):
+    values=[]
     for x in card.find_all(string=lambda s:s and s.strip().rstrip(':')==name):
-        for el in (x.parent.find_next_sibling(),x.parent.parent.find_next_sibling() if x.parent.parent else None):
-            if el:
-                v=el.get_text(' ',strip=True)
-                if v and len(v)<=100: return v
-    for x in card.select('[class],[data-platform]'):
+        el=x.parent.find_next_sibling()
+        if el: values.append(el.get_text(' ',strip=True))
+    for x in card.find_all(True):
         cls=' '.join(x.get('class',[])).lower()
-        if name=='플랫폼' and ('platform' in cls or x.has_attr('data-platform')):
-            v=x.get('data-platform') or x.get_text(' ',strip=True) or ' '.join(i.get('alt','') for i in x.select('img'))
-            if v and len(v)<=100: return v
-        if name=='장르' and 'genre' in cls:
-            v=x.get_text(' ',strip=True)
-            if v and len(v)<=100: return v
-    return ''
+        if name=='플랫폼':
+            for key in ('data-platform','alt','title','aria-label'):
+                val=x.get(key,'')
+                if isinstance(val,str) and re.fullmatch(r'(?:PC|Steam|Windows|MOBILE|Android|iOS|PS[45]?|XBOX|SWITCH|모바일|스팀|윈도우|콘솔)(?:[ ,/|+]+(?:PC|Steam|Windows|MOBILE|Android|iOS|PS[45]?|XBOX|SWITCH|모바일|스팀|윈도우|콘솔))*',val.strip(),re.I): values.append(val)
+            if 'platform' in cls:
+                val=x.get_text(' ',strip=True)
+                if val and len(val)<=60 and val not in KINDS: values.append(val)
+        elif name=='장르' and ('genre' in cls or x.has_attr('data-genre')):
+            values.append(x.get('data-genre') or x.get_text(' ',strip=True))
+    return ', '.join(dict.fromkeys(v for v in values if v and v not in KINDS and len(v)<=100))
+
 
 def parse(soup,year,month,today):
-    rows=[]; recognized=0; seen=set()
+    rows=[]; recognized=0; seen=set(); samples=0
     for node in soup.find_all(string=lambda s:s and s.strip() in KINDS):
         kind=node.strip()
         card=None; date=None; precision=None
@@ -56,7 +59,7 @@ def parse(soup,year,month,today):
                     date=dt.date(y,mo,int(d)) if d else dt.date(y,mo,1)
                 except ValueError: continue
                 precision='day' if d else 'month'; card=p; break
-            if card is not None and field(card,'플랫폼'): break
+            # Continue to enclosing row if it still contains exactly one event.
         if card is None: continue
         if id(card) in seen: continue
         seen.add(id(card)); recognized+=1
@@ -66,27 +69,40 @@ def parse(soup,year,month,today):
         # Prefer explicit heading when present, otherwise calendar label after event type.
         h=card.select_one('h2,h3,h4,[class*="title"]')
         if h and 1<=len(h.get_text(' ',strip=True))<=100: title=h.get_text(' ',strip=True)
+        if False and date>=today and samples<8:
+            samples+=1
+            print('INVEN CARD HTML',repr(title),str(card)[:16000],flush=True)
+            print('INVEN CARD PARENT HTML',str(card.parent)[:18000] if card.parent and len(str(card.parent))<18000 else '(parent too large)',flush=True)
         print('INVEN candidate',repr(title),'kind=',kind,'date=',date,'platform=',repr(platform),'genre=',repr(genre))
-        if not title or len(title)>100 or not PC.search(platform) or IDLE.search(title+' '+genre): continue
-        if re.search(r'PC\s*(?:미지원|미정|미확정)',platform): continue
-        if re.search(r'업데이트|DLC|확장팩|에디션|시즌\s*\d',title,re.I): continue
+        if not title or len(title)>100 or IDLE.search(title+' '+genre): continue
+        if re.search(r'업데이트|DLC|확장팩|에디션|Edition|시즌\s*\d|언리얼 엔진|Unreal Engine',title,re.I): continue
         if any(x in ('JP','CN','TW','일본','중국','대만') for x in parts) and not any(x in ('KR','Global','글로벌','한국') for x in parts): continue
-        if precision=='day' and date<today: continue
-        if precision=='month' and (date.year,date.month)<(today.year,today.month): continue
+        if precision!='day' or date<=today: continue
         # Only release events are safe to publish in this initial trial: tests may be for already released games.
         if kind!='출시': continue
         url=BASE+f'{year}/{month:02d}'
-        for a in card.select('a[href]'):
-            u=urljoin(BASE,a['href'])
-            if urlparse(u).hostname in ('www.inven.co.kr','inven.co.kr') and not u.endswith('#') and title in a.get_text(' ',strip=True): url=u; break
-        rows.append(dict(title=title,url=url,source='INVEN',category='출시 확정',image='',release=date.isoformat() if precision=='day' else date.strftime('%Y-%m'),precision=precision,region='KR/Global',genre=genre,platform=platform,subculture=bool(SUB.search(genre+' '+card.get_text(' ',strip=True))),verified=True))
+        image=''
+        for img in card.select('img'):
+            alt=img.get('alt','')
+            src=img.get('data-src') or img.get('src','')
+            if src and alt and norm(title) in norm(alt):
+                candidate=urljoin(BASE,src)
+                if candidate.startswith('https://'): image=candidate; break
+        rows.append(dict(title=title,url=url,source='INVEN',category='출시 확정',image=image,release=date.isoformat() if precision=='day' else date.strftime('%Y-%m'),precision=precision,region='',genre=genre,platform=platform,subculture=bool(SUB.search(genre+' '+card.get_text(' ',strip=True))),verified=True))
     print('INVEN parsed cards=',recognized,'eligible=',len(rows))
     if not recognized:
         print('INVEN diagnostic text:', ' '.join(soup.stripped_strings)[:3500])
     return rows,recognized
 
+def select(rows,today):
+    result=[]; seen=set()
+    for row in sorted(rows,key=lambda x:(x['release'],norm(x['title']))):
+        key=norm(re.sub(r'\s*\((?:Steam|PC|PS5?|Xbox|Switch)\)\s*$','',row['title'],flags=re.I))
+        if key in seen or row['release']<=today.isoformat(): continue
+        seen.add(key); result.append(row)
+    return result[:15]
+
 def main():
-    # Diagnostic only. Never writes news.json.
     import subprocess
     try:
         from playwright.sync_api import sync_playwright
@@ -103,19 +119,23 @@ def main():
         with browser:
             page=browser.new_page(locale='ko-KR')
             today=dt.datetime.now(TZ).date()
-            for url in (BASE, BASE+f'{today.year}/{today.month:02d}'):
+            collected=[]; recognized=0; failed=0; past=set()
+            for offset in range(6):
+                y=today.year+(today.month-1+offset)//12
+                m=(today.month-1+offset)%12+1
+                url=BASE if offset==0 else BASE+f'{y}/{m:02d}'
                 print('INVEN BROWSER REQUEST',url,flush=True)
                 try:
                     response=page.goto(url,wait_until='domcontentloaded',timeout=30000)
                 except Exception as e:
                     print('INVEN NAVIGATION FAILED',repr(e),flush=True)
-                    continue
+                    failed+=1; continue
                 status=response.status if response else None
                 print('INVEN HTTP',status,'final URL',page.url,flush=True)
                 if status in (401,403,429):
                     print('INVEN ACCESS RESTRICTED: stopping diagnostic',flush=True)
                     break
-                if status is None or status>=400: continue
+                if status is None or status>=400: failed+=1; continue
                 if urlparse(page.url).hostname not in ('www.inven.co.kr','inven.co.kr'):
                     print('INVEN unexpected redirect; stopping',flush=True); break
                 page.wait_for_timeout(2000)
@@ -126,12 +146,23 @@ def main():
                 print('INVEN PAGE SAMPLE',text[:3500],flush=True)
                 if re.search(r'Access Denied|verify you are human|captcha|접근이 차단|접근이 제한',text,re.I):
                     print('INVEN possible access restriction; stopping',flush=True); break
-                rows,count=parse(soup,today.year,today.month,today)
+                rows,count=parse(soup,y,m,today)
                 print('INVEN BROWSER RESULT recognized=',count,'eligible=',len(rows),flush=True)
-                if count:
-                    for row in rows[:15]: print('NEWS',row['title'],row['release'],row['platform'])
-                    break
-    print('INVEN v1.62 diagnostic finished; news.json unchanged',flush=True)
+                if not count:
+                    failed+=1
+                    print('INVEN month unverified',y,m,flush=True)
+                    continue
+                recognized+=count; collected.extend(rows)
+                if len(select(collected,today))>=15: break
+            items=select(collected,today)
+            if not recognized or not items:
+                raise RuntimeError('No verified upcoming release rows; news.json unchanged')
+            # Do not mix older OTAGA rows into the Inven snapshot.
+            FILE.parent.mkdir(parents=True,exist_ok=True)
+            payload={'schema':1,'updated':dt.datetime.now(TZ).isoformat(timespec='seconds'),'items':items}
+            tmp=FILE.with_suffix('.tmp'); tmp.write_text(json.dumps(payload,ensure_ascii=False,indent=2)+'\n',encoding='utf-8'); tmp.replace(FILE)
+            print('INVEN v1.64 saved',len(items),'recognized=',recognized,'failed months=',failed,flush=True)
+            for row in items: print('NEWS',row['title'],row['release'],flush=True)
 
 def test():
     def fixture(date,platform,genre='RPG',kind='출시'):
@@ -139,9 +170,11 @@ def test():
     t=dt.date(2026,12,16)
     assert len(parse(fixture('12/20(일)','PC, 모바일','서브컬처 RPG'),2026,12,t)[0])==1
     assert not parse(fixture('12/15(화)','PC'),2026,12,t)[0]
-    assert not parse(fixture('12/20(일)','모바일'),2026,12,t)[0]
+    assert len(parse(fixture('12/20(일)','모바일'),2026,12,t)[0])==1
+    assert len(parse(fixture('12/20(일)',''),2026,12,t)[0])==1
+    assert not parse(fixture('12/16(수)','PC'),2026,12,t)[0]
     assert not parse(fixture('12/20(일)','PC','방치형'),2026,12,t)[0]
     assert not parse(fixture('12/20(일)','PC',kind='테스트'),2026,12,t)[0]
-    print('Inven v1.62 trial fixture tests OK')
+    print('Inven v1.64 fixture tests OK')
 if __name__=='__main__':
     test() if '--test' in sys.argv else main()
