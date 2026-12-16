@@ -53,7 +53,7 @@ def parse(raw, now=None):
         expiry_date = ''
         end = ''
         active = True
-        d = re.fullmatch(r'Expires(?:\s+on|:)?\s+(\d{4}-\d{2}-\d{2})\.?', desc, re.I)
+        d = re.search(r'(?:^|[·•;|]\s*|\s+-\s+)Expires(?:\s+on|:)?\s+(\d{4}-\d{2}-\d{2})\.?\s*$', desc, re.I)
         if d:
             try:
                 expiry_date = date.fromisoformat(d[1]).isoformat()
@@ -130,7 +130,11 @@ def test():
     assert unknown[2:] == (1,0) and unknown[0][0]['expiryDate'] == '' and unknown[0][0]['active']
     known = parse(feed(item('Silver Palace','silverpalace','JPOOH','Expires 2026-12-31')),now)[0]
     assert merge(known,unknown[0],now)[0]['expiryDate']=='2026-12-31'
-    launch = parse(feed(item('Silver Palace','silverpalace','SILVERPALACE1214','Expires 2026-12-21')),now)[0]
+    launch, _, matched, bad = parse(feed(item('Silver Palace','silverpalace','SILVERPALACE1214','Reactor Crystal ×1600 · Expires 2026-12-21')),now)
+    assert (matched,bad)==(1,0) and len(launch)==1
+    generic = parse(feed(item('Silver Palace','silverpalace','FUTURE123','Reward ×10 · Expires 2027-01-10')),now)[0][0]
+    assert generic['expiryDate']=='2027-01-10' and generic['end']==''
+    assert not merge([generic],[],datetime(2027,1,11,tzinfo=KST))[0]['active']
     corrected = merge([],launch,now)[0]
     assert corrected['end']=='2026-12-22T00:59' and corrected['expiryDate']=='2026-12-22'
     assert merge([corrected],[],datetime(2026,12,22,0,58,tzinfo=KST))[0]['active']
