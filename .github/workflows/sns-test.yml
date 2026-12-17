@@ -1,0 +1,30 @@
+name: Official SNS Test
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test-sns:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Install OCR
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y tesseract-ocr tesseract-ocr-kor tesseract-ocr-eng
+      - name: Test SNS parser
+        run: python scripts/collect_sns.py --test
+      - name: Collect official SNS test
+        run: python scripts/collect_sns.py
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sns-test-results
+          path: sns-test-output/
+          if-no-files-found: warn
+          retention-days: 3
