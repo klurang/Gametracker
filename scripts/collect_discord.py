@@ -8,7 +8,7 @@ from urllib.request import Request, urlopen
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlsplit
 
-CHANNEL_ID = '1583076109115986063'
+CHANNELS = {'nte': '1583076109115986063', 'silver': '1583080938836074677'}
 OUTPUT = Path('discord-test-output')
 
 
@@ -44,12 +44,27 @@ def main():
     token = os.environ.get('DISCORD_BOT_TOKEN', '').strip()
     if not token:
         raise RuntimeError('DISCORD_BOT_TOKEN secret is missing')
-    channel = request_json(f'channels/{CHANNEL_ID}', token)
+    failed = []
+    for game, channel_id in CHANNELS.items():
+        print(f'DISCORD GAME: {game}', flush=True)
+        try:
+            collect_channel(game, channel_id, token)
+        except Exception as exc:
+            failed.append(game)
+            print(f'DISCORD GAME FAILED: {game}: {str(exc) if isinstance(exc, RuntimeError) else type(exc).__name__}', file=sys.stderr)
+    print(f'DISCORD CHANNEL SUMMARY: {len(CHANNELS)-len(failed)}/{len(CHANNELS)} successful')
+    if failed:
+        raise RuntimeError('Channel test failed: ' + ', '.join(failed))
+
+
+def collect_channel(game, channel_id, token):
+    output = OUTPUT / game
+    channel = request_json(f'channels/{channel_id}', token)
     print('DISCORD CHANNEL OK:', channel.get('name'), channel.get('id'))
-    messages = request_json(f'channels/{CHANNEL_ID}/messages?limit=30', token)
+    messages = request_json(f'channels/{channel_id}/messages?limit=30', token)
     if not isinstance(messages, list):
         raise RuntimeError('Unexpected messages response')
-    OUTPUT.mkdir(exist_ok=True)
+    output.mkdir(parents=True, exist_ok=True)
     # Only forwarded webhook messages; do not export personal chat or credentials.
     forwarded = [m for m in messages if m.get('webhook_id') and m.get('type') != 12]
     print('DISCORD MESSAGES:', len(messages), 'FORWARDED:', len(forwarded))
@@ -73,7 +88,7 @@ def main():
                     data = response.read(15 * 1024 * 1024 + 1)
                 if len(data) > 15 * 1024 * 1024:
                     raise ValueError('image too large')
-                (OUTPUT / name).write_bytes(data)
+                (output / name).write_bytes(data)
                 attachments.append(name)
                 count += 1
                 print('DISCORD IMAGE OK:', name, len(data), 'bytes')
@@ -83,7 +98,7 @@ def main():
         embeds = [{'title': e.get('title', ''), 'description': e.get('description', '')} for e in m.get('embeds', [])]
         records.append({'id': m['id'], 'timestamp': m.get('timestamp'), 'content': text, 'embeds': embeds, 'images': attachments})
         print('DISCORD FORWARDED MESSAGE:', m['id'], m.get('timestamp'), 'text length=', len(text), 'images=', len(attachments))
-    (OUTPUT / 'messages.json').write_text(json.dumps(records, ensure_ascii=False, indent=2), encoding='utf-8')
+    (output / 'messages.json').write_text(json.dumps(records, ensure_ascii=False, indent=2), encoding='utf-8')
     print('DISCORD SUMMARY:', len(records), 'forwarded messages;', count, 'downloaded images')
     if not records:
         print('No forwarded announcements yet. New published announcements are required for a full test.')
