@@ -22,7 +22,7 @@ def fetch(url, headers=None):
 def detect_initial(im, count):
     # Normalize only the analysis copy. All crops use original pixels.
     w,h=im.size
-    if not 3 < h/w < 8: raise ValueError('Not a tall preview infographic')
+    if not 1.5 < h/w < 16: raise ValueError('Not a tall preview infographic')
     aw=425; ah=round(h*aw/w)
     g=np.array(im.convert('L').resize((aw,ah),Image.Resampling.LANCZOS))
     edges=cv2.Canny(g,40,100)
@@ -34,19 +34,22 @@ def detect_initial(im, count):
         if not groups or y-groups[-1][-1]>8: groups.append([])
         groups[-1].append(int(y))
     bounds=[max(gr,key=lambda y:strength[y]) for gr in groups]
-    # First contiguous group of four landscape frames. Reject ambiguous geometry.
+    # Find the first complete contiguous frame group independently of expected count.
     chains=[]
-    for i in range(len(bounds)-count):
-        chain=bounds[i:i+count+1]; gaps=np.diff(chain)
-        if np.all((gaps>=aw*.43)&(gaps<=aw*.56)) and max(gaps)-min(gaps)<aw*.045:
-            
-            if i+count+1<len(bounds) and aw*.43<=bounds[i+count+1]-chain[-1]<=aw*.56: continue
-            if i>0 and aw*.43<=chain[0]-bounds[i-1]<=aw*.56: continue
-            chains.append(chain)
+    current=[]
+    for y in bounds:
+        if current and not aw*.43<=y-current[-1]<=aw*.56:
+            if len(current)>=3: chains.append(current)
+            current=[]
+        current.append(y)
+    if len(current)>=3: chains.append(current)
     print('FRAME BOUNDARIES (analysis pixels):',bounds)
-    if not chains: raise ValueError('Could not detect expected consecutive frames; manual review required')
+    if not chains: raise ValueError('No contiguous character frame group')
     chain=chains[0]
-    if chain[0]>ah*.25 or chain[-1]>ah*.60: raise ValueError('First section not confidently located')
+    gaps=np.diff(chain)
+    if len(chain)!=count+1 or max(gaps)-min(gaps)>=aw*.045:
+        raise ValueError(f'First frame group count/spacing mismatch: detected {len(chain)-1}, expected {count}')
+    if chain[0]>ah*.25 or chain[-1]>ah*.75: raise ValueError('First section not confidently located')
     boxes=[]
     for a,b in zip(chain,chain[1:]):
         # Trim decorative separator, preserve 16:9 without stretching.
