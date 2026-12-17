@@ -1,4 +1,4 @@
-"""Read-only proof of concept for one public official NTE X post."""
+"""Read-only test for two known official X posts."""
 import argparse
 import json
 import subprocess
@@ -9,9 +9,7 @@ from urllib.parse import urlsplit, parse_qsl, urlencode, urlunsplit
 from urllib.request import Request, urlopen
 from urllib.error import HTTPError, URLError
 
-HANDLE = 'NTE_KO'
-POST_ID = '2130637083043651940'
-BASE = f'https://api.fxtwitter.com/{HANDLE}/status/{POST_ID}'
+POSTS = {'nte': ('NTE_KO', '2130637083043651940'), 'silver': ('SilverPalace_KO', '2129187782106956111')}
 
 
 def fetch(url, limit, accept):
@@ -29,7 +27,7 @@ def fetch(url, limit, accept):
             time.sleep(5 * (attempt + 1))
 
 
-def extract(data):
+def extract(data, HANDLE, POST_ID):
     post = data.get('tweet') or data.get('status')
     if data.get('code') != 200 or not isinstance(post, dict):
         raise ValueError('API did not return a public post')
@@ -51,28 +49,22 @@ def extract(data):
     return {'id': POST_ID, 'account': handle, 'source': f'https://x.com/{HANDLE}/status/{POST_ID}', 'text': post.get('text', ''), 'created_at': post.get('created_at'), 'images': images}
 
 
-def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument('--test', action='store_true')
-    ap.add_argument('--output', default='sns-test-output')
-    args = ap.parse_args()
-    if args.test:
-        result = extract({'code':200,'tweet':{'id':POST_ID,'author':{'screen_name':HANDLE},'media':{'photos':[{'url':'https://pbs.twimg.com/media/test.jpg?name=small'},{'url':'https://example.com/image.jpg'}]}}})
-        assert result['images'] == ['https://pbs.twimg.com/media/test.jpg?name=orig']
-        print('SNS fixture test OK')
-        return
-    out = Path(args.output)
+def collect(game, out):
+    HANDLE, POST_ID = POSTS[game]
+    BASE = f'https://api.fxtwitter.com/{HANDLE}/status/{POST_ID}'
+    print('SNS GAME:', game, flush=True)
     out.mkdir(parents=True, exist_ok=True)
     print('SNS REQUEST', BASE, flush=True)
     raw, _ = fetch(BASE, 4_000_000, 'application/json')
-    result = extract(json.loads(raw))
+    result = extract(json.loads(raw), HANDLE, POST_ID)
     (out/'post.json').write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding='utf-8')
     print('SNS ACCOUNT:', result['account'])
     print('SNS CREATED:', result['created_at'])
     print('SNS TEXT:', result['text'])
     print('SNS PHOTO COUNT:', len(result['images']))
     if not result['images']:
-        raise RuntimeError('No original photo URLs found')
+        print('SNS NO PHOTOS: text-only result saved', flush=True)
+        return
     downloaded = 0
     for i, url in enumerate(result['images'], 1):
         print(f'SNS PHOTO {i}: {url}', flush=True)
@@ -94,7 +86,32 @@ def main():
             print(f'SNS PHOTO ERROR {i}: {type(exc).__name__}: {exc}', flush=True)
     print(f'SNS DOWNLOAD SUMMARY: {downloaded}/{len(result["images"])}')
     if downloaded != len(result['images']):
-        sys.exit(1)
+        raise RuntimeError("Some image downloads failed")
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--test', action='store_true')
+    ap.add_argument('--output', default='sns-test-output')
+    ap.add_argument('--game', choices=['all', *POSTS], default='all')
+    args = ap.parse_args()
+    if args.test:
+        for handle, post_id in POSTS.values():
+            fixture = {'code':200, 'tweet':{'id':post_id,'author':{'screen_name':handle},'media':{'photos':[{'url':'https://pbs.twimg.com/media/test.jpg?name=small'},{'url':'https://example.com/image.jpg'}]}}}
+            assert extract(fixture, handle, post_id)['images'] == ['https://pbs.twimg.com/media/test.jpg?name=orig']
+            fixture['tweet']['media'] = {}
+            assert extract(fixture, handle, post_id)['images'] == []
+        print('SNS fixture test OK (both games)')
+        return
+    games = list(POSTS) if args.game == 'all' else [args.game]
+    failures = 0
+    for game in games:
+        try:
+            collect(game, Path(args.output)/game)
+        except Exception as exc:
+            failures += 1
+            print(f'SNS GAME ERROR {game}: {type(exc).__name__}: {exc}', flush=True)
+    print(f'SNS GAME SUMMARY: {len(games)-failures}/{len(games)} successful', flush=True)
+    sys.exit(bool(failures))
 
 if __name__ == '__main__':
     main()
