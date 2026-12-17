@@ -1,78 +1,114 @@
 import json, re, hashlib
 from pathlib import Path
-from urllib.parse import urlsplit
+from urllib.parse import urlsplit, urlencode
 from io import BytesIO
-import requests
 from PIL import Image
 from playwright.sync_api import sync_playwright
 
 OUT=Path('lounge-test-results'); OUT.mkdir(exist_ok=True)
-PAGES={'lounge':'https://game.naver.com/lounge/Silver_Palace/board/detail/8576419','official-258':'https://silverpalace.elementagames.com/ko-kr/newsDetail?id=258','official-172':'https://silverpalace.elementagames.com/ko-kr/newsDetail?id=172','official-230':'https://silverpalace.elementagames.com/ko-kr/newsDetail?id=230'}
-report=[]
-image_re=re.compile(r'\.(?:png|jpe?g|webp|gif)(?:[?#]|$)',re.I)
+SLUG='Silver_Palace'
+ROOT='https://game.naver.com/lounge/'+SLUG
+API='https://comm-api.game.naver.com/nng_main/v1'
+TARGET='8576419'
+records=[]; payloads=[]; matches=[]; images=[]; seen=set(); errors=[]
+def save(url,status,data,origin):
+    if url in seen: return
+    seen.add(url)
+    name=f'api-{len(records)+1:03}.json'
+    (OUT/name).write_text(json.dumps(data,ensure_ascii=False,indent=2),encoding='utf-8')
+    records.append(dict(url=url,status=status,file=name,origin=origin))
+    if status==200: payloads.append((url,data))
+    print('API',status,url,'->',name,flush=True)
+def walk(x,path=''):
+    if isinstance(x,dict):
+        yield path,x
+        for k,v in x.items(): yield from walk(v,path+'.'+k)
+    elif isinstance(x,list):
+        for i,v in enumerate(x): yield from walk(v,path+f'[{i}]')
+def title_match(s):
+    s=re.sub(r'\s+','',s)
+    return '기간한정공연' in s and '오프닝' in s
+
+def candidates(obj):
+    for path,d in walk(obj):
+        for k,v in d.items():
+            if not isinstance(v,str): continue
+            for u in re.findall(r'https://[^\s<>"\']+',v):
+                u=u.replace('&amp;','&'); host=urlsplit(u).hostname or ''
+                if (host=='pstatic.net' or host.endswith('.pstatic.net') or host.endswith('.elementagames.com')) and (re.search(r'\.(png|jpe?g|webp|gif)(?:[?#]|$)',u,re.I) or re.search('image|photo|thumbnail|banner',k,re.I)):
+                    yield path+'.'+k,u
+
 with sync_playwright() as p:
     browser=p.chromium.launch(headless=True)
-    for label,url in PAGES.items():
-        folder=OUT/label; folder.mkdir(exist_ok=True)
-        page=browser.new_page(locale='ko-KR',viewport={'width':1440,'height':1000})
-        candidates={}; records=[]; images=[]; errors=[]
-        def add(u,source):
-            if isinstance(u,str) and u.startswith('https://') and not urlsplit(u).username: candidates.setdefault(u,set()).add(source)
-        def walk(x,path=''):
-            if isinstance(x,dict):
-                for k,v in x.items(): walk(v,path+'.'+k)
-            elif isinstance(x,list):
-                for i,v in enumerate(x): walk(v,path+f'[{i}]')
-            elif isinstance(x,str):
-                if x.startswith('https://') and (image_re.search(x) or re.search(r'image|thumbnail|photo|banner|img',path,re.I)): add(x,path)
-                for u in re.findall(r'https://[^\s<>"\']+',x):
-                    if image_re.search(u): add(u,path)
-        def capture(r):
-            try:
-                if r.request.resource_type not in ('xhr','fetch') or r.request.method!='GET': return
-                host=urlsplit(r.url).hostname or ''
-                if label=='lounge':
-                    if host!='comm-api.game.naver.com' or not any(s in urlsplit(r.url).path for s in ['/images','/board','/popularFeeds','/loungeBanner/','/feed/8576419']): return
-                elif not (host=='elementagames.com' or host.endswith('.elementagames.com')): return
-                print('API',label,r.status,r.url,flush=True)
-                entry={'url':r.url,'status':r.status}; records.append(entry)
-                try: payload=r.json()
-                except Exception: return
-                name=f'api-{len(records):03}.json'; entry['file']=name
-                (folder/name).write_text(json.dumps(payload,ensure_ascii=False,indent=2),encoding='utf-8')
-                if r.ok: walk(payload,name)
-            except Exception as e: errors.append(str(e))
-        page.on('response',capture)
+    ctx=browser.new_context(locale='ko-KR',viewport={'width':1440,'height':1000})
+    page=ctx.new_page()
+    def capture(r):
+        if r.request.method!='GET' or urlsplit(r.url).hostname!='comm-api.game.naver.com': return
+        if not any(k in urlsplit(r.url).path for k in ('/board','/feed','/images')): return
+        try: save(r.url,r.status,r.json(),'browser')
+        except Exception as e: errors.append(str(e))
+    page.on('response',capture)
+    try:
+        page.goto(ROOT+'/home',wait_until='domcontentloaded',timeout=45000)
+        page.wait_for_timeout(5000)
+        links=page.get_by_text('주요 정보',exact=False)
+        for i in range(min(links.count(),15)):
+            el=links.nth(i)
+            if el.is_visible() and len(el.inner_text())<30:
+                print('BOARD CLICK',el.inner_text(),flush=True)
+                el.click(timeout=5000); page.wait_for_timeout(5000); break
+        for _ in range(3): page.mouse.wheel(0,850); page.wait_for_timeout(700)
+        (OUT/'board-body.txt').write_text(page.locator('body').inner_text(timeout=10000),encoding='utf-8')
+        page.screenshot(path=str(OUT/'board.png'),full_page=True,timeout=20000)
+        print('BOARD PAGE',page.url,flush=True)
+    except Exception as e: errors.append(str(e)); print('BOARD ERROR',e,flush=True)
+    # Public list endpoint only, no login, no cookies imported, no access-control bypass.
+    def get(url):
+        if url in seen: return
         try:
-            page.goto(url,wait_until='domcontentloaded',timeout=45000); page.wait_for_timeout(5000)
-            for _ in range(6): page.mouse.wheel(0,750); page.wait_for_timeout(400)
-            body=page.locator('body').inner_text(timeout=10000); (folder/'body.txt').write_text(body,encoding='utf-8')
-            print('PAGE',label,page.title(),body[:600],flush=True)
-            for im in page.evaluate('''() => [...document.images].map(i=>({url:i.currentSrc||i.src,original:i.getAttribute('data-src'),w:i.naturalWidth,h:i.naturalHeight}))'''):
-                if im['w']>=300 and im['h']>=120: add(im['url'],'DOM'); add(im['original'],'DOM-original')
-            (folder/'rendered.html').write_text(page.content(),encoding='utf-8')
-            page.screenshot(path=str(folder/'page.png'),full_page=True,timeout=20000)
-        except Exception as e: errors.append(str(e)); print('PAGE ERROR',label,e)
-        finally: page.close()
-        hashes=set()
-        for u,sources in list(candidates.items())[:50]:
-            try:
-                host=urlsplit(u).hostname or ''
-                if not any(host==d or host.endswith('.'+d) for d in ('naver.com','naver.net','pstatic.net','elementagames.com','elementa.games')): continue
-                with requests.get(u,headers={'Referer':url,'User-Agent':'Mozilla/5.0'},timeout=12,stream=True) as r:
-                    r.raise_for_status(); data=bytearray()
-                    for chunk in r.iter_content(65536):
-                        data.extend(chunk)
-                        if len(data)>15_000_000: raise ValueError('size limit')
-                with Image.open(BytesIO(data)) as im: w,h=im.size; fmt=im.format.lower()
-                if w<300 or h<120: continue
-                digest=hashlib.sha256(data).hexdigest()
-                if digest in hashes: continue
-                hashes.add(digest); name=f'image-{len(images)+1:02}.{fmt}'
-                (folder/name).write_bytes(data); images.append({'file':name,'url':u,'width':w,'height':h,'ratio':round(w/h,4),'sources':sorted(sources),'sha256':digest})
-                print('IMAGE',label,name,f'{w}x{h}',u,flush=True)
-            except Exception as e: print('IMAGE SKIP',label,str(e)[:150],flush=True)
-        report.append({'page':label,'url':url,'api':records,'candidates':len(candidates),'images':images,'errors':errors})
-        print('SUMMARY',label,len(records),'API',len(candidates),'candidates',len(images),'images',flush=True)
+            r=ctx.request.get(url,headers={'Referer':ROOT+'/home','Accept':'application/json'},timeout=15000)
+            try: data=r.json()
+            except Exception: data={'non_json':True,'preview':r.text()[:300]}
+            save(url,r.status,data,'public-list-probe')
+        except Exception as e: errors.append(str(e)); print('REQUEST ERROR',url,e,flush=True)
+    get(API+'/lounge/'+SLUG+'/board')
+    ids=set()
+    for url,data in list(payloads):
+        if '/board' not in urlsplit(url).path: continue
+        for path,d in walk(data):
+            if not any(isinstance(v,str) and '주요정보' in re.sub(r'\s+','',v) and len(v)<40 for v in d.values()): continue
+            print('BOARD MATCH',path,json.dumps(d,ensure_ascii=False)[:900],flush=True)
+            for k,v in d.items():
+                if k.lower() in ('boardid','boardno','boardseq','id','board_id') and isinstance(v,(int,str)) and str(v).isdigit(): ids.add(str(v))
+    base=API+'/community/lounge/'+SLUG+'/feed'
+    get(base+'?'+urlencode({'limit':30,'offset':0}))
+    for bid in sorted(ids)[:3]:
+        get(base+'?'+urlencode({'boardId':bid,'limit':30,'offset':0}))
+    for url,data in list(payloads):
+        for path,d in walk(data):
+            fields=[(k,v) for k,v in d.items() if isinstance(v,str) and len(v)<300 and (title_match(v) or (str(v)==TARGET and re.search('id|no|seq',k,re.I)))]
+            fields += [(k,str(v)) for k,v in d.items() if isinstance(v,int) and str(v)==TARGET and re.search('id|no|seq',k,re.I)]
+            if not fields: continue
+            found=list(dict.fromkeys(u for _,u in candidates(d)))
+            entry={'api':url,'path':path,'matched_fields':fields,'record':d,'image_urls':found}
+            matches.append(entry)
+            print('POST MATCH',path,fields,'IMAGES',len(found),flush=True)
+            for u in found[:8]:
+                if any(x['url']==u for x in images): continue
+                if len(images)>=20: break
+                try:
+                    r=ctx.request.get(u,headers={'Referer':ROOT+'/home'},timeout=15000)
+                    if not r.ok: print('IMAGE HTTP',r.status,u); continue
+                    raw=r.body()
+                    if len(raw)>15_000_000: continue
+                    with Image.open(BytesIO(raw)) as im: w,h=im.size; fmt=im.format.lower()
+                    if w<300 or h<150: continue
+                    name=f'candidate-{len(images)+1:02}.{fmt}'
+                    (OUT/name).write_bytes(raw)
+                    images.append(dict(file=name,url=u,width=w,height=h,sha256=hashlib.sha256(raw).hexdigest(),post_path=path,api=url))
+                    print('IMAGE',name,f'{w}x{h}',u,flush=True)
+                except Exception as e: print('IMAGE ERROR',str(e)[:200],flush=True)
     browser.close()
-(OUT/'report.json').write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding='utf-8')
+(OUT/'report.json').write_text(json.dumps(dict(api=records,board_ids=sorted(ids),matches=matches,images=images,errors=errors),ensure_ascii=False,indent=2),encoding='utf-8')
+print('SUMMARY',len(records),'API;',len(ids),'board IDs;',len(matches),'matched records;',len(images),'images',flush=True)
+if not images: print('NO MATCHED IMAGE: public listing access or attachment availability is not verified.')
