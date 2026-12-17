@@ -1,0 +1,9 @@
+{
+  "schema": 1,
+  "overrides": {
+    "nte:pickup:nte-ee2c4103b78c3f0369dd": {
+      "mode": "custom",
+      "url": "https://pbs.twimg.com/media/HYC2LlSasAA0buc?format=jpg&name=large"
+    }
+  }
+}
