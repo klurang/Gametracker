@@ -19,6 +19,8 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
       - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
@@ -57,6 +59,23 @@ jobs:
           python -m pip install yt-dlp
           python scripts/collect_status.py videos
         continue-on-error: true
+      - name: Collect NTE banners
+        if: github.event_name == 'workflow_dispatch' || (github.event.schedule == '23 0,6,12,18 * * *' || github.event.schedule == '23 1-5,7-11,13-17,19-23 * * *')
+        env:
+          DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y tesseract-ocr tesseract-ocr-kor tesseract-ocr-eng
+          python -m pip install Pillow numpy opencv-python-headless
+          python scripts/collect_nte_banners.py
+        continue-on-error: true
+      - name: Banner review results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nte-banner-review
+          path: banner-review/
+          if-no-files-found: ignore
       - name: Save data changes
         run: |
           git config user.name 'github-actions[bot]'
@@ -65,6 +84,8 @@ jobs:
           if [ -f data/videos.json ]; then git add data/videos.json; fi
           if [ -f data/collection-status.json ]; then git add data/collection-status.json; fi
           if [ -d data/silver-banners ]; then git add data/silver-banners; fi
+          if [ -f data/nte-banner-index.json ]; then git add data/nte-banner-index.json; fi
+          if [ -d data/nte-banners ]; then git add data/nte-banners; fi
           if git diff --cached --quiet; then
             echo 'No data changes to save.'
             exit 0
@@ -103,6 +124,9 @@ jobs:
           if [ -f data/videos.json ]; then cp data/videos.json _site/data/; fi
           if [ -f data/collection-status.json ]; then cp data/collection-status.json _site/data/; fi
           if [ -d data/silver-banners ]; then cp -r data/silver-banners _site/data/; fi
+          if [ -f data/nte-banner-index.json ]; then cp data/nte-banner-index.json _site/data/; fi
+          if [ -d data/nte-banners ]; then cp -r data/nte-banners _site/data/; fi
+          if [ -f data/banner-overrides.json ]; then cp data/banner-overrides.json _site/data/; fi
       - uses: actions/upload-pages-artifact@v5
         with:
           path: _site
