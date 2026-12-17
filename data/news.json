@@ -1,21 +1,7 @@
 {
   "schema": 1,
-  "updated": "2026-12-17T22:31:06+09:00",
+  "updated": "2026-12-18T03:24:30+09:00",
   "items": [
-    {
-      "title": "아키비스트: 타이디 업 앤 소트",
-      "url": "https://www.inven.co.kr/webzine/calendar/game/14337",
-      "source": "INVEN",
-      "category": "출시 확정",
-      "image": "https://static.inven.co.kr/column/webzine3/gamelogo/2026/i1353388406.jpg",
-      "release": "2026-12-18",
-      "precision": "day",
-      "region": "",
-      "genre": "",
-      "platform": "PC",
-      "subculture": false,
-      "verified": true
-    },
     {
       "title": "러브 딜리버리 주희 애프터 스토리",
       "url": "https://www.inven.co.kr/webzine/calendar/game/14342",
@@ -209,6 +195,20 @@
       "region": "",
       "genre": "",
       "platform": "SWITCH",
+      "subculture": false,
+      "verified": true
+    },
+    {
+      "title": "애리조나 선샤인",
+      "url": "https://www.inven.co.kr/webzine/calendar/game/13747",
+      "source": "INVEN",
+      "category": "출시 확정",
+      "image": "https://static.inven.co.kr/column/webzine3/gamelogo/2026/i1440178309.jpg",
+      "release": "2027-01-22",
+      "precision": "day",
+      "region": "",
+      "genre": "",
+      "platform": "PC",
       "subculture": false,
       "verified": true
     }
