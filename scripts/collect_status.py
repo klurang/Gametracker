@@ -7,7 +7,7 @@ import sys
 from pathlib import Path
 
 STATUS = Path('data/collection-status.json')
-TARGETS = {'nte': ('collect_nte.py', 480), 'silver': ('collect_silver.py', 330), 'codes': ('collect_codes.py', 90), 'news': ('collect_news.py', 600)}
+TARGETS = {'nte': ('collect_nte.py', 720), 'silver': ('collect_silver.py', 330), 'codes': ('collect_codes.py', 240), 'news': ('collect_news.py', 720)}
 
 def now():
     return dt.datetime.now(dt.timezone.utc).isoformat()
@@ -56,7 +56,7 @@ def main(key):
     before = snapshot(key)
     started = now()
     try:
-        commands = [[sys.executable, '-u', 'scripts/' + script]]
+        commands = [[sys.executable, '-u', 'scripts/collector_retry.py', script]]
         if key == 'news':
             commands = [[sys.executable, '-m', 'pip', 'install', 'beautifulsoup4'], [sys.executable, '-u', 'scripts/' + script, '--test']] + commands
         output, rc = '', 0
