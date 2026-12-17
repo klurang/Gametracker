@@ -2,34 +2,34 @@
   "schema": 1,
   "collectors": {
     "nte": {
-      "lastStarted": "2026-12-17T09:25:56.819333+00:00",
-      "lastAttempt": "2026-12-17T09:26:23.587421+00:00",
+      "lastStarted": "2026-12-17T09:54:27.810003+00:00",
+      "lastAttempt": "2026-12-17T09:54:53.207578+00:00",
       "status": "ok",
       "exitCode": 0,
-      "changed": true,
-      "lastSuccess": "2026-12-17T09:26:23.587421+00:00",
+      "changed": false,
+      "lastSuccess": "2026-12-17T09:54:53.207578+00:00",
       "lastChanged": "2026-12-17T09:26:23.587421+00:00"
     },
     "silver": {
-      "lastStarted": "2026-12-17T09:26:42.099298+00:00",
-      "lastAttempt": "2026-12-17T09:28:46.967035+00:00",
-      "status": "ok",
+      "lastStarted": "2026-12-17T09:55:17.931316+00:00",
+      "lastAttempt": "2026-12-17T09:58:11.438305+00:00",
+      "status": "partial",
       "exitCode": 0,
       "changed": false,
       "lastSuccess": "2026-12-17T09:28:46.967035+00:00"
     },
     "codes": {
-      "lastStarted": "2026-12-17T09:28:47.097840+00:00",
-      "lastAttempt": "2026-12-17T09:28:47.462991+00:00",
+      "lastStarted": "2026-12-17T09:58:11.561640+00:00",
+      "lastAttempt": "2026-12-17T09:58:11.823835+00:00",
       "status": "ok",
       "exitCode": 0,
       "changed": false,
       "lastChanged": "2026-12-16T12:47:42.031017+00:00",
-      "lastSuccess": "2026-12-17T09:28:47.462991+00:00"
+      "lastSuccess": "2026-12-17T09:58:11.823835+00:00"
     },
     "news": {
-      "lastStarted": "2026-12-17T09:28:47.500294+00:00",
-      "lastAttempt": "2026-12-17T09:28:57.528368+00:00",
+      "lastStarted": "2026-12-17T09:58:11.874418+00:00",
+      "lastAttempt": "2026-12-17T09:58:22.836680+00:00",
       "status": "ok",
       "exitCode": 0,
       "changed": false,
@@ -38,7 +38,19 @@
         "recognized": 96,
         "failedMonths": 0
       },
-      "lastSuccess": "2026-12-17T09:28:57.528368+00:00"
+      "lastSuccess": "2026-12-17T09:58:22.836680+00:00"
+    },
+    "videos": {
+      "lastStarted": "2026-12-17T09:58:25.640889+00:00",
+      "lastAttempt": "2026-12-17T09:58:27.895381+00:00",
+      "status": "ok",
+      "exitCode": 0,
+      "changed": true,
+      "summary": {
+        "message": "Official videos nte OK: 3 recent entries; Official videos silver OK: 14 recent entries"
+      },
+      "lastChanged": "2026-12-17T09:58:27.895381+00:00",
+      "lastSuccess": "2026-12-17T09:58:27.895381+00:00"
     }
   }
 }

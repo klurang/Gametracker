@@ -1,0 +1,192 @@
+{
+  "schema": 1,
+  "events": [
+    {
+      "id": "video-cca8254f2934a7b23693",
+      "game": "silver",
+      "type": "video",
+      "title": "숨겨진 책장 | 「은밀한 수레바퀴 수수께끼」",
+      "start": "2026-11-30T12:30",
+      "end": "",
+      "url": "https://www.youtube.com/watch?v=4jOj3xDQcdk",
+      "source": "official-youtube",
+      "done": false
+    },
+    {
+      "id": "video-dc67c65f838c83d44503",
+      "game": "silver",
+      "type": "video",
+      "title": "숨겨진 책장 | 「사랑과 죽음 수수께끼」",
+      "start": "2026-12-01T12:30",
+      "end": "",
+      "url": "https://www.youtube.com/watch?v=C1lUUw0wUkg",
+      "source": "official-youtube",
+      "done": false
+    },
+    {
+      "id": "video-26c3c9d7a1c3a81c5de9",
+      "game": "silver",
+      "type": "video",
+      "title": "숨겨진 책장 | 「피의 세례 수수께끼」",
+      "start": "2026-12-04T12:30",
+      "end": "",
+      "url": "https://www.youtube.com/watch?v=E7vSuY2O3u4",
+      "source": "official-youtube",
+      "done": false
+    },
+    {
+      "id": "video-cdffa59116ea5383bfae",
+      "game": "silver",
+      "type": "video",
+      "title": "실버 팰리스丨Ver.1.0 PV - 잿더미 신데렐라",
+      "start": "2026-12-05T20:30",
+      "end": "",
+      "url": "https://www.youtube.com/watch?v=zp87_4psoKA",
+      "source": "official-youtube",
+      "done": false
+    },
+    {
+      "id": "video-6bb2bd87dad4b0eff306",
+      "game": "silver",
+      "type": "video",
+      "title": "‘실버 팰리스‘ 「탐욕의 저택」 홍보 PV | 탐욕의 계약",
+      "start": "2026-12-06T11:00",
+      "end": "",
+      "url": "https://www.youtube.com/watch?v=fhqeFU84piI",
+      "source": "official-youtube",
+      "done": false
+    },
+    {
+      "id": "video-5e664e36595f55861bcd",
+      "game": "silver",
+      "type": "video",
+      "title": "숨겨진 책장 | 「돌 속의 흐르는 불 수수께끼」",
+      "start": "2026-12-06T12:30",
+      "end": "",
+      "url": "https://www.youtube.com/watch?v=ZBs7Cu_Pejg",
+      "source": "official-youtube",
+      "done": false
+    },
+    {
+      "id": "video-76ed8eb19391a137e3ff",
+      "game": "silver",
+      "type": "video",
+      "title": "숨겨진 책장 | 「돌아올 수 없는 삶 수수께끼」",
+      "start": "2026-12-08T12:30",
+      "end": "",
+      "url": "https://www.youtube.com/watch?v=civIeOVCCX4",
+      "source": "official-youtube",
+      "done": false
+    },
+    {
+      "id": "video-114a8b67586af5a0c1e9",
+      "game": "nte",
+      "type": "video",
+      "title": "「이환」 이능력자 IMPRESSIONS丨게흐로스 섬 방문",
+      "start": "2026-12-09T21:15",
+      "end": "",
+      "url": "https://www.youtube.com/watch?v=sAkOKhmkwww",
+      "source": "official-youtube",
+      "done": false
+    },
+    {
+      "id": "video-a28b828407f362193130",
+      "game": "silver",
+      "type": "video",
+      "title": "‘실버 팰리스‘ 정식 출시 특별 영상 | 막이 내린 뒤",
+      "start": "2026-12-10T12:00",
+      "end": "",
+      "url": "https://www.youtube.com/watch?v=jdf6ztqZPro",
+      "source": "official-youtube",
+      "done": false
+    },
+    {
+      "id": "video-cc2c2f888b7e4954f9a3",
+      "game": "nte",
+      "type": "video",
+      "title": "이환 | 1.6 버전 PV 「인형의 아름다운 소원」",
+      "start": "2026-12-10T12:00",
+      "end": "",
+      "url": "https://www.youtube.com/watch?v=-RxSHNpIW6Y",
+      "source": "official-youtube",
+      "done": false
+    },
+    {
+      "id": "video-c0735ac139dabd99d30e",
+      "game": "silver",
+      "type": "video",
+      "title": "LS 말·밤의 질주 실제 플레이 영상",
+      "start": "2026-12-10T19:00",
+      "end": "",
+      "url": "https://www.youtube.com/watch?v=1-waVIeLRF0",
+      "source": "official-youtube",
+      "done": false
+    },
+    {
+      "id": "video-5efe9b2762b979640919",
+      "game": "silver",
+      "type": "video",
+      "title": "실버 팰리스 | TGA 2026 스페셜 트레일러 - 불길을 딛고",
+      "start": "2026-12-11T12:00",
+      "end": "",
+      "url": "https://www.youtube.com/watch?v=j7f-7tgt5xo",
+      "source": "official-youtube",
+      "done": false
+    },
+    {
+      "id": "video-4400d388b097be67830c",
+      "game": "silver",
+      "type": "video",
+      "title": "실버 팰리스丨캐릭터 PV - 신데렐라 : 잿더미가 된 동화",
+      "start": "2026-12-12T11:00",
+      "end": "",
+      "url": "https://www.youtube.com/watch?v=ULESes5cCqg",
+      "source": "official-youtube",
+      "done": false
+    },
+    {
+      "id": "video-8d3af334d70c38d37417",
+      "game": "silver",
+      "type": "video",
+      "title": "실버 팰리스 | 캐릭터 소개: 신데렐라 -개미의 복수",
+      "start": "2026-12-12T12:00",
+      "end": "",
+      "url": "https://www.youtube.com/watch?v=w9uXd-Ih3tg",
+      "source": "official-youtube",
+      "done": false
+    },
+    {
+      "id": "video-36004d45def42ce5c6b7",
+      "game": "silver",
+      "type": "video",
+      "title": "애슐리·마법의 하룻밤 실제 플레이 영상",
+      "start": "2026-12-12T12:30",
+      "end": "",
+      "url": "https://www.youtube.com/watch?v=DdVMwyHHFPw",
+      "source": "official-youtube",
+      "done": false
+    },
+    {
+      "id": "video-63dfef2f8c266d24ef88",
+      "game": "silver",
+      "type": "video",
+      "title": "실버 팰리스 | 정식 출시 PV - 개막의 시간",
+      "start": "2026-12-14T11:00",
+      "end": "",
+      "url": "https://www.youtube.com/watch?v=A_kHc4l5gwU",
+      "source": "official-youtube",
+      "done": false
+    },
+    {
+      "id": "video-1b380af8c3693d15bf5d",
+      "game": "nte",
+      "type": "video",
+      "title": "「이환」 니샤 캐릭터 애니메이션丨친구",
+      "start": "2026-12-17T12:00",
+      "end": "",
+      "url": "https://www.youtube.com/watch?v=DtDmeDVSBdc",
+      "source": "official-youtube",
+      "done": false
+    }
+  ]
+}
