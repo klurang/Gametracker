@@ -65,7 +65,36 @@ jobs:
           if [ -f data/videos.json ]; then git add data/videos.json; fi
           if [ -f data/collection-status.json ]; then git add data/collection-status.json; fi
           if [ -d data/silver-banners ]; then git add data/silver-banners; fi
-          git diff --cached --quiet || (git commit -m 'Update Gametracker data' && git push)
+          if git diff --cached --quiet; then
+            echo 'No data changes to save.'
+            exit 0
+          fi
+          git commit -m 'Update Gametracker data'
+          pushed=0
+          for attempt in 1 2 3; do
+            echo "Push attempt ${attempt}/3"
+            git fetch origin main
+            if ! git rebase origin/main; then
+              git rebase --abort || true
+              if [ "$attempt" -eq 3 ]; then
+                echo 'Rebase failed after 3 attempts.'
+                exit 1
+              fi
+              sleep $((attempt * 5))
+              continue
+            fi
+            if git push origin HEAD:main; then
+              pushed=1
+              break
+            fi
+            if [ "$attempt" -lt 3 ]; then
+              sleep $((attempt * 5))
+            fi
+          done
+          if [ "$pushed" -ne 1 ]; then
+            echo 'Failed to push updated data after 3 attempts.'
+            exit 1
+          fi
       - uses: actions/configure-pages@v6
       - run: |
           mkdir -p _site/data
