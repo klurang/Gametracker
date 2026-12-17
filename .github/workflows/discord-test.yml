@@ -18,7 +18,7 @@ jobs:
         run: python scripts/collect_discord.py
       - name: Upload test results
         if: always()
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v6
         with:
           name: discord-test-results
           path: discord-test-output/
