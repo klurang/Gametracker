@@ -1,0 +1,26 @@
+name: Official Discord Test
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test-discord:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Collect official Discord test
+        env:
+          DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
+        run: python scripts/collect_discord.py
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: discord-test-results
+          path: discord-test-output/
+          if-no-files-found: warn
+          retention-days: 3
