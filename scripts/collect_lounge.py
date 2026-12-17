@@ -1,89 +1,78 @@
 import json, re, hashlib
 from pathlib import Path
+from urllib.parse import urlsplit
 from io import BytesIO
-from urllib.parse import urljoin, urlsplit
 import requests
 from PIL import Image
 from playwright.sync_api import sync_playwright
 
-URL='https://game.naver.com/lounge/Silver_Palace/board/detail/8576419'
 OUT=Path('lounge-test-results'); OUT.mkdir(exist_ok=True)
-report={'url':URL,'api_responses':[],'images':[],'errors':[]}
-headers={'User-Agent':'Mozilla/5.0','Referer':URL}
-try:
-    r=requests.get(URL,headers=headers,timeout=25); (OUT/'static.html').write_text(r.text,encoding='utf-8')
-    print('LOUNGE HTTP:',r.status_code,'bytes:',len(r.content),flush=True)
-except Exception as e: report['errors'].append(str(e))
-
+PAGES={'lounge':'https://game.naver.com/lounge/Silver_Palace/board/detail/8576419','official-258':'https://silverpalace.elementagames.com/ko-kr/newsDetail?id=258','official-172':'https://silverpalace.elementagames.com/ko-kr/newsDetail?id=172','official-230':'https://silverpalace.elementagames.com/ko-kr/newsDetail?id=230'}
+report=[]
+image_re=re.compile(r'\.(?:png|jpe?g|webp|gif)(?:[?#]|$)',re.I)
 with sync_playwright() as p:
     browser=p.chromium.launch(headless=True)
-    page=browser.new_page(viewport={'width':1440,'height':1000},locale='ko-KR')
-    def capture(response):
-        url=response.url
-        if 'game.naver.com' not in (urlsplit(url).hostname or '') or response.request.resource_type not in ('xhr','fetch'): return
-        if response.request.method!='GET': return
-        entry={'url':url,'status':response.status}
-        report['api_responses'].append(entry)
-        print('LOUNGE API:',response.status,url,flush=True)
-        try:
-            payload=response.json()
-            # Only archive responses associated with the target post, not unrelated user data.
-            if '8576419' in url or ('8576419' in json.dumps(payload,ensure_ascii=False) and 'feed' in url.lower()):
-                name=f'api-{len(report["api_responses"]):03}.json'
-                (OUT/name).write_text(json.dumps(payload,ensure_ascii=False,indent=2),encoding='utf-8'); entry['file']=name
-        except Exception: pass
-    page.on('response',capture)
-    try:
-        page.goto(URL,wait_until='domcontentloaded',timeout=45000)
-        page.wait_for_timeout(5000)
-        for _ in range(8):
-            page.mouse.wheel(0,850); page.wait_for_timeout(350)
-        page.wait_for_timeout(1500)
-        report['title']=page.title(); report['final_url']=page.url
-        body=page.locator('body').inner_text(timeout=10000)
-        (OUT/'body.txt').write_text(body,encoding='utf-8')
-        print('LOUNGE TITLE:',report['title']); print('LOUNGE BODY:',body[:3500])
-        (OUT/'rendered.html').write_text(page.content(),encoding='utf-8')
-        page.screenshot(path=str(OUT/'page.png'),full_page=True,timeout=20000)
-        candidates=page.evaluate('''() => Array.from(document.images).map(i=>({url:i.currentSrc||i.src, original:i.getAttribute('data-original')||i.getAttribute('data-src'), width:i.naturalWidth,height:i.naturalHeight,alt:i.alt,context:i.parentElement?.className?.toString()||''}))''')
-        # API payloads may include original image URLs that are absent from the DOM.
-        for f in OUT.glob('api-*.json'):
-            def walk(x):
-                if isinstance(x,dict):
-                    for k,v in x.items():
-                        if isinstance(v,str) and v.startswith('https://') and (re.search(r'\.(png|jpe?g|webp|gif)(\?|$)',v,re.I) or re.search(r'image|photo|thumbnail',k,re.I)):
-                            candidates.append({'url':v,'context':f.name+':'+k})
-                        elif isinstance(v,(dict,list)): walk(v)
-                elif isinstance(x,list):
-                    for v in x: walk(v)
-            walk(json.loads(f.read_text(encoding='utf-8')))
-        seen=set(); hashes=set()
-        for item in candidates:
-            raw=item.get('original') or item.get('url') or ''
-            u=urljoin(URL,raw)
-            if not raw or urlsplit(u).scheme!='https' or u in seen: continue
-            seen.add(u)
-            if len(seen)>80: break
+    for label,url in PAGES.items():
+        folder=OUT/label; folder.mkdir(exist_ok=True)
+        page=browser.new_page(locale='ko-KR',viewport={'width':1440,'height':1000})
+        candidates={}; records=[]; images=[]; errors=[]
+        def add(u,source):
+            if isinstance(u,str) and u.startswith('https://') and not urlsplit(u).username: candidates.setdefault(u,set()).add(source)
+        def walk(x,path=''):
+            if isinstance(x,dict):
+                for k,v in x.items(): walk(v,path+'.'+k)
+            elif isinstance(x,list):
+                for i,v in enumerate(x): walk(v,path+f'[{i}]')
+            elif isinstance(x,str):
+                if x.startswith('https://') and (image_re.search(x) or re.search(r'image|thumbnail|photo|banner|img',path,re.I)): add(x,path)
+                for u in re.findall(r'https://[^\s<>"\']+',x):
+                    if image_re.search(u): add(u,path)
+        def capture(r):
             try:
-                if item.get('width',0) and (item['width']<300 or item.get('height',0)<120): continue
-                res=requests.get(u,headers=headers,timeout=15,stream=True); res.raise_for_status()
-                data=bytearray()
-                for chunk in res.iter_content(65536):
-                    data.extend(chunk)
-                    if len(data)>20_000_000: raise ValueError('image too large')
+                if r.request.resource_type not in ('xhr','fetch') or r.request.method!='GET': return
+                host=urlsplit(r.url).hostname or ''
+                if label=='lounge':
+                    if host!='comm-api.game.naver.com' or not any(s in urlsplit(r.url).path for s in ['/images','/board','/popularFeeds','/loungeBanner/','/feed/8576419']): return
+                elif not (host=='elementagames.com' or host.endswith('.elementagames.com')): return
+                print('API',label,r.status,r.url,flush=True)
+                entry={'url':r.url,'status':r.status}; records.append(entry)
+                try: payload=r.json()
+                except Exception: return
+                name=f'api-{len(records):03}.json'; entry['file']=name
+                (folder/name).write_text(json.dumps(payload,ensure_ascii=False,indent=2),encoding='utf-8')
+                if r.ok: walk(payload,name)
+            except Exception as e: errors.append(str(e))
+        page.on('response',capture)
+        try:
+            page.goto(url,wait_until='domcontentloaded',timeout=45000); page.wait_for_timeout(5000)
+            for _ in range(6): page.mouse.wheel(0,750); page.wait_for_timeout(400)
+            body=page.locator('body').inner_text(timeout=10000); (folder/'body.txt').write_text(body,encoding='utf-8')
+            print('PAGE',label,page.title(),body[:600],flush=True)
+            for im in page.evaluate('''() => [...document.images].map(i=>({url:i.currentSrc||i.src,original:i.getAttribute('data-src'),w:i.naturalWidth,h:i.naturalHeight}))'''):
+                if im['w']>=300 and im['h']>=120: add(im['url'],'DOM'); add(im['original'],'DOM-original')
+            (folder/'rendered.html').write_text(page.content(),encoding='utf-8')
+            page.screenshot(path=str(folder/'page.png'),full_page=True,timeout=20000)
+        except Exception as e: errors.append(str(e)); print('PAGE ERROR',label,e)
+        finally: page.close()
+        hashes=set()
+        for u,sources in list(candidates.items())[:50]:
+            try:
+                host=urlsplit(u).hostname or ''
+                if not any(host==d or host.endswith('.'+d) for d in ('naver.com','naver.net','pstatic.net','elementagames.com','elementa.games')): continue
+                with requests.get(u,headers={'Referer':url,'User-Agent':'Mozilla/5.0'},timeout=12,stream=True) as r:
+                    r.raise_for_status(); data=bytearray()
+                    for chunk in r.iter_content(65536):
+                        data.extend(chunk)
+                        if len(data)>15_000_000: raise ValueError('size limit')
                 with Image.open(BytesIO(data)) as im: w,h=im.size; fmt=im.format.lower()
                 if w<300 or h<120: continue
                 digest=hashlib.sha256(data).hexdigest()
                 if digest in hashes: continue
-                hashes.add(digest)
-                name=f'image-{len(report["images"])+1:02}.{fmt}'
-                (OUT/name).write_bytes(data)
-                entry={**item,'download_url':u,'file':name,'width':w,'height':h,'ratio':round(w/h,3),'bytes':len(data)}
-                report['images'].append(entry)
-                print(f'LOUNGE IMAGE {name}: {w} x {h} ratio={w/h:.3f} {u}',flush=True)
-            except Exception as e: print('LOUNGE IMAGE SKIP:',u,str(e)[:180],flush=True)
-    except Exception as e: report['errors'].append(str(e)); print('LOUNGE BROWSER ERROR:',e)
-    finally: browser.close()
+                hashes.add(digest); name=f'image-{len(images)+1:02}.{fmt}'
+                (folder/name).write_bytes(data); images.append({'file':name,'url':u,'width':w,'height':h,'ratio':round(w/h,4),'sources':sorted(sources),'sha256':digest})
+                print('IMAGE',label,name,f'{w}x{h}',u,flush=True)
+            except Exception as e: print('IMAGE SKIP',label,str(e)[:150],flush=True)
+        report.append({'page':label,'url':url,'api':records,'candidates':len(candidates),'images':images,'errors':errors})
+        print('SUMMARY',label,len(records),'API',len(candidates),'candidates',len(images),'images',flush=True)
+    browser.close()
 (OUT/'report.json').write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding='utf-8')
-print('LOUNGE SUMMARY:',len(report['api_responses']),'API responses;',len(report['images']),'image candidates;',len(report['errors']),'errors')
-if not report['images']: print('NO IMAGE FOUND: inspect screenshot, body and API logs; collection not verified.')
