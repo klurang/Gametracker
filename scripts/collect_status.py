@@ -7,7 +7,7 @@ import sys
 from pathlib import Path
 
 STATUS = Path('data/collection-status.json')
-TARGETS = {'nte': ('collect_nte.py', 720), 'silver': ('collect_silver.py', 330), 'codes': ('collect_codes.py', 240), 'news': ('collect_news.py', 720)}
+TARGETS = {'nte': ('collect_nte.py', 720), 'silver': ('collect_silver.py', 330), 'codes': ('collect_codes.py', 240), 'news': ('collect_news.py', 720), 'videos': ('collect_videos.py', 540)}
 
 def now():
     return dt.datetime.now(dt.timezone.utc).isoformat()
@@ -26,6 +26,10 @@ def snapshot(key):
     return sorted(json.dumps(e, sort_keys=True, ensure_ascii=False) for e in obj[field])
 
 def classify(key, rc, output, valid):
+    if key == 'videos':
+        m = re.search(r'Official videos success=(\d+)/(\d+)', output)
+        if not valid or not m or not int(m[1]): return 'error'
+        return 'ok' if rc == 0 and m[1] == m[2] else 'partial'
     if rc != 0 or not valid:
         return 'error'
     if key == 'nte':
@@ -83,6 +87,8 @@ def main(key):
     row = {**prior, 'lastStarted': started, 'lastAttempt': finished, 'status': status, 'exitCode': rc, 'changed': changed}
     if key == 'news':
         row['summary'] = news_summary(output) if status != 'error' else None
+    if key == 'videos':
+        row['summary'] = {'message': '; '.join(x for x in output.splitlines() if x.startswith('Official videos ') and (' OK:' in x or ' unavailable:' in x))[:500]}
     if changed: row['lastChanged'] = finished
     if status == 'ok': row['lastSuccess'] = finished
     doc['collectors'][key] = row
@@ -91,7 +97,7 @@ def main(key):
     tmp.write_text(json.dumps(doc, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
     tmp.replace(STATUS)
     print(f'Collection status: {key} {status}; changed={changed}', flush=True)
-    return rc if rc > 0 else (1 if status == 'error' else 0)
+    return 0 if key == 'videos' and status == 'partial' else (rc if rc > 0 else (1 if status == 'error' else 0))
 
 if __name__ == '__main__':
     sys.exit(main(sys.argv[1]))
