@@ -2,34 +2,34 @@
   "schema": 1,
   "collectors": {
     "nte": {
-      "lastStarted": "2026-12-17T06:09:27.944064+00:00",
-      "lastAttempt": "2026-12-17T06:09:53.105576+00:00",
-      "status": "partial",
+      "lastStarted": "2026-12-17T09:25:56.819333+00:00",
+      "lastAttempt": "2026-12-17T09:26:23.587421+00:00",
+      "status": "ok",
       "exitCode": 0,
       "changed": true,
-      "lastSuccess": "2026-12-17T03:21:20.169124+00:00",
-      "lastChanged": "2026-12-17T06:09:53.105576+00:00"
+      "lastSuccess": "2026-12-17T09:26:23.587421+00:00",
+      "lastChanged": "2026-12-17T09:26:23.587421+00:00"
     },
     "silver": {
-      "lastStarted": "2026-12-17T06:10:45.113965+00:00",
-      "lastAttempt": "2026-12-17T06:13:16.457713+00:00",
+      "lastStarted": "2026-12-17T09:26:42.099298+00:00",
+      "lastAttempt": "2026-12-17T09:28:46.967035+00:00",
       "status": "ok",
       "exitCode": 0,
       "changed": false,
-      "lastSuccess": "2026-12-17T06:13:16.457713+00:00"
+      "lastSuccess": "2026-12-17T09:28:46.967035+00:00"
     },
     "codes": {
-      "lastStarted": "2026-12-17T08:57:37.293644+00:00",
-      "lastAttempt": "2026-12-17T08:57:37.494031+00:00",
+      "lastStarted": "2026-12-17T09:28:47.097840+00:00",
+      "lastAttempt": "2026-12-17T09:28:47.462991+00:00",
       "status": "ok",
       "exitCode": 0,
       "changed": false,
       "lastChanged": "2026-12-16T12:47:42.031017+00:00",
-      "lastSuccess": "2026-12-17T08:57:37.494031+00:00"
+      "lastSuccess": "2026-12-17T09:28:47.462991+00:00"
     },
     "news": {
-      "lastStarted": "2026-12-17T06:13:16.745232+00:00",
-      "lastAttempt": "2026-12-17T06:13:27.468373+00:00",
+      "lastStarted": "2026-12-17T09:28:47.500294+00:00",
+      "lastAttempt": "2026-12-17T09:28:57.528368+00:00",
       "status": "ok",
       "exitCode": 0,
       "changed": false,
@@ -38,7 +38,7 @@
         "recognized": 96,
         "failedMonths": 0
       },
-      "lastSuccess": "2026-12-17T06:13:27.468373+00:00"
+      "lastSuccess": "2026-12-17T09:28:57.528368+00:00"
     }
   }
 }
