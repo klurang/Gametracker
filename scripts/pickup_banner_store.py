@@ -5,7 +5,7 @@ import re
 import unicodedata
 from pathlib import Path
 from io import BytesIO
-from urllib.parse import urlsplit
+from urllib.parse import urlsplit, unquote
 from urllib.request import Request, build_opener, HTTPRedirectHandler
 from PIL import Image, ImageOps
 
@@ -38,12 +38,14 @@ def save_json(path, value):
 
 def load_index(path=INDEX):
     if not path.exists():
-        return {"schema": 1, "entries": {}, "aliases": {}}
+        return {"schema": 1, "entries": {}, "aliases": {}, "manualEntries": {}}
     d = read_json(path)
     if d.get("schema") != 1 or not isinstance(d.get("entries"), dict) or not isinstance(d.get("aliases"), dict):
         raise ValueError("Invalid shared banner index; refusing to overwrite")
+    if not isinstance(d.setdefault("manualEntries", {}), dict):
+        raise ValueError("Invalid manual banner index")
     for alias, target in d["aliases"].items():
-        if not isinstance(target, str) or "|" not in alias or "|" not in target or alias.split("|")[0] != target.split("|")[0] or target in d["aliases"] or alias in d["entries"]:
+        if not isinstance(target, str) or "|" not in alias or "|" not in target or alias.split("|")[0] != target.split("|")[0] or target in d["aliases"] or alias in d["entries"] or alias in d["manualEntries"]:
             raise ValueError("Ambiguous or cross-game alias")
     return d
 
@@ -52,13 +54,13 @@ def canonical(index, game, name):
     return index["aliases"].get(key, key)
 
 def asset_path(url, root=ROOT):
-    if not re.fullmatch(r"\./data/pickup-banners/[a-z0-9_-]+/[a-z0-9_-]+\.webp", url or ""):
+    if not re.fullmatch(r"\./data/pickup-banners/[a-z0-9_-]+/[\w-]+\.webp", url or ""):
         raise ValueError("Invalid asset path")
     return root / url[2:]
 
 def stored(index, game, name, root=ROOT):
     entry = index["entries"].get(canonical(index, game, name))
-    if entry and entry.get("kind") in ("official-x", "official-site"):
+    if entry and entry.get("kind") in ("official-x", "official-site", "official-manual"):
         try:
             p = asset_path(entry.get("url"), root)
             if p.is_file() and p.stat().st_size > 0:
@@ -108,15 +110,61 @@ def register(index, game, name, kind, source, data, root=ROOT):
         buf = BytesIO()
         im.save(buf, "WEBP", quality=85, method=6)
         raw = buf.getvalue()
+    return write_entry(index, game, name, kind, source, raw, w, h, root)
+
+def identity(key):
+    return key.split("|", 1)[0] + "-" + hashlib.sha256(key.encode()).hexdigest()[:16]
+
+def write_entry(index, game, name, kind, source, raw, w, h, root=ROOT):
+    key = canonical(index, game, name)
     digest = hashlib.sha256(raw).hexdigest()
-    # Reuse identical bytes across character records rather than storing another copy.
-    url = next((v["url"] for v in index["entries"].values() if v.get("sha256")==digest and asset_path(v.get("url"), root).is_file()), None)
-    ident = game + "-" + hashlib.sha256(key.encode()).hexdigest()[:16]
+    manual = index.setdefault("manualEntries", {})
+    target = manual if kind == "manual" else index["entries"]
+    if target.get(key, {}).get("sha256") == digest and asset_path(target[key]["url"], root).is_file():
+        return False
+    url = None
+    for v in list(index["entries"].values()) + list(manual.values()):
+        if v.get("sha256") == digest and asset_path(v.get("url"), root).is_file():
+            url = v["url"]
+            break
+    ident = identity(key)
+    slug = re.sub(r"[^\w-]+", "-", key.split("|",1)[1]).strip("-")[:32] or "character"
     if not url:
-        url = f"./data/pickup-banners/{game}/{ident}-{digest[:12]}.webp"
+        url = f"./data/pickup-banners/{game}/{game}-{slug}-{hashlib.sha256(key.encode()).hexdigest()[:16]}-{digest[:12]}.webp"
         path = asset_path(url, root)
         path.parent.mkdir(parents=True, exist_ok=True)
         if not path.exists():
             path.write_bytes(raw)
-    index["entries"][key] = {"id": ident, "name": name, "kind": kind, "source": source, "url": url, "width": w, "height": h, "sha256": digest}
+    target[key] = {"id": ident, "name": name, "kind": kind, "source": source, "url": url, "width": w, "height": h, "sha256": digest}
     return True
+
+def parse_upload_name(filename, index):
+    # The full normalized name is encoded in the basename; both hashes are verified.
+    match = re.fullmatch(r"([a-z0-9_-]+)~([^~]+)~([a-f0-9]{16})~(official|temporary)~([a-f0-9]{12})\.webp", filename)
+    if not match:
+        raise ValueError("Filename must come from the admin download")
+    game, token, uid, mode, digest = match.groups()
+    name = unquote(token, errors="strict")
+    key = character_key(game, name)
+    if key != canonical(index, game, name) or uid != identity(key).rsplit("-",1)[-1]:
+        raise ValueError("Character ID mismatch; download again from the administrator page")
+    return game, name, mode, digest
+
+def import_upload(index, path, root=ROOT):
+    game, name, mode, digest = parse_upload_name(path.name, index)
+    if path.stat().st_size > LIMIT:
+        raise ValueError("Image too large")
+    raw = path.read_bytes()
+    if hashlib.sha256(raw).hexdigest()[:12] != digest:
+        raise ValueError("Image checksum mismatch")
+    with Image.open(BytesIO(raw)) as im:
+        w,h = im.size
+        if im.format != "WEBP" or getattr(im,"is_animated",False) or not (500<=w<=1920 and 240<=h<=1080 and 1.25<=w/h<=3.5):
+            raise ValueError("Invalid WebP dimensions or format")
+        im.load()
+    if stored(index, game, name, root):
+        return "already_official"
+    kind = "official-manual" if mode == "official" else "manual"
+    if write_entry(index,game,name,kind,"admin-upload",raw,w,h,root):
+        return kind
+    return "already_registered"
