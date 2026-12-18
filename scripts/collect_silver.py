@@ -100,19 +100,6 @@ def broadcast(title,text,url):
   name=v[1]+' 버전 특별 방송' if v else '정식 출시 프리뷰 특별 방송' if '정식 출시' in title else title.strip()
   return [entry('broadcast',name,start,'',url)]
  return []
-def youtube_rss():
- url='https://www.youtube.com/feeds/videos.xml?channel_id='+CHANNEL
- with urllib.request.urlopen(urllib.request.Request(url,headers={'User-Agent':'GAMETRACKER schedule reader/1.15'}),timeout=10) as r: raw=r.read(2_000_001)
- if len(raw)>2_000_000:raise ValueError('feed too large')
- root=ET.fromstring(raw); rows=[]
- for el in root.findall('a:entry',ATOM):
-  vid=el.findtext('yt:videoId','',ATOM)
-  if not re.fullmatch(r'[A-Za-z0-9_-]{11}',vid):continue
-  title=el.findtext('a:title','',ATOM); desc=el.findtext('m:group/m:description','',ATOM)
-  rows.extend(broadcast(title,desc,'https://www.youtube.com/watch?v='+vid))
-  rows.extend(preview_rows(title+'\n'+desc,'https://www.youtube.com/watch?v='+vid))
- return rows
-
 def youtube_page_rows(raw):
  # Only explicit scheduled stream timestamps, never video publication dates.
  m=re.search(r'(?:var\s+)?ytInitialData\s*=\s*',raw)
@@ -134,16 +121,6 @@ def youtube_page_rows(raw):
   title=v[1]+' 버전 특별 방송' if v else '정식 출시 프리뷰 특별 방송' if '정식 출시' in name else name
   out.append(entry('broadcast',title,start,'','https://www.youtube.com/watch?v='+vid));seen.add(vid)
  return out
-
-def youtube():
- try:
-  rows=youtube_rss();print('Silver YouTube source: RSS',flush=True);return rows
- except (HTTPError,URLError,TimeoutError,ET.ParseError) as exc:
-  print('Silver YouTube RSS unavailable:',str(exc)[:120],flush=True)
- url='https://www.youtube.com/channel/'+CHANNEL+'/streams'
- with urllib.request.urlopen(urllib.request.Request(url,headers={'User-Agent':'Mozilla/5.0','Accept-Language':'ko-KR,ko;q=0.9'}),timeout=8) as r:raw=r.read(5_000_001)
- if len(raw)>5_000_000:raise ValueError('channel page too large')
- rows=youtube_page_rows(raw.decode('utf-8','replace'));print('Silver YouTube source: public streams page',flush=True);return rows
 
 def preview_rows(text,url):
  # Explicit character, phase and date range on the same line or in one short block.
@@ -566,19 +543,10 @@ def main():
  stage('details')
  try:save_cache(cache)
  except OSError as exc:print('Silver cache write unavailable:',str(exc)[:120],flush=True)
- try:
-  if time.monotonic()-started>=255:raise TimeoutError('collection budget reached')
-  videos=youtube();print('Silver YouTube OK:',len(videos),'supported entries',flush=True)
-  for row in videos:
-   prior=next((e for e in events.values() if e.get('type')==row['type'] and e.get('title')==row['title'] and e.get('start','')[:10]==row['start'][:10]),{})
-   if prior:row['id']=prior['id']
-   events[row['id']]=merge(prior,row);parsed+=1
- except Exception as exc:print('Silver YouTube unavailable:',str(exc).splitlines()[0][:180])
  # Confirmed historical broadcast link; not counted as a live RSS discovery.
  for e in events.values():
   if e.get('type')=='broadcast' and e.get('title')=='정식 출시 프리뷰 특별 방송' and e.get('start','')[:10]=='2026-12-05':
    if not e.get('url'):e['url']=BASE+'newsDetail?id=230'
- stage('youtube')
  print('Silver v1.20 official notice broadcast fallback enabled; OCR requires explicit matching rows',flush=True)
  print('Silver card thumbnails:',len(thumbnails),flush=True)
  print('Silver stored official card banners:',sum(e.get('imageKind')=='official-card' for e in events.values()),flush=True)

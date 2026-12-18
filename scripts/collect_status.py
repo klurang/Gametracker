@@ -23,6 +23,11 @@ def read(path):
         return None
 
 def snapshot(key):
+    if key=='videos':
+        cache=read(Path('.youtube-cache/channels.json'))
+        if isinstance(cache,dict) and isinstance(cache.get('channels'),dict):
+            rows=[e for record in cache['channels'].values() if isinstance(record,dict) and 0<=time.time()-record.get('checked',0)<21*86400 for e in record.get('videos',[])]
+            return sorted(json.dumps(e,sort_keys=True,ensure_ascii=False) for e in rows)
     obj = read(Path('data') / (key + '.json'))
     field = 'items' if key == 'news' else 'events'
     if not isinstance(obj, dict) or obj.get('schema') != 1 or not isinstance(obj.get(field), list):
