@@ -138,7 +138,7 @@ def main():
         with browser:
             page=browser.new_page(locale='ko-KR')
             today=dt.datetime.now(TZ).date()
-            collected=[]; recognized=0; failed=0; past=set()
+            collected=[]; recognized=0; failed=0; past=set(); startup_failures=0
             for offset in range(6):
                 y=today.year+(today.month-1+offset)//12
                 m=(today.month-1+offset)%12+1
@@ -148,13 +148,24 @@ def main():
                     response=page.goto(url,wait_until='domcontentloaded',timeout=30000)
                 except Exception as e:
                     print('INVEN NAVIGATION FAILED',repr(e),flush=True)
-                    failed+=1; continue
+                    failed+=1
+                    startup_failures+=1
+                    if not recognized and startup_failures>=3:
+                        print('INVEN repeated connection failures; stopping early and retaining prior data',flush=True)
+                        break
+                    continue
                 status=response.status if response else None
                 print('INVEN HTTP',status,'final URL',page.url,flush=True)
                 if status in (401,403,429):
                     print('INVEN ACCESS RESTRICTED: stopping diagnostic',flush=True)
                     break
-                if status is None or status>=400: failed+=1; continue
+                if status is None or status>=400:
+                    failed+=1;startup_failures+=1
+                    if not recognized and startup_failures>=3:
+                        print('INVEN repeated HTTP failures; stopping early and retaining prior data',flush=True)
+                        break
+                    continue
+                startup_failures=0
                 if urlparse(page.url).hostname not in ('www.inven.co.kr','inven.co.kr'):
                     print('INVEN unexpected redirect; stopping',flush=True); break
                 page.wait_for_timeout(2000)

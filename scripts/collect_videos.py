@@ -29,7 +29,7 @@ def parse_rss(raw, game, allowed, excluded):
     return rows
 
 def fetch(game, handle):
-    result = subprocess.run([sys.executable, '-m', 'yt_dlp', '--flat-playlist', '--playlist-end', '35', '--dump-single-json', '--retries', '3', '--extractor-retries', '3', '--retry-sleep', '10', '--socket-timeout', '20', 'https://www.youtube.com/@'+handle+'/videos'], capture_output=True, text=True, timeout=150)
+    result = subprocess.run([sys.executable, '-m', 'yt_dlp', '--flat-playlist', '--playlist-end', '35', '--dump-single-json', '--retries', '1', '--extractor-retries', '1', '--retry-sleep', '3', '--socket-timeout', '12', 'https://www.youtube.com/@'+handle+'/videos'], capture_output=True, text=True, timeout=65)
     if result.returncode: raise RuntimeError(result.stderr[-1000:])
     tab = json.loads(result.stdout)
     entries = [x for x in tab.get('entries', []) if x]

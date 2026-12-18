@@ -6,11 +6,11 @@ import urllib.request
 from urllib.error import HTTPError, URLError
 from pathlib import Path
 
-DELAYS = (10, 30, 60)
+DELAYS = (3, 7)
 TRANSIENT = {408, 429, 500, 502, 503, 504}
 
 class Retry:
-    def __init__(self, budget=100, sleep=time.sleep):
+    def __init__(self, budget=15, sleep=time.sleep):
         self.budget = budget
         self.sleep = sleep
         self.used = {}
@@ -30,7 +30,7 @@ class Retry:
             return False
         self.used[key] = n + 1
         self.budget -= delay
-        print(f'Network retry {n+1}/3 in {delay}s: {key} ({reason})', flush=True)
+        print(f'Network retry {n+1}/{len(DELAYS)} in {delay}s: {key} ({reason})', flush=True)
         self.sleep(delay)
         return True
 
@@ -73,7 +73,7 @@ def main():
     if not script.is_file() or not script.name.startswith('collect_'):
         raise SystemExit('Invalid collector')
     # Silver has its own 300-second safety deadline and RSS fallback.
-    retry = Retry(budget=40 if script.name == 'collect_silver.py' else 100)
+    retry = Retry(budget=15)
     original = urllib.request.urlopen
     urllib.request.urlopen = lambda url, *a, **kw: retry.urlopen(original, url, *a, **kw)
     if script.name in ('collect_news.py', 'collect_silver.py'):
