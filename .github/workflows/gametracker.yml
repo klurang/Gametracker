@@ -36,33 +36,29 @@ jobs:
         with:
           python-version: '3.12'
       - run: python scripts/collect_nte.py --test
-      - name: Collect NTE notices
-        if: (github.event_name == 'workflow_dispatch' && inputs.task == 'all') || (github.event.schedule == '23 0,6,12,18 * * *' || github.event.schedule == '23 1-5,7-11,13-17,19-23 * * *')
-        run: python scripts/collect_status.py nte
-        continue-on-error: true
       - run: python scripts/collect_silver.py --test
-      - name: Install Silver browser fallback
-        if: (github.event_name == 'workflow_dispatch' && inputs.task == 'all') || (github.event.schedule == '23 0,6,12,18 * * *' || github.event.schedule == '23 1-5,7-11,13-17,19-23 * * *')
+      - run: python scripts/collect_codes.py --test
+      - name: Prepare shared browser and video dependencies
+        if: (github.event_name == 'workflow_dispatch' && (inputs.task == 'all' || inputs.task == 'news')) || (github.event.schedule == '23 0,6,12,18 * * *' || github.event.schedule == '23 1-5,7-11,13-17,19-23 * * *')
         run: |
-          python -m pip install playwright==1.51.0 Pillow
+          python -m pip install playwright==1.51.0 Pillow beautifulsoup4 yt-dlp
           sudo apt-get install -y tesseract-ocr tesseract-ocr-kor tesseract-ocr-eng || true
           python -m playwright install --with-deps --only-shell chromium
-          python -c "from playwright.sync_api import sync_playwright; p=sync_playwright().start(); b=p.chromium.launch(headless=True); print('Silver Chromium launch OK'); b.close(); p.stop()"
         continue-on-error: true
-      - name: Collect Silver Palace notices
-        if: (github.event_name == 'workflow_dispatch' && inputs.task == 'all') || (github.event.schedule == '23 0,6,12,18 * * *' || github.event.schedule == '23 1-5,7-11,13-17,19-23 * * *')
-        run: python scripts/collect_status.py silver
-        continue-on-error: true
-      - name: Test RSS parser
-        run: python scripts/collect_codes.py --test
-      - name: Collect redeem codes
-        if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.task == 'all')
-        run: python scripts/collect_status.py codes
-        continue-on-error: true
-      - name: Collect upcoming game news
-        if: (github.event_name == 'workflow_dispatch' && (inputs.task == 'all' || inputs.task == 'news')) || github.event.schedule == '23 0,6,12,18 * * *'
+      - name: Collect independent schedules in parallel
+        if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && (inputs.task == 'all' || inputs.task == 'news'))
+        env:
+          RUN_NOTICES: ${{ (github.event_name == 'workflow_dispatch' && inputs.task == 'all') || (github.event.schedule == '23 0,6,12,18 * * *' || github.event.schedule == '23 1-5,7-11,13-17,19-23 * * *') }}
+          RUN_CODES: ${{ github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.task == 'all') }}
+          RUN_NEWS: ${{ (github.event_name == 'workflow_dispatch' && (inputs.task == 'all' || inputs.task == 'news')) || github.event.schedule == '23 0,6,12,18 * * *' }}
         run: |
-          python scripts/collect_status.py news
+          targets=()
+          if [ "$RUN_NOTICES" = true ]; then targets+=(nte silver); fi
+          if [ "$RUN_CODES" = true ]; then targets+=(codes); fi
+          if [ "$RUN_NEWS" = true ]; then targets+=(news); fi
+          if [ "${#targets[@]}" -gt 0 ]; then
+            python scripts/collect_status.py --parallel "${targets[@]}"
+          fi
         continue-on-error: true
       - name: Collect official YouTube videos
         if: (github.event_name == 'workflow_dispatch' && (inputs.task == 'all' || inputs.task == 'videos')) || (github.event.schedule == '23 0,6,12,18 * * *' || github.event.schedule == '23 1-5,7-11,13-17,19-23 * * *')
@@ -106,6 +102,7 @@ jobs:
           git add data/nte.json data/news.json data/codes.json data/silver.json
           if [ -f data/videos.json ]; then git add data/videos.json; fi
           if [ -f data/collection-status.json ]; then git add data/collection-status.json; fi
+          if [ -f data/silver-collector-cache.json ]; then git add data/silver-collector-cache.json; fi
           if [ -d data/silver-banners ]; then git add data/silver-banners; fi
           if [ -f data/nte-banner-index.json ]; then git add data/nte-banner-index.json; fi
           if [ -d data/nte-banners ]; then git add data/nte-banners; fi
