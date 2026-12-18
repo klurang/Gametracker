@@ -1,6 +1,11 @@
 {
   "schema": 1,
   "cards": {
+    "0f663f98b5114ca9baca9fd1c24e849ed23c54aa49e12ac711da20a67009eeb7": {
+      "id": "306",
+      "title": "「별을 줍는 밤」 이벤트 안내",
+      "checked": 1797634511.8333294
+    },
     "811ca19e99d1848f21d4b907011256dbdca2ef79f1b93b8a71b911e939784366": {
       "id": "230",
       "title": "<실버 팰리스> 정식 출시 프리뷰 특별 방송 정보 총정리",
@@ -35,14 +40,31 @@
       "id": "294",
       "title": "「그녀의 마음, 용광로」 기간 한정 독백 오프닝",
       "checked": 1797631900.9372334
-    },
-    "0f663f98b5114ca9baca9fd1c24e849ed23c54aa49e12ac711da20a67009eeb7": {
-      "id": "306",
-      "title": "「별을 줍는 밤」 이벤트 안내",
-      "checked": 1797602653.3533943
     }
   },
   "details": {
+    "306": {
+      "checked": 1797634566.6638477,
+      "rows": [
+        {
+          "id": "silver-d4c960c719b89a6f7aa7",
+          "game": "silver",
+          "type": "event",
+          "title": "별을 줍는 밤",
+          "start": "2026-12-14T12:00",
+          "end": "2027-01-25T06:59",
+          "url": "https://silverpalace.elementagames.com/ko-kr/newsDetail?id=306",
+          "source": "silver-official",
+          "code": "",
+          "note": "",
+          "done": false,
+          "preview": false,
+          "image": "https://s.elementagames.com/official/image/20261209/695f90b569ae4765aa27d301ed882013.png",
+          "imageSource": "https://silverpalace.elementagames.com/ko-kr/newsDetail?id=306",
+          "imageKind": "official-card"
+        }
+      ]
+    },
     "244": {
       "checked": 1797632028.806165,
       "rows": [
@@ -54,25 +76,6 @@
           "start": "2026-12-14T12:00",
           "end": "",
           "url": "https://silverpalace.elementagames.com/ko-kr/newsDetail?id=244",
-          "source": "silver-official",
-          "code": "",
-          "note": "",
-          "done": false,
-          "preview": false
-        }
-      ]
-    },
-    "306": {
-      "checked": 1797632027.7762527,
-      "rows": [
-        {
-          "id": "silver-d4c960c719b89a6f7aa7",
-          "game": "silver",
-          "type": "event",
-          "title": "별을 줍는 밤",
-          "start": "2026-12-14T12:00",
-          "end": "2027-01-25T06:59",
-          "url": "https://silverpalace.elementagames.com/ko-kr/newsDetail?id=306",
           "source": "silver-official",
           "code": "",
           "note": "",
