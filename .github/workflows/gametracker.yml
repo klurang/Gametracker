@@ -1,6 +1,17 @@
 name: Gametracker Auto Update
 on:
   workflow_dispatch:
+    inputs:
+      task:
+        description: 실행할 기능
+        required: true
+        default: all
+        type: choice
+        options:
+          - all
+          - uploads
+          - news
+          - videos
   schedule:
     - cron: '8,38,53 * * * *'
     - cron: '23 0,6,12,18 * * *'
@@ -26,12 +37,12 @@ jobs:
           python-version: '3.12'
       - run: python scripts/collect_nte.py --test
       - name: Collect NTE notices
-        if: github.event_name == 'workflow_dispatch' || (github.event.schedule == '23 0,6,12,18 * * *' || github.event.schedule == '23 1-5,7-11,13-17,19-23 * * *')
+        if: (github.event_name == 'workflow_dispatch' && inputs.task == 'all') || (github.event.schedule == '23 0,6,12,18 * * *' || github.event.schedule == '23 1-5,7-11,13-17,19-23 * * *')
         run: python scripts/collect_status.py nte
         continue-on-error: true
       - run: python scripts/collect_silver.py --test
       - name: Install Silver browser fallback
-        if: github.event_name == 'workflow_dispatch' || (github.event.schedule == '23 0,6,12,18 * * *' || github.event.schedule == '23 1-5,7-11,13-17,19-23 * * *')
+        if: (github.event_name == 'workflow_dispatch' && inputs.task == 'all') || (github.event.schedule == '23 0,6,12,18 * * *' || github.event.schedule == '23 1-5,7-11,13-17,19-23 * * *')
         run: |
           python -m pip install playwright==1.51.0 Pillow
           sudo apt-get install -y tesseract-ocr tesseract-ocr-kor tesseract-ocr-eng || true
@@ -39,40 +50,40 @@ jobs:
           python -c "from playwright.sync_api import sync_playwright; p=sync_playwright().start(); b=p.chromium.launch(headless=True); print('Silver Chromium launch OK'); b.close(); p.stop()"
         continue-on-error: true
       - name: Collect Silver Palace notices
-        if: github.event_name == 'workflow_dispatch' || (github.event.schedule == '23 0,6,12,18 * * *' || github.event.schedule == '23 1-5,7-11,13-17,19-23 * * *')
+        if: (github.event_name == 'workflow_dispatch' && inputs.task == 'all') || (github.event.schedule == '23 0,6,12,18 * * *' || github.event.schedule == '23 1-5,7-11,13-17,19-23 * * *')
         run: python scripts/collect_status.py silver
         continue-on-error: true
       - name: Test RSS parser
         run: python scripts/collect_codes.py --test
       - name: Collect redeem codes
-        if: github.event_name != 'push'
+        if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.task == 'all')
         run: python scripts/collect_status.py codes
         continue-on-error: true
       - name: Collect upcoming game news
-        if: github.event_name == 'workflow_dispatch' || github.event.schedule == '23 0,6,12,18 * * *'
+        if: (github.event_name == 'workflow_dispatch' && (inputs.task == 'all' || inputs.task == 'news')) || github.event.schedule == '23 0,6,12,18 * * *'
         run: |
           python scripts/collect_status.py news
         continue-on-error: true
       - name: Collect official YouTube videos
-        if: github.event_name == 'workflow_dispatch' || (github.event.schedule == '23 0,6,12,18 * * *' || github.event.schedule == '23 1-5,7-11,13-17,19-23 * * *')
+        if: (github.event_name == 'workflow_dispatch' && (inputs.task == 'all' || inputs.task == 'videos')) || (github.event.schedule == '23 0,6,12,18 * * *' || github.event.schedule == '23 1-5,7-11,13-17,19-23 * * *')
         run: |
           python -m pip install yt-dlp
           python scripts/collect_status.py videos
         continue-on-error: true
       - name: Import administrator pickup image uploads
-        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch' || (github.event.schedule == '23 0,6,12,18 * * *' || github.event.schedule == '23 1-5,7-11,13-17,19-23 * * *')
+        if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && (inputs.task == 'all' || inputs.task == 'uploads')) || (github.event.schedule == '23 0,6,12,18 * * *' || github.event.schedule == '23 1-5,7-11,13-17,19-23 * * *')
         run: |
           python -m pip install Pillow
           python scripts/import_pickup_uploads.py
         continue-on-error: true
       - name: Register and reuse official pickup banners
-        if: github.event_name == 'workflow_dispatch' || (github.event.schedule == '23 0,6,12,18 * * *' || github.event.schedule == '23 1-5,7-11,13-17,19-23 * * *')
+        if: (github.event_name == 'workflow_dispatch' && inputs.task == 'all') || (github.event.schedule == '23 0,6,12,18 * * *' || github.event.schedule == '23 1-5,7-11,13-17,19-23 * * *')
         run: |
           python -m pip install Pillow
           python scripts/collect_pickup_banners.py
         continue-on-error: true
       - name: Collect NTE banners
-        if: github.event_name == 'workflow_dispatch' || (github.event.schedule == '23 0,6,12,18 * * *' || github.event.schedule == '23 1-5,7-11,13-17,19-23 * * *')
+        if: (github.event_name == 'workflow_dispatch' && inputs.task == 'all') || (github.event.schedule == '23 0,6,12,18 * * *' || github.event.schedule == '23 1-5,7-11,13-17,19-23 * * *')
         env:
           DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
         run: |
