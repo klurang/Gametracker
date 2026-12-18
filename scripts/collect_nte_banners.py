@@ -8,6 +8,7 @@ from io import BytesIO
 import cv2
 import numpy as np
 from PIL import Image
+from pickup_banner_store import load_index, stored
 
 CHANNEL = '1583076109115986063'
 OUT = Path('banner-review')
@@ -196,14 +197,16 @@ def source_day(m):
 
 def merge_candidates(entries, mapping, crops, source):
     pending=[]
+    official_index=load_index()
     for e,crop in zip(mapping,crops,strict=True):
+        if stored(official_index,'nte',e['title']): continue
         k=e['key']; old=entries.get(k)
         if old and old.get('end') and old['end']!=e['end']:
             raise ValueError('Existing pickup end date conflicts with new candidate')
         if old: continue # Keep the first accepted banner, including seeded images.
         if not e['end'] or e['end']<=e['start']: raise ValueError('Missing/invalid pickup end date')
-        buf=BytesIO();crop.convert('RGB').save(buf,format='PNG');b=buf.getvalue()
-        name=hashlib.sha256(b).hexdigest()[:24]+'.png'
+        buf=BytesIO();crop.convert('RGB').save(buf,format='WEBP',quality=90,method=6);b=buf.getvalue()
+        name=hashlib.sha256(b).hexdigest()[:24]+'.webp'
         pending.append((k,name,b,{'kind':'preview','url':'./data/nte-banners/'+name,'width':crop.width,'height':crop.height,'source':source,'end':e['end']}))
     DIR.mkdir(parents=True,exist_ok=True)
     for k,name,b,v in pending:
@@ -214,6 +217,7 @@ def merge_candidates(entries, mapping, crops, source):
 
 def collect(messages, events, entries, today):
     reports=[]; added=0
+    official_index=load_index()
     for m in sorted(messages,key=lambda m:int(m['id'])):
         if not official(m): continue
         day=source_day(m)
@@ -239,6 +243,7 @@ def collect(messages, events, entries, today):
                 starts=sorted({datetime.date.fromisoformat(str(e['start'])[:10]) for e in rows})
                 # Do not attach a stale preview to a distant version or a known seeded phase.
                 if len(starts)!=2 or starts[0].isoformat()!=version_start or (starts[0]-day).days>21 or (starts[-1]-day).days>55: raise ValueError('Upcoming phase dates are incomplete or outside preview window')
+                if all(stored(official_index,'nte',e['title']) for e in rows): continue
                 keys=[e['title'].casefold().strip()+'|'+str(e['start'])[:10] for e in rows]
                 if any(k in entries for k in keys): raise ValueError('Phase already has banners; refusing to mix different previews')
                 with Image.open(BytesIO(fetch(url))) as im:
