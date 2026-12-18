@@ -10,7 +10,18 @@
       "source": "https://x.com/NTE_KO/status/2127221079290913087",
       "url": "./data/pickup-banners/nte/nte-58f9519635cdbb55-ac560626cd82.webp",
       "width": 1920
+    },
+    "silver|신데렐라": {
+      "height": 514,
+      "id": "silver-f06e9edb5bb13da6",
+      "kind": "official-site",
+      "name": "신데렐라",
+      "sha256": "2b71ca1065080a8b233fb13d660079983ef0016218818e021124fab24ee844d9",
+      "source": "https://silverpalace.elementagames.com/ko-kr/newsDetail?id=258",
+      "url": "./data/pickup-banners/silver/silver-신데렐라-f06e9edb5bb13da6-2b71ca106508.webp",
+      "width": 914
     }
   },
+  "manualEntries": {},
   "schema": 1
 }
