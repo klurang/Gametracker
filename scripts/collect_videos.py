@@ -238,6 +238,51 @@ def collect(game,playlist,previous,legacy):
     print(f'YouTube API {game}: pages={counts["pages"]}, metadata={counts["metadata"]}, new IDs={counts["new"]}, revalidated IDs={counts["revalidated"]}, unavailable/filtered={counts["removed"]}, archive={len(videos)}, schedules={len(schedule)}, backfill pending={state["scan_active"]}, refresh deferred={max(0,len(pending)-REFRESH_BATCH_LIMIT*50)}',flush=True)
     return state
 
+def playlist_probe_enabled():
+    # Only probe on a manual videos run, never on scheduled updates or publish.
+    if os.environ.get('GITHUB_EVENT_NAME') != 'workflow_dispatch':
+        return False
+    event_file=os.environ.get('GITHUB_EVENT_PATH')
+    if not event_file:return False
+    event=read(Path(event_file),{})
+    return isinstance(event,dict) and (event.get('inputs') or {}).get('task')=='videos'
+
+def probe_playlist_types(game,channel,state):
+    # These generated playlist prefixes are undocumented. A successful API
+    # response is a test result, not an authoritative classification yet.
+    print(f'YouTube playlist probe {game}: BEGIN (first page only)',flush=True)
+    groups={}
+    head=set(state.get('head',[]))
+    ordinary_ids={vid for vid,r in normalize(state)['entries'].items() if r.get('video')}
+    for label,prefix in [('videos','UULF'),('shorts','UUSH')]:
+        try:
+            if not channel.startswith('UC'):raise ValueError('Unexpected channel ID')
+            doc=request('playlistItems',page=True,part='snippet,contentDetails',playlistId=prefix+channel[2:],maxResults=50)
+            ids=set()
+            wrong_owner=0
+            invalid=0
+            for item in doc['items']:
+                vid=item.get('contentDetails',{}).get('videoId','')
+                owner=item.get('snippet',{}).get('videoOwnerChannelId')
+                if owner and owner!=channel:
+                    wrong_owner+=1
+                    continue
+                if not VID.fullmatch(vid):
+                    invalid+=1
+                    continue
+                ids.add(vid)
+            groups[label]=ids
+            print(f'YouTube playlist probe {game} {label} ({prefix}): OK items={len(doc["items"])} unique_ids={len(ids)} more={bool(doc.get("nextPageToken"))} wrong_owner={wrong_owner} invalid={invalid} uploads_head_match={len(ids & head)} archive_match={len(ids & ordinary_ids)}',flush=True)
+        except Exception as exc:
+            print(f'YouTube playlist probe {game} {label} ({prefix}): FAILED {str(exc)[:150]}',flush=True)
+    if len(groups)==2:
+        overlap=groups['videos'] & groups['shorts']
+        covered=groups['videos'] | groups['shorts']
+        print(f'YouTube playlist probe {game}: overlap={len(overlap)} uploads_head={len(head)} uploads_head_classified={len(head & covered)} uploads_head_unmatched={len(head-covered)}',flush=True)
+    else:
+        print(f'YouTube playlist probe {game}: comparison unavailable',flush=True)
+    print(f'YouTube playlist probe {game}: END (no classification changes)',flush=True)
+
 def main():
     previous=cache_read(); legacy=read(LEGACY,{}).get('events',[])
     success=0; result={g:prune(r) for g,r in previous.items() if g in CHANNEL_IDS}
@@ -256,6 +301,9 @@ def main():
             # discard valid collected data. No API data is committed to Git.
             write(CACHE,{'schema':2,'channels':result})
         except Exception as exc:print(f'Official videos {game} unavailable: {str(exc)[:150]}',flush=True)
+        if playlist_probe_enabled():
+            try:probe_playlist_types(game,channel,result.get(game,{}))
+            except Exception as exc:print(f'YouTube playlist probe {game}: unavailable {str(exc)[:150]}',flush=True)
     print(f'YouTube API requests: {REQUEST_COUNT} (excludes transport retries)',flush=True)
     print(f'Official videos success={success}/{len(CHANNEL_IDS)}')
     return 0 if success==len(CHANNEL_IDS) else 1
