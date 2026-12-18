@@ -140,7 +140,7 @@ def write_entry(index, game, name, kind, source, raw, w, h, root=ROOT):
 
 def parse_upload_name(filename, index):
     # The full normalized name is encoded in the basename; both hashes are verified.
-    match = re.fullmatch(r"([a-z0-9_-]+)~([^~]+)~([a-f0-9]{16})~(official|temporary)~([a-f0-9]{12})\.webp", filename)
+    match = re.fullmatch(r"([a-z0-9_-]+)~([^~]+)~([a-f0-9]{16})~(official|temporary)~([a-f0-9]{12})\.(?:webp|json)", filename)
     if not match:
         raise ValueError("Filename must come from the admin download")
     game, token, uid, mode, digest = match.groups()
@@ -150,21 +150,64 @@ def parse_upload_name(filename, index):
         raise ValueError("Character ID mismatch; download again from the administrator page")
     return game, name, mode, digest
 
+def convert_admin_url_image(data):
+    if len(data) > LIMIT:
+        raise ValueError("Image too large")
+    with Image.open(BytesIO(data)) as original:
+        if original.format not in ("PNG","JPEG","WEBP") or getattr(original,"is_animated",False):
+            raise ValueError("Unsupported image")
+        if original.width * original.height > 40_000_000:
+            raise ValueError("Image too large")
+        im = ImageOps.exif_transpose(original)
+        w,h = im.size
+        scale = min(1, 1920/w, 1080/h)
+        w,h = max(1,round(w*scale)),max(1,round(h*scale))
+        if not (500<=w<=1920 and 240<=h<=1080 and 1.25<=w/h<=3.5):
+            raise ValueError("Not a suitable landscape banner")
+        im = im.convert("RGBA" if "A" in im.getbands() or "transparency" in im.info else "RGB")
+        if im.size != (w,h):
+            im = im.resize((w,h),Image.Resampling.LANCZOS)
+        buf = BytesIO()
+        im.save(buf,"WEBP",quality=85,method=6)
+        return buf.getvalue(),w,h
+
+def allowed_upload_hosts(game, root=ROOT):
+    # X image CDN for every game, plus per-game known official website/CDN hosts.
+    config_path=root/"data"/CONFIG.name
+    config=read_json(config_path) if config_path.exists() else {}
+    cfg=config.get("games",{}).get(game,{})
+    return {"pbs.twimg.com", *cfg.get("site_hosts",[]), *cfg.get("image_hosts",[])}
+
 def import_upload(index, path, root=ROOT):
     game, name, mode, digest = parse_upload_name(path.name, index)
-    if path.stat().st_size > LIMIT:
-        raise ValueError("Image too large")
+    if path.stat().st_size > (8192 if path.suffix==".json" else LIMIT):
+        raise ValueError("Upload too large")
     raw = path.read_bytes()
     if hashlib.sha256(raw).hexdigest()[:12] != digest:
-        raise ValueError("Image checksum mismatch")
-    with Image.open(BytesIO(raw)) as im:
-        w,h = im.size
-        if im.format != "WEBP" or getattr(im,"is_animated",False) or not (500<=w<=1920 and 240<=h<=1080 and 1.25<=w/h<=3.5):
-            raise ValueError("Invalid WebP dimensions or format")
-        im.load()
-    if stored(index, game, name, root):
-        return "already_official"
+        raise ValueError("Upload checksum mismatch")
     kind = "official-manual" if mode == "official" else "manual"
-    if write_entry(index,game,name,kind,"admin-upload",raw,w,h,root):
+    source = "admin-upload"
+    if path.suffix == ".json":
+        request=json.loads(raw.decode("utf-8"))
+        if not isinstance(request,dict) or request.get("schema")!=1 or request.get("game")!=game or request.get("name")!=name or request.get("kind")!=mode:
+            raise ValueError("URL request identity mismatch")
+        url=request.get("url")
+        hosts=allowed_upload_hosts(game,root)
+        if not isinstance(url,str) or len(url)>3000 or not safe_url(url,hosts):
+            raise ValueError("URL host not registered; use direct image file upload")
+        if stored(index,game,name,root):
+            return "already_official"
+        raw,w,h=convert_admin_url_image(download(url,hosts))
+        # Keep query parameters out of public source metadata.
+        source="admin-url:"+urlsplit(url).hostname
+    else:
+        with Image.open(BytesIO(raw)) as im:
+            w,h=im.size
+            if im.format!="WEBP" or getattr(im,"is_animated",False) or not (500<=w<=1920 and 240<=h<=1080 and 1.25<=w/h<=3.5):
+                raise ValueError("Invalid WebP dimensions or format")
+            im.load()
+        if stored(index,game,name,root):
+            return "already_official"
+    if write_entry(index,game,name,kind,source,raw,w,h,root):
         return kind
     return "already_registered"
