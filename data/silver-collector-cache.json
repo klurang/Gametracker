@@ -1,6 +1,11 @@
 {
   "schema": 1,
   "cards": {
+    "347a042982c14f89dd806a387c41bd90e376c8987d0422183035c0b080248abd": {
+      "id": "282",
+      "title": "「탐정의 지령」 안내",
+      "checked": 1797579032.631625
+    },
     "811ca19e99d1848f21d4b907011256dbdca2ef79f1b93b8a71b911e939784366": {
       "id": "230",
       "title": "<실버 팰리스> 정식 출시 프리뷰 특별 방송 정보 총정리",
@@ -38,6 +43,28 @@
     }
   },
   "details": {
+    "282": {
+      "checked": 1797579072.6837044,
+      "rows": [
+        {
+          "id": "silver-b521d682323837ac412b",
+          "game": "silver",
+          "type": "event",
+          "title": "탐정의 지령",
+          "start": "2026-12-14",
+          "end": "2027-02-17",
+          "url": "https://silverpalace.elementagames.com/ko-kr/newsDetail?id=282",
+          "source": "silver-official",
+          "code": "",
+          "note": "공식 공지 종료: 2027-02-17 03:59 (서버 시간). 한국 서버의 정확한 시각은 게임 내 표시 기준.",
+          "done": false,
+          "preview": false,
+          "image": "https://s.elementagames.com/official/image/20261209/fdc8537b38c6430a869fce749747f327.jpg",
+          "imageSource": "https://silverpalace.elementagames.com/ko-kr/newsDetail?id=282",
+          "imageKind": "official-card"
+        }
+      ]
+    },
     "244": {
       "checked": 1797577563.860665,
       "rows": [
@@ -52,25 +79,6 @@
           "source": "silver-official",
           "code": "",
           "note": "",
-          "done": false,
-          "preview": false
-        }
-      ]
-    },
-    "282": {
-      "checked": 1797577562.8795922,
-      "rows": [
-        {
-          "id": "silver-b521d682323837ac412b",
-          "game": "silver",
-          "type": "event",
-          "title": "탐정의 지령",
-          "start": "2026-12-14",
-          "end": "2027-02-17",
-          "url": "https://silverpalace.elementagames.com/ko-kr/newsDetail?id=282",
-          "source": "silver-official",
-          "code": "",
-          "note": "공식 공지 종료: 2027-02-17 03:59 (서버 시간). 한국 서버의 정확한 시각은 게임 내 표시 기준.",
           "done": false,
           "preview": false
         }
