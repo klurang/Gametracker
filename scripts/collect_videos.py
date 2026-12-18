@@ -18,7 +18,6 @@ LEGACY=Path('data/videos.json')
 KST=dt.timezone(dt.timedelta(hours=9))
 VID=re.compile(r'[A-Za-z0-9_-]{11}')
 BROADCAST=re.compile(r'특별\s*방송|프리뷰\s*(?:특별\s*)?방송|생방송|라이브\s*방송|special\s*program|livestream|live\s*stream',re.I)
-SHORT=re.compile(r'(?<![\w])(?:#shorts?|shorts?|쇼츠)(?![\w])',re.I)
 TRAILER=re.compile(r'\bPV\b|트레일러|Trailer|티저|Teaser|캐릭터\s*(?:소개|애니메이션)|실제\s*플레이|특별\s*영상|\bOST\b|뮤직\s*비디오|숨겨진\s*책장|IMPRESSIONS',re.I)
 MAX_AGE=21*86400
 
@@ -83,11 +82,8 @@ def ordinary(game,item,known,excluded):
     # Completed premieres may also have liveStreamingDetails. Preserve known
     # normal videos and trailer-type premieres; reject other live archives.
     if live and not (live.get('actualEndTime') and (vid in known or TRAILER.search(title))):return None,'broadcast/private'
-    if SHORT.search(title) or any(SHORT.fullmatch(str(tag)) for tag in sn.get('tags',[])):return None,'short'
+    # Accept all positive-length public uploads, including Shorts.
     if dur is None or dur==0:return None,'unknown duration'
-    # API has no public isShorts flag. Protect already verified normal videos
-    # and recognizable PV/trailer titles; ambiguous <=3-minute videos withheld.
-    if dur<=180 and vid not in known and not TRAILER.search(title):return None,'short ambiguous'
     row=dict(id='video-'+hashlib.sha1((game+':'+vid).encode()).hexdigest()[:20],game=game,type='video',title=title,start=stamp.strftime('%Y-%m-%dT%H:%M'),end='',url='https://www.youtube.com/watch?v='+vid,source='official-youtube',done=False)
     return row,'ok'
 
@@ -129,15 +125,14 @@ def collect(game,playlist,previous,legacy):
     result=[]
     for i in range(0,len(ids),50):result.extend(request('videos',part='snippet,contentDetails,liveStreamingDetails,status',id=','.join(ids[i:i+50])))
     if recent and not result:raise RuntimeError('No video metadata returned for nonempty upload list')
-    rows=[]; schedule=[];ambiguous=0
+    rows=[]; schedule=[]
     for item in result:
         if item.get('id') not in ids:continue
         schedule.extend(schedules(game,item))
-        row,reason=ordinary(game,item,known,excluded)
+        row,_=ordinary(game,item,known,excluded)
         if row:rows.append(row)
-        elif reason=='short ambiguous':ambiguous+=1
     rows=sorted(rows,key=lambda x:x['start'],reverse=True)[:50]
-    print(f'YouTube API {game}: uploads={len(recent)}, metadata={len(result)}, ambiguous short videos={ambiguous}, schedules={len(schedule)}',flush=True)
+    print(f'YouTube API {game}: uploads={len(recent)}, metadata={len(result)}, eligible videos={len(rows)}, schedules={len(schedule)}',flush=True)
     return {'checked':time.time(),'videos':rows,'schedules':list({r['id']:r for r in schedule}.values())}
 
 def main():
