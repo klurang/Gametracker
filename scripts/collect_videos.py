@@ -24,6 +24,7 @@ MAX_AGE=21*86400
 REFRESH_AGE=14*86400
 PAGE_LIMIT=10
 REFRESH_BATCH_LIMIT=20
+KIND_PAGE_LIMIT=10
 REQUEST_LIMIT=180
 REQUEST_COUNT=0
 
@@ -143,6 +144,9 @@ def fresh_rows(record,include_expiry=False):
         if not valid(r):continue
         if isinstance(r.get('video'),dict):
             row=dict(r['video'])
+            kind=r.get('videoKind')
+            checked=r.get('kindChecked',0)
+            row['videoKind']=kind if kind in ('video','short') and isinstance(checked,(int,float)) and 0<=time.time()-checked<MAX_AGE else 'unknown'
             if include_expiry:row['apiExpiresAt']=int(r['checked']+MAX_AGE)
             videos.append(row)
         schedule.extend(r.get('schedules',[]))
@@ -153,7 +157,7 @@ def prune(record):
     record=normalize(record)
     record['entries']={vid:r for vid,r in record['entries'].items() if valid(r)}
     if not valid(record):
-        record.update(head=[],scan_active=False,scan_token='',full_scan_at=0)
+        record.update(head=[],scan_active=False,scan_token='',full_scan_at=0,kindScan={})
     return record
 
 def collect(game,playlist,previous,legacy):
@@ -181,7 +185,7 @@ def collect(game,playlist,previous,legacy):
                     row,_=ordinary(game,item,known,excluded)
                 # A successful authoritative lookup omitting an ID means
                 # unavailable/private/deleted. A failed HTTP request never enters here.
-                entries[vid]={'checked':checked,'video':row,'schedules':rows}
+                entries[vid]={'checked':checked,'video':row,'schedules':rows,**{k:old[k] for k in ('videoKind','kindChecked') if k in old}}
                 if row:known.add(vid)
                 if old:counts['revalidated']+=1
                 else:counts['new']+=1
@@ -238,50 +242,84 @@ def collect(game,playlist,previous,legacy):
     print(f'YouTube API {game}: pages={counts["pages"]}, metadata={counts["metadata"]}, new IDs={counts["new"]}, revalidated IDs={counts["revalidated"]}, unavailable/filtered={counts["removed"]}, archive={len(videos)}, schedules={len(schedule)}, backfill pending={state["scan_active"]}, refresh deferred={max(0,len(pending)-REFRESH_BATCH_LIMIT*50)}',flush=True)
     return state
 
-def playlist_probe_enabled():
-    # Only probe on a manual videos run, never on scheduled updates or publish.
-    if os.environ.get('GITHUB_EVENT_NAME') != 'workflow_dispatch':
-        return False
-    event_file=os.environ.get('GITHUB_EVENT_PATH')
-    if not event_file:return False
-    event=read(Path(event_file),{})
-    return isinstance(event,dict) and (event.get('inputs') or {}).get('task')=='videos'
-
-def probe_playlist_types(game,channel,state):
-    # These generated playlist prefixes are undocumented. A successful API
-    # response is a test result, not an authoritative classification yet.
-    print(f'YouTube playlist probe {game}: BEGIN (first page only)',flush=True)
-    groups={}
-    head=set(state.get('head',[]))
-    ordinary_ids={vid for vid,r in normalize(state)['entries'].items() if r.get('video')}
-    for label,prefix in [('videos','UULF'),('shorts','UUSH')]:
-        try:
-            if not channel.startswith('UC'):raise ValueError('Unexpected channel ID')
-            doc=request('playlistItems',page=True,part='snippet,contentDetails',playlistId=prefix+channel[2:],maxResults=50)
-            ids=set()
-            wrong_owner=0
-            invalid=0
-            for item in doc['items']:
-                vid=item.get('contentDetails',{}).get('videoId','')
-                owner=item.get('snippet',{}).get('videoOwnerChannelId')
-                if owner and owner!=channel:
-                    wrong_owner+=1
-                    continue
-                if not VID.fullmatch(vid):
-                    invalid+=1
-                    continue
-                ids.add(vid)
-            groups[label]=ids
-            print(f'YouTube playlist probe {game} {label} ({prefix}): OK items={len(doc["items"])} unique_ids={len(ids)} more={bool(doc.get("nextPageToken"))} wrong_owner={wrong_owner} invalid={invalid} uploads_head_match={len(ids & head)} archive_match={len(ids & ordinary_ids)}',flush=True)
-        except Exception as exc:
-            print(f'YouTube playlist probe {game} {label} ({prefix}): FAILED {str(exc)[:150]}',flush=True)
-    if len(groups)==2:
-        overlap=groups['videos'] & groups['shorts']
-        covered=groups['videos'] | groups['shorts']
-        print(f'YouTube playlist probe {game}: overlap={len(overlap)} uploads_head={len(head)} uploads_head_classified={len(head & covered)} uploads_head_unmatched={len(head-covered)}',flush=True)
-    else:
-        print(f'YouTube playlist probe {game}: comparison unavailable',flush=True)
-    print(f'YouTube playlist probe {game}: END (no classification changes)',flush=True)
+def classify_playlists(game,channel,state):
+    """Use positive membership in generated YouTube playlists, not duration.
+    Recheck the head each run and traverse all pages initially/every 14 days.
+    On failures retain previous classifications; the normal collector still succeeds.
+    """
+    now=time.time()
+    previous=state.get('kindScan') or {}
+    pending=previous.get('pending')
+    last_full=previous.get('fullAt',0)
+    if not isinstance(pending,dict) or now-pending.get('started',0)>=REFRESH_AGE:
+        pending=None
+    if pending is None and now-last_full>=REFRESH_AGE:
+        pending={'started':now,'groups':{}}
+    # Work on a copy so a failure cannot corrupt a previous checkpoint.
+    pending=json.loads(json.dumps(pending)) if pending else None
+    heads={}
+    pages=0
+    def listing(prefix,token=''):
+        nonlocal pages
+        params=dict(part='snippet,contentDetails',playlistId=prefix+channel[2:],maxResults=50)
+        if token:params['pageToken']=token
+        doc=request('playlistItems',page=True,**params);pages+=1
+        ids=set()
+        for item in doc['items']:
+            vid=item.get('contentDetails',{}).get('videoId','')
+            owner=item.get('snippet',{}).get('videoOwnerChannelId')
+            if owner and owner!=channel:raise ValueError('Unexpected playlist video owner')
+            if not VID.fullmatch(vid):raise ValueError('Unexpected playlist video ID')
+            ids.add(vid)
+        return ids,doc.get('nextPageToken','')
+    try:
+        if not channel.startswith('UC'):raise ValueError('Unexpected channel ID')
+        for kind,prefix in [('video','UULF'),('short','UUSH')]:
+            head,token=listing(prefix);heads[kind]=head;head_token=token
+            if pending is None:continue
+            group=pending['groups'].get(kind)
+            if group is None:
+                group={'ids':sorted(head),'token':token,'done':not token}
+            else:
+                group['ids']=sorted(set(group['ids'])|head)
+            ids=set(group['ids']);seen=set()
+            # A resumable checkpoint bounds API usage even for large channels.
+            for _ in range(KIND_PAGE_LIMIT-1):
+                token=group['token']
+                if not token:break
+                if token in seen:raise ValueError('Repeated playlist cursor')
+                seen.add(token)
+                try:page_ids,next_token=listing(prefix,token)
+                except RuntimeError as exc:
+                    if 'HTTP 400' not in str(exc):raise
+                    # Playlist changed: restart this group from its current head.
+                    group={'ids':sorted(head),'token':head_token,'done':not head_token}
+                    ids=set(head);break
+                ids.update(page_ids);group['token']=next_token
+            group['ids']=sorted(ids);group['done']=not group['token']
+            pending['groups'][kind]=group
+    except Exception as exc:
+        print(f'YouTube format {game}: unavailable, keeping prior classification ({str(exc)[:150]})',flush=True)
+        return
+    complete=pending is not None and all(pending['groups'][kind]['done'] for kind in ('video','short'))
+    groups={kind:set(pending['groups'][kind]['ids']) if pending else heads[kind] for kind in ('video','short')}
+    # During a partial full scan, accumulated positive evidence is usable.
+    overlap=groups['video'] & groups['short']
+    checked=time.time()
+    for vid,r in state['entries'].items():
+        if not r.get('video'):continue
+        if vid in overlap:
+            r.update(videoKind='unknown',kindChecked=checked)
+        elif vid in groups['video']:
+            r.update(videoKind='video',kindChecked=checked)
+        elif vid in groups['short']:
+            r.update(videoKind='short',kindChecked=checked)
+        elif complete:
+            r.update(videoKind='unknown',kindChecked=checked)
+    state['kindScan']={'fullAt':checked if complete else last_full,'pending':None if complete else pending}
+    rows=fresh_rows(state)[0]
+    counts={k:sum(r.get('videoKind')==k for r in rows) for k in ('video','short','unknown')}
+    print(f'YouTube format {game}: videos={counts["video"]} shorts={counts["short"]} unknown={counts["unknown"]} overlap={len(overlap)} pages={pages} backfill pending={bool(state["kindScan"]["pending"])}',flush=True)
 
 def main():
     previous=cache_read(); legacy=read(LEGACY,{}).get('events',[])
@@ -296,14 +334,12 @@ def main():
             playlist=playlists.get(channel)
             if not playlist:raise ValueError('Official channel uploads playlist unavailable')
             result[game]=collect(game,playlist,result.get(game,{}),legacy)
+            classify_playlists(game,channel,result[game])
             success+=1;print(f'Official videos {game} OK: {len(fresh_rows(result[game])[0])} archived entries',flush=True)
             # Checkpoint after each successful channel, so later failures do not
             # discard valid collected data. No API data is committed to Git.
             write(CACHE,{'schema':2,'channels':result})
         except Exception as exc:print(f'Official videos {game} unavailable: {str(exc)[:150]}',flush=True)
-        if playlist_probe_enabled():
-            try:probe_playlist_types(game,channel,result.get(game,{}))
-            except Exception as exc:print(f'YouTube playlist probe {game}: unavailable {str(exc)[:150]}',flush=True)
     print(f'YouTube API requests: {REQUEST_COUNT} (excludes transport retries)',flush=True)
     print(f'Official videos success={success}/{len(CHANNEL_IDS)}')
     return 0 if success==len(CHANNEL_IDS) else 1
