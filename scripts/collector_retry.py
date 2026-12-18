@@ -1,8 +1,11 @@
 """Run a collector with bounded retries for individual transient network requests."""
+import datetime as dt
 import runpy
 import sys
 import time
 import urllib.request
+from urllib.parse import urlsplit
+from zoneinfo import ZoneInfo
 from urllib.error import HTTPError, URLError
 from pathlib import Path
 
@@ -10,10 +13,11 @@ DELAYS = (3, 7)
 TRANSIENT = {408, 429, 500, 502, 503, 504}
 
 class Retry:
-    def __init__(self, budget=15, sleep=time.sleep):
+    def __init__(self, budget=15, sleep=time.sleep, track_youtube=False):
         self.budget = budget
         self.sleep = sleep
         self.used = {}
+        self.track_youtube = track_youtube
 
     def wait(self, key, reason, retry_after=None):
         n = self.used.get(key, 0)
@@ -38,7 +42,16 @@ class Retry:
         key = getattr(url, 'full_url', str(url))
         if getattr(url, 'get_method', lambda: 'GET')() not in ('GET', 'HEAD') or kwargs.get('data') is not None or (args and args[0] is not None):
             return original(url, *args, **kwargs)
+        # Only the three current read-only YouTube Data API methods cost
+        # one unit per request. Count transport attempts, including retries.
+        track = False
+        if self.track_youtube:
+            parsed = urlsplit(key)
+            track = parsed.scheme == 'https' and parsed.netloc == 'www.googleapis.com' and parsed.path in ('/youtube/v3/channels', '/youtube/v3/videos', '/youtube/v3/playlistItems')
         while True:
+            if track:
+                day = dt.datetime.now(ZoneInfo('America/Los_Angeles')).date().isoformat()
+                print(f'YouTube quota attempt: {day}', flush=True)
             try:
                 return original(url, *args, **kwargs)
             except HTTPError as exc:
@@ -73,7 +86,7 @@ def main():
     if not script.is_file() or not script.name.startswith('collect_'):
         raise SystemExit('Invalid collector')
     # Silver has its own 300-second safety deadline and RSS fallback.
-    retry = Retry(budget=15)
+    retry = Retry(budget=15, track_youtube=script.name == 'collect_videos.py')
     original = urllib.request.urlopen
     urllib.request.urlopen = lambda url, *a, **kw: retry.urlopen(original, url, *a, **kw)
     if script.name in ('collect_news.py', 'collect_silver.py'):

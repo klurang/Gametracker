@@ -8,6 +8,8 @@ import subprocess
 import sys
 import time
 from pathlib import Path
+from collections import Counter
+from zoneinfo import ZoneInfo
 
 STATUS = Path('data/collection-status.json')
 STATUS_LOCK = Lock()
@@ -65,6 +67,25 @@ def news_summary(output):
     if not m: return None
     return dict(zip(('stored', 'recognized', 'failedMonths'), map(int, m.groups())))
 
+def update_youtube_usage(prior, output, finished):
+    """Persist only our own transport-attempt totals, not credentials/API data."""
+    prior=prior if isinstance(prior,dict) else {}
+    today=dt.datetime.fromisoformat(finished).astimezone(ZoneInfo('America/Los_Angeles')).date()
+    cutoff=today-dt.timedelta(days=13)
+    days={}
+    for date,total in (prior.get('days') or {}).items():
+        try:
+            if cutoff<=dt.date.fromisoformat(date)<=today and type(total) is int and total>=0:
+                days[date]=total
+        except (TypeError,ValueError):pass
+    counts=Counter(re.findall(r'^YouTube quota attempt: (\d{4}-\d{2}-\d{2})\s*$',output,re.M))
+    for date,total in counts.items():
+        try:
+            if cutoff<=dt.date.fromisoformat(date)<=today:days[date]=days.get(date,0)+total
+        except ValueError:pass
+    return {'schema':1,'since':prior.get('since') or finished,'days':days,
+            'lastRunUnits':sum(counts.values()),'lastRunAt':finished,'limit':10000}
+
 def main(key):
     script, timeout = TARGETS[key]
     before = snapshot(key)
@@ -100,6 +121,7 @@ def main(key):
         if key == 'news':
             row['summary'] = news_summary(output) if status != 'error' else None
         if key == 'videos':
+            doc['youtubeUsage'] = update_youtube_usage(doc.get('youtubeUsage'), output, finished)
             row['summary'] = {'message': '; '.join(x for x in output.splitlines() if x.startswith('Official videos ') and (' OK:' in x or ' unavailable:' in x))[:500]}
         if changed: row['lastChanged'] = finished
         if status == 'ok': row['lastSuccess'] = finished
