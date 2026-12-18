@@ -431,7 +431,7 @@ html[data-theme="light"] .pickupListSpread .pickupCardFooter .tag {background:#e
 .overviewCalendar .dayPager .pagerRows::-webkit-scrollbar{display:none}
 .overviewCalendar .dayPager .pagerRows>.event{flex:0 0 22px;height:22px;min-height:22px;max-height:22px;margin:0}
 .integratedCalendar{position:relative;overflow:hidden}
-</style><style>.gameLeftRail .gameTypePanel .typeChoice{min-height:30px;padding:5px 7px 5px 10px;margin:3px 0}.gameLeftRail .typeReset{margin-bottom:5px}.calendarDayTag{text-align:center;min-width:36px;box-sizing:border-box}.calendarOngoingHeading{font-size:12px;color:var(--muted);margin:10px 0 4px;font-weight:600}.dayPopupFilters{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}.dayPopupFilters button{display:inline-flex;align-items:center;gap:5px}.dayPopupFilters button.active,.gameTypePanel .typeReset[aria-pressed="true"]{border-color:var(--accent);background:var(--surface2,var(--panel));color:var(--text);box-shadow:inset 0 0 0 1px var(--accent)}.gameDayList .gameDayGroupHeading{font-size:11px;font-weight:600;color:var(--muted);margin:10px 0 4px;padding-top:6px;border-top:1px solid var(--border)}.gameDayList .gameDayGroupHeading:first-child{margin-top:0;padding-top:0;border-top:0}.dayPopupEntry{align-items:stretch}.dayPopupEntry .entryAccent{width:4px;min-width:4px;align-self:stretch;border-radius:999px;background:var(--entry-accent,#7375e9)}</style><style>.calendarEndLabel{color:#e34b58!important;font-weight:700}.calendarDayTag.calendarEndLabel{background:rgba(227,75,88,.13)}</style><style>.pickupKindTag.pickupKind-collab{background:#a52c78;color:#fff}html[data-theme="light"] .pickupKindTag.pickupKind-collab{background:#922569;color:#fff}</style><style>.bannerAdmin{border-bottom:1px solid var(--line);padding:12px 0 20px;margin-bottom:20px}.bannerAdmin .tabs{flex-wrap:wrap}.bannerAdminGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;margin-top:12px}.bannerAdminCard{border:1px solid var(--line);border-radius:9px;padding:10px;display:flex;flex-direction:column;gap:7px;min-width:0}.bannerAdminCard img,.bannerAdminEmpty{width:100%;aspect-ratio:16/7;object-fit:contain;border-radius:6px;background:var(--surface);display:flex;align-items:center;justify-content:center}.bannerAdminCard [hidden]{display:none!important}.bannerAdminCard small{display:block}.bannerAdminCard button{margin-top:auto}</style><style>
+</style><style>.gameLeftRail .gameTypePanel .typeChoice{min-height:30px;padding:5px 7px 5px 10px;margin:3px 0}.gameLeftRail .typeReset{margin-bottom:5px}.calendarDayTag{text-align:center;min-width:36px;box-sizing:border-box}.calendarOngoingHeading{font-size:12px;color:var(--muted);margin:10px 0 4px;font-weight:600}.dayPopupFilters{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}.dayPopupFilters button{display:inline-flex;align-items:center;gap:5px}.dayPopupFilters button.active,.gameTypePanel .typeReset[aria-pressed="true"]{border-color:var(--accent);background:var(--surface2,var(--panel));color:var(--text);box-shadow:inset 0 0 0 1px var(--accent)}.gameDayList .gameDayGroupHeading{font-size:11px;font-weight:600;color:var(--muted);margin:10px 0 4px;padding-top:6px;border-top:1px solid var(--border)}.gameDayList .gameDayGroupHeading:first-child{margin-top:0;padding-top:0;border-top:0}.dayPopupEntry{align-items:stretch}.dayPopupEntry .entryAccent{width:4px;min-width:4px;align-self:stretch;border-radius:999px;background:var(--entry-accent,#7375e9)}</style><style>.calendarEndLabel{color:#e34b58!important;font-weight:700}.calendarDayTag.calendarEndLabel{background:rgba(227,75,88,.13)}</style><style>.pickupKindTag.pickupKind-collab{background:#a52c78;color:#fff}html[data-theme="light"] .pickupKindTag.pickupKind-collab{background:#922569;color:#fff}</style><style>.bannerAdmin{border-bottom:1px solid var(--line);padding:12px 0 20px;margin-bottom:20px}.bannerAdmin .tabs{flex-wrap:wrap}.bannerAdminGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;margin-top:12px}.bannerAdminCard{border:1px solid var(--line);border-radius:9px;padding:10px;display:flex;flex-direction:column;gap:7px;min-width:0}.bannerAdminCard img,.bannerAdminEmpty{width:100%;aspect-ratio:16/7;object-fit:contain;border-radius:6px;background:var(--surface);display:flex;align-items:center;justify-content:center}.bannerAdminCard [hidden]{display:none!important}.bannerAdminCard small{display:block}.bannerAdminCard button{margin-top:0}.bannerAdminActions{margin-top:auto;display:grid;grid-template-rows:repeat(2,minmax(34px,auto));gap:7px}.bannerAdminActions .bannerRegisterButton{grid-row:1}.bannerAdminActions .bannerSettingButton{grid-row:2}.pickupUrlRow{display:flex;gap:6px;align-items:center}.pickupUrlRow input{flex:1;min-width:0;width:100%}.pickupUrlRow button{flex:none}</style><style>
 /* v1.88: game-home pickup cards; compact upcoming, two-row metadata. */
 .game-dashboard .gamePickupPanel .detailPanelBody{height:auto;flex:1 1 0;min-height:0;max-height:none;overflow-y:auto;overflow-x:hidden;gap:3px}
 .game-dashboard .gamePickupPanel .pickupStack{flex:0 0 250px;height:250px;min-height:250px}
@@ -1018,8 +1018,10 @@ async function adminLogin(ev){ev.preventDefault();const form=ev.target,msg=form.
 function adminLogout(){adminUnlocked=false;adminRequest++;adminFeeds={};render()}
 function adminTime(v){if(!v)return '기록 없음';const d=new Date(v);return /^\d{4}-\d{2}-\d{2}$/.test(v)?v:Number.isNaN(+d)?String(v):d.toLocaleString('ko-KR',{timeZone:'Asia/Seoul'})}
 
-function bannerAdminRows(){const rows=new Map();for(const e of [...officialCalendarEvents(),...state.events]){if(['pickup','event'].includes(e.type)&&e.game===bannerGame&&/^[a-zA-Z0-9_-]+$/.test(e.id))rows.set(bannerKey(e),e)}return [...rows.values()].sort((a,b)=>(a.start||a.end||'9999').localeCompare(b.start||b.end||'9999')||a.title.localeCompare(b.title,'ko'))}
-function bannerAdmin(){const games=allGames();if(!games.some(g=>g.id===bannerGame))bannerGame=selectedGames()[0]?.id||games[0]?.id||'';const rows=bannerAdminRows().filter(e=>(bannerType==='all'||e.type===bannerType)&&(bannerPeriod==='all'||!e.end||localK(e.end)>Date.now()));return `<div class="bannerAdmin"><div class="sectionhead"><h2>배너 관리</h2><span class="pill">${rows.length}개 일정</span></div><p class="muted">게임별 픽업·이벤트 배너를 직접 지정합니다. 픽업은 정식 공식 일러스트가 최우선이며, 직접 지정은 임시 배너로 사용됩니다.</p><div class="tabs">${games.map(g=>`<button class="${g.id===bannerGame?'primary':''}" data-game="${esc(g.id)}" onclick="bannerGame=this.dataset.game;render()">${esc(g.name)}</button>`).join('')}</div><div class="tabs"><select aria-label="배너 유형" onchange="bannerType=this.value;render()">${[['all','전체 유형'],['pickup','픽업'],['event','이벤트']].map(([v,t])=>`<option value="${v}" ${bannerType===v?'selected':''}>${t}</option>`).join('')}</select><select aria-label="일정 기간" onchange="bannerPeriod=this.value;render()"><option value="active" ${bannerPeriod==='active'?'selected':''}>진행 중 / 예정</option><option value="all" ${bannerPeriod==='all'?'selected':''}>종료 포함 전체</option></select><button onclick="exportBanners()">공용 배너 JSON 다운로드</button><a href="https://github.com/klurang/Gametracker/upload/main/data" target="_blank" rel="noopener noreferrer">GitHub data 폴더</a></div><p class="muted">저장 즉시 이 브라우저에 적용 · 다른 사용자에게 공개하려면 JSON을 data 폴더에 업로드하세요. ${Object.keys(bannerDraft()).length}개 로컬 변경.</p><div class="bannerAdminGrid">${rows.map(e=>{let u=bannerUrl(e),o=bannerOverride(e);return `<article class="bannerAdminCard">${u?`<img src="${esc(u)}" alt="배너 미리보기" loading="lazy" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><div class="bannerAdminEmpty" hidden>이미지 불러오기 실패</div>`:'<div class="bannerAdminEmpty">배너 없음</div>'}<strong>${esc(e.title)}</strong><small class="muted">${esc(types[e.type])} · ${fmt(e.start)} ~ ${fmt(e.end)}</small><small class="muted">${officialPickupBanner(e)?(pickupLibraryEntry(e)?.kind==='official-manual'?'관리자 확인 정식 배너':'정식 공식 배너'):o?.mode==='hide'?'숨김':cachedManualPickup(e)?'등록된 임시 배너':o?.mode==='custom'?'직접 지정':'기본 자동 배너'}</small><button data-key="${esc(bannerKey(e))}" onclick="editBanner(this.dataset.key)">배너 설정</button>${e.type==='pickup'?`<button data-key="${esc(bannerKey(e))}" onclick="pickupUploadDialog(this.dataset.key)">이미지 파일 등록</button>`:''}</article>`}).join('')||'<p class="muted">해당 게임에 관리할 일정이 없습니다. 게임 추가 또는 일정 수집 후 표시됩니다.</p>'}</div></div>`}
+function bannerAdminStatus(e,now=Date.now()){if(e.end&&localK(e.end)<=now)return '종료';if(e.start&&localK(e.start)>now)return '예정';return '진행 중'}
+function bannerAdminRank(e,now){const status=bannerAdminStatus(e,now);return status==='종료'?4:(e.type==='pickup'?0:2)+(status==='예정'?1:0)}
+function bannerAdminRows(){const now=Date.now();const rows=new Map();for(const e of [...officialCalendarEvents(),...state.events]){if(['pickup','event'].includes(e.type)&&e.game===bannerGame&&/^[a-zA-Z0-9_-]+$/.test(e.id))rows.set(bannerKey(e),e)}return [...rows.values()].sort((a,b)=>bannerAdminRank(a,now)-bannerAdminRank(b,now)||(a.start||a.end||'9999').localeCompare(b.start||b.end||'9999')||a.title.localeCompare(b.title,'ko'))}
+function bannerAdmin(){const games=allGames();if(!games.some(g=>g.id===bannerGame))bannerGame=selectedGames()[0]?.id||games[0]?.id||'';const rows=bannerAdminRows().filter(e=>(bannerType==='all'||e.type===bannerType)&&(bannerPeriod==='all'||!e.end||localK(e.end)>Date.now()));return `<div class="bannerAdmin"><div class="sectionhead"><h2>배너 관리</h2><span class="pill">${rows.length}개 일정</span></div><p class="muted">게임별 픽업·이벤트 배너를 직접 지정합니다. 픽업은 정식 공식 일러스트가 최우선이며, 직접 지정은 임시 배너로 사용됩니다.</p><div class="tabs">${games.map(g=>`<button class="${g.id===bannerGame?'primary':''}" data-game="${esc(g.id)}" onclick="bannerGame=this.dataset.game;render()">${esc(g.name)}</button>`).join('')}</div><div class="tabs"><select aria-label="배너 유형" onchange="bannerType=this.value;render()">${[['all','전체 유형'],['pickup','픽업'],['event','이벤트']].map(([v,t])=>`<option value="${v}" ${bannerType===v?'selected':''}>${t}</option>`).join('')}</select><select aria-label="일정 기간" onchange="bannerPeriod=this.value;render()"><option value="active" ${bannerPeriod==='active'?'selected':''}>진행 중 / 예정</option><option value="all" ${bannerPeriod==='all'?'selected':''}>종료 포함 전체</option></select><button onclick="exportBanners()">공용 배너 JSON 다운로드</button><a href="https://github.com/klurang/Gametracker/upload/main/data" target="_blank" rel="noopener noreferrer">GitHub data 폴더</a></div><p class="muted">저장 즉시 이 브라우저에 적용 · 다른 사용자에게 공개하려면 JSON을 data 폴더에 업로드하세요. ${Object.keys(bannerDraft()).length}개 로컬 변경.</p><div class="bannerAdminGrid">${rows.map(e=>{let u=bannerUrl(e),o=bannerOverride(e);return `<article class="bannerAdminCard">${u?`<img src="${esc(u)}" alt="배너 미리보기" loading="lazy" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><div class="bannerAdminEmpty" hidden>이미지 불러오기 실패</div>`:'<div class="bannerAdminEmpty">배너 없음</div>'}<strong>${esc(e.title)}</strong><small class="muted">${esc(bannerAdminStatus(e))} · ${esc(types[e.type])} · ${fmt(e.start)} ~ ${fmt(e.end)}</small><small class="muted">${officialPickupBanner(e)?(pickupLibraryEntry(e)?.kind==='official-manual'?'관리자 확인 정식 배너':'정식 공식 배너'):o?.mode==='hide'?'숨김':cachedManualPickup(e)?'등록된 임시 배너':o?.mode==='custom'?'직접 지정':'기본 자동 배너'}</small><div class="bannerAdminActions">${e.type==='pickup'?`<button class="bannerRegisterButton" data-key="${esc(bannerKey(e))}" onclick="pickupUploadDialog(this.dataset.key)">이미지 등록</button>`:''}<button class="bannerSettingButton" data-key="${esc(bannerKey(e))}" onclick="editBanner(this.dataset.key)">배너 설정</button></div></article>`}).join('')||'<p class="muted">해당 게임에 관리할 일정이 없습니다. 게임 추가 또는 일정 수집 후 표시됩니다.</p>'}</div></div>`}
 function editBanner(k){if(!adminUnlocked)return;const e=bannerAdminRows().find(x=>bannerKey(x)===k);if(!e)return;const o=bannerOverride(e);modal('배너 설정 · '+e.title,`<form data-key="${esc(k)}" onsubmit="saveBanner(event)"><p class="muted">${esc(game(e.game).name)} · ${esc(types[e.type])}</p>${officialPickupBanner(e)?'<p class="muted">정식 공식 배너가 확보되어 직접 지정은 표시되지 않습니다.</p>':''}<label>배너 표시 방식</label><select name="mode" style="width:100%"><option value="default" ${!o||o.mode==='default'?'selected':''}>기본 자동 배너</option><option value="custom" ${o?.mode==='custom'?'selected':''}>직접 지정</option><option value="hide" ${o?.mode==='hide'?'selected':''}>이미지 숨김</option></select><label>이미지 URL 또는 ./assets/ 이미지 경로</label><input name="url" value="${esc(o?.url||'')}" placeholder="https://..." style="width:100%"><div class="tabs"><button type="button" onclick="previewBanner(this.form)">미리보기</button><button class="primary" type="submit">저장</button><button type="button" onclick="closeModal()">취소</button></div><p id="bannerPreviewError" class="muted"></p><img id="bannerPreview" hidden style="width:100%;max-height:240px;object-fit:contain" alt="배너 미리보기"></form>`)}
 let pickupUploadPrepared=null,pickupUploadTicket=0;
 function clearPickupUpload(){pickupUploadTicket++;if(pickupUploadPrepared?.preview)URL.revokeObjectURL(pickupUploadPrepared.preview);pickupUploadPrepared=null}
@@ -1027,11 +1029,13 @@ function pickupUploadDialog(k){
  if(!adminUnlocked)return;
  const e=bannerAdminRows().find(x=>bannerKey(x)===k&&x.type==='pickup');if(!e)return;
  clearPickupUpload();
- modal('이미지 파일 등록 · '+e.title,`<form data-key="${esc(k)}" onsubmit="event.preventDefault()" style="display:grid;gap:9px">
+ modal('이미지 등록 · '+e.title,`<form data-key="${esc(k)}" onsubmit="event.preventDefault()" style="display:grid;gap:9px">
  <p class="muted">${esc(game(e.game).name)} · ${esc(e.title)}</p>
  ${officialPickupBanner(e)?'<p class="muted">이미 정식 배너가 등록되어 있습니다. 기존 정식 배너는 교체되지 않습니다.</p>':''}
  <label>이미지 종류</label><select name="uploadKind"><option value="temporary">임시 이미지 · 정식 이미지 수집 계속</option><option value="official">정식 일러스트 · 복각 재사용 및 수집 종료</option></select>
- <label>이미지 파일 (JPG / PNG / WebP)</label><input type="file" name="uploadImage" accept="image/jpeg,image/png,image/webp" onchange="preparePickupUpload(this.form)">
+ <label>이미지 파일 (JPG / PNG / WebP)</label><input type="file" name="uploadImage" accept="image/jpeg,image/png,image/webp" onchange="this.form.elements.uploadUrl.value='';preparePickupUpload(this.form)">
+ <label>또는 이미지 URL (직접 이미지 주소)</label><div class="pickupUrlRow"><input type="url" name="uploadUrl" placeholder="https://pbs.twimg.com/media/..." oninput="this.form.elements.uploadImage.value='';resetPickupUpload(this.form)"><button type="button" onclick="preparePickupUrl(this.form)">가져오기</button></div>
+ <p class="muted">공개 이미지 주소만 사용하세요. 브라우저에서 읽을 수 없는 공식 이미지 주소는 GitHub 자동 수집 요청 파일로 등록할 수 있습니다.</p>
  <p class="muted">원본 비율 유지 · 최대 1920×1080 · 작은 이미지는 확대하지 않음</p>
  <img id="pickupUploadPreview" hidden alt="변환된 배너 미리보기" style="width:100%;max-height:220px;object-fit:contain">
  <p id="pickupUploadMessage" class="muted" aria-live="polite"></p>
@@ -1041,19 +1045,31 @@ function pickupUploadDialog(k){
 }
 async function pickupHash(bytes){const digest=await crypto.subtle.digest('SHA-256',bytes);return Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('')}
 function pickupUploadNameToken(s){return s.replace(/[%~<>:"/\\|?*\u0000-\u001f]/g,c=>'%'+c.charCodeAt(0).toString(16).toUpperCase().padStart(2,'0'))}
+function resetPickupUpload(f){
+ clearPickupUpload();const msg=f.querySelector('#pickupUploadMessage'),im=f.querySelector('#pickupUploadPreview'),download=f.querySelector('#pickupUploadDownload');
+ im.hidden=true;im.removeAttribute('src');download.disabled=true;download.textContent='WebP 다운로드';msg.textContent='';
+ return {msg,im,download,ticket:pickupUploadTicket};
+}
+async function pickupUploadIdentity(f){
+ const e=bannerAdminRows().find(x=>bannerKey(x)===f.dataset.key&&x.type==='pickup');if(!e)throw Error('캐릭터 정보를 찾을 수 없습니다.');
+ const k=pickupCharacterKey(e),key=Object.hasOwn(pickupBannerLibrary.aliases,k)?pickupBannerLibrary.aliases[k]:k;
+ const split=key.indexOf('|'),gid=key.slice(0,split),name=key.slice(split+1);
+ if(!/^[a-z0-9_-]+$/.test(gid)||!name||name.includes('|'))throw Error('캐릭터 이름 또는 게임 ID를 확인하세요.');
+ const uid=(await pickupHash(new TextEncoder().encode(key))).slice(0,16),token=pickupUploadNameToken(name);
+ if(new TextEncoder().encode(gid+'~'+token+'~'+uid+'~temporary~'+'0'.repeat(12)+'.webp').length>240)throw Error('캐릭터 이름이 너무 깁니다.');
+ return {gid,name,uid,token};
+}
 async function preparePickupUpload(f){
- clearPickupUpload();const ticket=pickupUploadTicket;
- const msg=f.querySelector('#pickupUploadMessage'),im=f.querySelector('#pickupUploadPreview'),download=f.querySelector('#pickupUploadDownload');
- im.hidden=true;im.removeAttribute('src');download.disabled=true;msg.textContent='';
- const file=f.elements.uploadImage.files[0];if(!file)return;
+ const ui=resetPickupUpload(f),file=f.elements.uploadImage.files[0];if(file)await convertPickupUpload(f,file,ui);
+}
+async function convertPickupUpload(f,file,ui){
+ const {msg,im,download,ticket}=ui;
+
  let bitmap=null;
  try{
   if(file.size>25*1024*1024)throw Error('25MB 이하의 이미지 파일을 선택하세요.');
   if(file.type&&!['image/jpeg','image/png','image/webp'].includes(file.type))throw Error('JPG, PNG, WebP 파일만 지원합니다.');
-  const e=bannerAdminRows().find(x=>bannerKey(x)===f.dataset.key&&x.type==='pickup');if(!e)throw Error('캐릭터 정보를 찾을 수 없습니다.');
-  const k=pickupCharacterKey(e),key=Object.hasOwn(pickupBannerLibrary.aliases,k)?pickupBannerLibrary.aliases[k]:k;
-  const split=key.indexOf('|'),gid=key.slice(0,split),name=key.slice(split+1);
-  if(!/^[a-z0-9_-]+$/.test(gid)||!name||name.includes('|'))throw Error('캐릭터 이름 또는 게임 ID를 확인하세요.');
+  const {gid,name,uid,token}=await pickupUploadIdentity(f);
   msg.textContent='WebP 변환 중…';
   bitmap=await createImageBitmap(file,{imageOrientation:'from-image'});
   if(bitmap.width*bitmap.height>40000000)throw Error('이미지가 너무 큽니다.');
@@ -1062,8 +1078,7 @@ async function preparePickupUpload(f){
   const c=document.createElement('canvas');c.width=w;c.height=h;const ctx=c.getContext('2d');if(!ctx)throw Error('이미지 변환을 지원하지 않는 브라우저입니다.');
   ctx.imageSmoothingQuality='high';ctx.drawImage(bitmap,0,0,w,h);
   const blob=await new Promise(resolve=>c.toBlob(resolve,'image/webp',0.85));if(!blob||blob.type!=='image/webp')throw Error('WebP 변환에 실패했습니다.');
-  const uid=(await pickupHash(new TextEncoder().encode(key))).slice(0,16),hash=(await pickupHash(await blob.arrayBuffer())).slice(0,12),token=pickupUploadNameToken(name);
-  if(new TextEncoder().encode(gid+'~'+token+'~'+uid+'~temporary~'+hash+'.webp').length>240)throw Error('캐릭터 이름이 너무 깁니다.');
+  const hash=(await pickupHash(await blob.arrayBuffer())).slice(0,12);
   if(ticket!==pickupUploadTicket||!f.isConnected||!adminUnlocked)return;
   const preview=URL.createObjectURL(blob);pickupUploadPrepared={ticket,form:f,blob,preview,gid,token,uid,hash,w,h};
   im.src=preview;im.hidden=false;download.disabled=false;
@@ -1071,11 +1086,50 @@ async function preparePickupUpload(f){
  }catch(err){if(ticket===pickupUploadTicket&&f.isConnected)msg.textContent=String(err.message||err)}
  finally{bitmap?.close()}
 }
-function downloadPickupUpload(f){
+async function preparePickupUrl(f){
+ const ui=resetPickupUpload(f),{ticket,msg,im,download}=ui;
+ f.elements.uploadImage.value='';
+ let u;
+ try{
+  u=new URL(f.elements.uploadUrl.value.trim());
+  if(u.protocol!=='https:'||u.username||u.password||(u.port&&u.port!=='443')||u.href.length>3000)throw Error('공개 HTTPS 이미지 주소를 입력하세요.');
+  if(u.hostname==='pbs.twimg.com'&&u.pathname.startsWith('/media/'))u.searchParams.set('name','orig');
+ }catch{msg.textContent='공개 HTTPS 이미지 주소를 입력하세요.';return}
+ const current=()=>ticket===pickupUploadTicket&&f.isConnected&&adminUnlocked;
+ msg.textContent='이미지 가져오는 중…';
+ const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),15000);
+ try{
+  const response=await fetch(u.href,{mode:'cors',credentials:'omit',referrerPolicy:'no-referrer',signal:controller.signal});
+  if(!response.ok)throw Error('HTTP '+response.status);
+  const type=(response.headers.get('content-type')||'').split(';')[0].toLowerCase();
+  if(type&&!['image/jpeg','image/png','image/webp','application/octet-stream'].includes(type))throw Error('직접 이미지 주소가 아닙니다.');
+  const reader=response.body?.getReader();if(!reader)throw Error('이미지 읽기 실패');
+  const chunks=[];let size=0;
+  for(;;){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>25*1024*1024){await reader.cancel();throw Error('25MB 초과')};chunks.push(value)}
+  if(!current())return;
+  await convertPickupUpload(f,new Blob(chunks,{type:type==='application/octet-stream'?'':type}),ui);
+ }catch(err){
+  if(!current())return;
+  try{
+   const identity=await pickupUploadIdentity(f);if(!current())return;
+   pickupUploadPrepared={ticket,form:f,...identity,requestUrl:u.href};
+   download.disabled=false;download.textContent='URL 등록 요청 다운로드';
+   msg.textContent='브라우저에서 직접 읽지 못했습니다. 공개 공식 이미지 주소라면 URL 등록 요청 파일을 다운로드해 GitHub 폴더에 올리세요. 지원되지 않는 주소는 이미지 파일을 직접 첨부해 주세요.';
+   im.src=u.href;im.referrerPolicy='no-referrer';im.hidden=false;im.onerror=()=>{im.hidden=true};
+  }catch(e){if(current())msg.textContent=String(e.message||e)}
+ }finally{clearTimeout(timer)}
+}
+async function downloadPickupUpload(f){
  const a=pickupUploadPrepared;if(!adminUnlocked||!a||a.form!==f||a.ticket!==pickupUploadTicket)return;
  const kind=f.elements.uploadKind.value;if(!['official','temporary'].includes(kind))return;
- const name=[a.gid,a.token,a.uid,kind,a.hash].join('~')+'.webp';
- const url=URL.createObjectURL(a.blob),link=document.createElement('a');link.href=url;link.download=name;link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+ let blob=a.blob,hash=a.hash,ext='webp';
+ if(a.requestUrl){
+  blob=new Blob([JSON.stringify({schema:1,game:a.gid,name:a.name,kind,url:a.requestUrl})],{type:'application/json'});
+  hash=(await pickupHash(await blob.arrayBuffer())).slice(0,12);ext='json';
+ }
+ if(a!==pickupUploadPrepared||!adminUnlocked||!f.isConnected)return;
+ const name=[a.gid,a.token,a.uid,kind,hash].join('~')+'.'+ext;
+ const url=URL.createObjectURL(blob),link=document.createElement('a');link.href=url;link.download=name;link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
  f.querySelector('#pickupUploadMessage').textContent='다운로드 준비 완료 · 파일 이름을 변경하지 말고 GitHub에 업로드하세요: '+name;
 }
 
