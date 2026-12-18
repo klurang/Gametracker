@@ -20,6 +20,7 @@ on:
     branches: [main]
 permissions:
   contents: write
+  actions: read
   pages: write
   id-token: write
 concurrency:
@@ -38,10 +39,10 @@ jobs:
       - run: python scripts/collect_nte.py --test
       - run: python scripts/collect_silver.py --test
       - run: python scripts/collect_codes.py --test
-      - name: Prepare shared browser and video dependencies
+      - name: Prepare shared browser dependencies
         if: (github.event_name == 'workflow_dispatch' && (inputs.task == 'all' || inputs.task == 'news')) || (github.event.schedule == '23 0,6,12,18 * * *' || github.event.schedule == '23 1-5,7-11,13-17,19-23 * * *')
         run: |
-          python -m pip install playwright==1.51.0 Pillow beautifulsoup4 yt-dlp
+          python -m pip install playwright==1.51.0 Pillow beautifulsoup4
           sudo apt-get install -y tesseract-ocr tesseract-ocr-kor tesseract-ocr-eng || true
           python -m playwright install --with-deps --only-shell chromium
         continue-on-error: true
@@ -60,11 +61,32 @@ jobs:
             python scripts/collect_status.py --parallel "${targets[@]}"
           fi
         continue-on-error: true
-      - name: Collect official YouTube videos
-        if: (github.event_name == 'workflow_dispatch' && (inputs.task == 'all' || inputs.task == 'videos')) || (github.event.schedule == '23 0,6,12,18 * * *' || github.event.schedule == '23 1-5,7-11,13-17,19-23 * * *')
+      - name: Restore recent YouTube display data
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          python -m pip install yt-dlp
-          python scripts/collect_status.py videos
+          run_id=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=gametracker-youtube-display-v1&per_page=50" --jq '[.artifacts[] | select(.expired == false)] | sort_by(.created_at) | last | .workflow_run.id // empty') || run_id=""
+          if [[ "$run_id" =~ ^[0-9]+$ ]]; then
+            gh run download "$run_id" --name gametracker-youtube-display-v1 --dir .youtube-cache || true
+          fi
+        continue-on-error: true
+      - name: Collect official YouTube videos
+        id: youtube
+        if: (github.event_name == 'workflow_dispatch' && (inputs.task == 'all' || inputs.task == 'videos')) || (github.event.schedule == '23 0,6,12,18 * * *' || github.event.schedule == '23 1-5,7-11,13-17,19-23 * * *')
+        env:
+          YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
+        run: python scripts/collect_status.py videos
+        continue-on-error: true
+      - name: Save recent YouTube display data
+        if: steps.youtube.outcome == 'success' && hashFiles('.youtube-cache/channels.json') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: gametracker-youtube-display-v1
+          path: .youtube-cache/channels.json
+          include-hidden-files: true
+          retention-days: 7
+          overwrite: true
+          if-no-files-found: error
         continue-on-error: true
       - name: Import administrator pickup image uploads
         if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && (inputs.task == 'all' || inputs.task == 'uploads')) || (github.event.schedule == '23 0,6,12,18 * * *' || github.event.schedule == '23 1-5,7-11,13-17,19-23 * * *')
@@ -100,7 +122,6 @@ jobs:
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add data/nte.json data/news.json data/codes.json data/silver.json
-          if [ -f data/videos.json ]; then git add data/videos.json; fi
           if [ -f data/collection-status.json ]; then git add data/collection-status.json; fi
           if [ -f data/silver-collector-cache.json ]; then git add data/silver-collector-cache.json; fi
           if [ -d data/silver-banners ]; then git add data/silver-banners; fi
@@ -152,6 +173,8 @@ jobs:
           if [ -f data/banner-overrides.json ]; then cp data/banner-overrides.json _site/data/; fi
           if [ -f data/pickup-banner-index.json ]; then cp data/pickup-banner-index.json _site/data/; fi
           if [ -d data/pickup-banners ]; then cp -r data/pickup-banners _site/data/; fi
+      - name: Apply YouTube display data
+        run: python scripts/collect_videos.py --publish _site/data
       - uses: actions/upload-pages-artifact@v5
         with:
           path: _site
