@@ -6,6 +6,28 @@ from urllib.error import HTTPError, URLError
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]; DATA=ROOT/'data/silver.json'
 BASE='https://silverpalace.elementagames.com/ko-kr/'
+CACHE_PATH=ROOT/'data/silver-collector-cache.json'
+CACHE_TTL=6*3600
+def load_cache():
+ try:
+  cache=json.loads(CACHE_PATH.read_text())
+  if cache.get('schema')==1 and all(isinstance(cache.get(k),dict) for k in ('cards','details','ocr')):return cache
+ except (OSError,ValueError,AttributeError):pass
+ return {'schema':1,'cards':{},'details':{},'ocr':{}}
+def fresh(record,now=None):
+ try:return 0<=(time.time() if now is None else now)-record['checked']<CACHE_TTL
+ except (KeyError,TypeError):return False
+def save_cache(cache):
+ # Local repository-only cache, not published to Pages.
+ for key,limit in (('cards',300),('details',300),('ocr',100)):
+  cache[key]=dict(sorted(cache[key].items(),key=lambda it:it[1].get('checked',0),reverse=True)[:limit])
+ tmp=CACHE_PATH.with_suffix('.tmp');tmp.write_text(json.dumps(cache,ensure_ascii=False,indent=2)+'\n');tmp.replace(CACHE_PATH)
+def list_dates(text):
+ lines=[x.strip() for x in text.splitlines() if x.strip()]
+ return {lines[i+2]:lines[i] for i in range(len(lines)-2) if re.fullmatch(r'\d{4}-\d{2}-\d{2}',lines[i]) and lines[i+1] in ('뉴스','공지사항','이벤트')}
+def card_key(title,date,thumbnail):
+ return hashlib.sha256(json.dumps([title,date,thumbnail],ensure_ascii=False).encode()).hexdigest()
+
 KST=dt.timezone(dt.timedelta(hours=9)); LAUNCH='2026-12-14T12:00'
 class Page(HTMLParser):
  def __init__(self): super().__init__(convert_charrefs=True); self.parts=[]; self.links=[]; self.skip=0
@@ -114,12 +136,10 @@ def youtube_page_rows(raw):
  return out
 
 def youtube():
- for attempt in range(2):
-  try:
-   rows=youtube_rss();print('Silver YouTube source: RSS',flush=True);return rows
-  except (HTTPError,URLError,TimeoutError,ET.ParseError) as exc:
-   print('Silver YouTube RSS attempt',attempt+1, str(exc)[:120],flush=True)
-   if attempt==0:time.sleep(2)
+ try:
+  rows=youtube_rss();print('Silver YouTube source: RSS',flush=True);return rows
+ except (HTTPError,URLError,TimeoutError,ET.ParseError) as exc:
+  print('Silver YouTube RSS unavailable:',str(exc)[:120],flush=True)
  url='https://www.youtube.com/channel/'+CHANNEL+'/streams'
  with urllib.request.urlopen(urllib.request.Request(url,headers={'User-Agent':'Mozilla/5.0','Accept-Language':'ko-KR,ko;q=0.9'}),timeout=8) as r:raw=r.read(5_000_001)
  if len(raw)>5_000_000:raise ValueError('channel page too large')
@@ -270,9 +290,10 @@ def card_banner(row,thumbnail,url):
   return {**row,'image':thumbnail,'imageSource':url,'imageKind':'official-card'}
  return row
 
-def click_discovery(deadline=None):
+def click_discovery(deadline=None,cache=None):
  from playwright.sync_api import sync_playwright
  found=set(); thumbnails={}; seen_titles=set(); deadline=deadline or time.monotonic()+150
+ cache=cache if cache is not None else load_cache(); cards=cache["cards"]
  with sync_playwright() as pw:
   browser=pw.chromium.launch(headless=True)
   context=browser.new_context(locale='ko-KR')
@@ -319,6 +340,7 @@ def click_discovery(deadline=None):
      titles=load(category,n)
      if not titles:break
      print('Silver category:',category,'page=',n,'titles=',len(titles),flush=True)
+     dates=list_dates(page.locator('body').inner_text(timeout=2500))
      for title in titles[:6]:
       if time.monotonic()>=deadline:
        print('Silver category unavailable:',category,n,'discovery budget reached',flush=True);break
@@ -331,6 +353,13 @@ def click_discovery(deadline=None):
        heading=page.locator('h3').filter(has_text=re.compile('^'+re.escape(title)+'$')).last
        if not heading.count():continue
        thumb=card_image(heading)
+       date=dates.get(title,'')
+       key=card_key(title,date,thumb)
+       record=cards.get(key,{})
+       if date and fresh(record) and re.fullmatch(r'\d+',str(record.get('id',''))):
+        i=str(record['id']);found.add(i);seen_titles.add(title)
+        if thumb and (i not in thumbnails or category=='이벤트'):thumbnails[i]=thumb
+        print('Silver card cache hit:',title,i,flush=True);continue
        previous=set(context.pages);activate(heading);target=page;hit=set()
        for _ in range(16):
         if time.monotonic()>=deadline:break
@@ -342,6 +371,10 @@ def click_discovery(deadline=None):
        if hit and urllib.parse.urlparse(target.url).hostname=='silverpalace.elementagames.com':
         found.update(hit)
         seen_titles.add(title)
+        if date and len(hit)==1:
+         i=next(iter(hit)); cards[key]={'id':i,'title':title,'checked':time.time()}
+         # New/changed list fingerprint or periodic card refresh forces a fresh detail.
+         cache['details'].pop(i,None)
         for i in hit:
          if thumb and (i not in thumbnails or category=='이벤트'):thumbnails[i]=thumb
         print('Silver card found:',title,sorted(hit),'thumbnail=',bool(thumb),flush=True)
@@ -415,9 +448,10 @@ def chart_text_rows(text,url):
   out.append(entry(kind,m[2].strip(),a.isoformat(),b.isoformat(),url,**extra))
  return out
 
-def image_schedule_rows(images,url):
+def image_schedule_rows(images,url,cache=None):
  import subprocess,tempfile
  out=[]
+ cache=cache if cache is not None else load_cache()
  for im in images[:2]:
   src=im.get('src',''); host=urllib.parse.urlparse(src).hostname
   if src in (CHART_URL,EVENT_CHART) or host!='s.elementagames.com' or not src.startswith('https://'):continue
@@ -425,6 +459,13 @@ def image_schedule_rows(images,url):
   try:
    with urllib.request.urlopen(src,timeout=6) as r: data=r.read(12_000_001)
    if len(data)>12_000_000:continue
+   key=hashlib.sha256(data+b'\0'+url.encode()+b'\0'+src.encode()).hexdigest()
+   record=cache['ocr'].get(key,{})
+   if isinstance(record.get('rows'),list):
+    rows=record['rows'];out.extend(rows)
+    print('Silver image OCR cache hit:',len(rows),'source=',src,flush=True)
+    if not rows:print('Silver image OCR review required: ambiguous layout or missing explicit dates',flush=True)
+    continue
    with tempfile.TemporaryDirectory() as td:
     f=Path(td)/'chart';f.write_bytes(data)
     # Require matching independently segmented OCR results before registering.
@@ -437,6 +478,7 @@ def image_schedule_rows(images,url):
     rows=[r for r in readings[0] if r['id'] in agreed and r==agreed[r['id']]]
     for r in rows:r['imageSource']=src
     out.extend(rows)
+    cache['ocr'][key]={'checked':time.time(),'rows':rows}
     print('Silver image OCR auto accepted:',len(rows),'source=',src,flush=True)
     if not rows:print('Silver image OCR review required: ambiguous layout or missing explicit dates',flush=True)
   except Exception as exc:print('Silver image OCR unavailable:',str(exc)[:120],flush=True)
@@ -469,13 +511,31 @@ def official_broadcast_rows(text,url,raw=''):
 def main():
  started=time.monotonic()
  old=json.loads(DATA.read_text()); events={e['id']:dict(e) for e in old['events']}; ids={'258','306','282','244','230','210'}; discovered=set(); thumbnails={}; errors=0; parsed=0
- reviewed_chart(events)
+ cache=load_cache(); reviewed_chart(events)
+ def stage(label):
+  print(f'Silver timing {label}: {time.monotonic()-started:.1f}s elapsed',flush=True)
+ def apply_rows(rows):
+  nonlocal parsed
+  for row in rows:
+   row=dict(row)
+   prior=next((e for e in events.values() if e.get('type')==row['type'] and e.get('title')==row['title'] and e.get('start','')[:10]==row['start'][:10]),{})
+   if prior:row['id']=prior['id']
+   events[row['id']]=merge(prior,row);parsed+=1
  try:
-  new_ids, thumbnails=click_discovery(started+150); discovered.update(new_ids)
+  new_ids, thumbnails=click_discovery(started+150,cache); discovered.update(new_ids)
  except Exception as exc:
   print('Silver discovery unavailable:',str(exc).splitlines()[0][:200]);errors+=1
+ stage('listing')
  try:
-  for url,text,raw,images in rendered_pages([BASE+'newsDetail?id='+i for i in (['210']+sorted((ids|set(thumbnails)) - {'210'},key=int,reverse=True)+sorted(discovered-ids-set(thumbnails),key=int,reverse=True))[:25]]):
+  # New and changed posts first, then expired/hardcoded historical posts.
+  ordered=sorted(discovered,key=int,reverse=True)+['210']+sorted(ids-discovered-{'210'},key=int,reverse=True)
+  ordered=list(dict.fromkeys(ordered))[:25]; pending=[]
+  for i in ordered:
+   record=cache['details'].get(i,{})
+   if fresh(record) and isinstance(record.get('rows'),list):
+    apply_rows(record['rows']);print('Silver detail cache hit:',i,'rows=',len(record['rows']),flush=True)
+   else:pending.append(BASE+'newsDetail?id='+i)
+  for url,text,raw,images in rendered_pages(pending) if pending else ():
    if time.monotonic()-started>245:
     print('Silver detail budget reached; retaining prior records');break
    rows=parse(text,url,raw,images)
@@ -485,17 +545,27 @@ def main():
     original=schedule_rows[0]; rows=[card_banner(r,thumbnails[detail_id],url) if r is original else r for r in rows]
    extra=official_broadcast_rows(text,url,raw)
    rows.extend(r for r in extra if not any(x["id"]==r["id"] for x in rows))
-   if images and '버전 일정표' in text and time.monotonic()-started<210:
-    rows.extend(image_schedule_rows(images,url))
+   # If OCR is necessary, run it even if the discovery consumed time; don't cache
+   # a chart whose OCR was skipped or failed. Time limits still apply.
+   chart=bool(images and '버전 일정표' in text)
+   if chart and time.monotonic()-started<210:
+    rows.extend(image_schedule_rows(images,url,cache))
    if images and (rows or re.search('버전 일정표|특별 방송',text)):
     print('Silver article image candidates:',url, json.dumps(images,ensure_ascii=False)[:1800],flush=True)
    print('Silver browser detail:',url,'parsed=',len(rows),flush=True)
-   for row in rows:
-    prior=next((e for e in events.values() if e.get('type')==row['type'] and e.get('title')==row['title'] and e.get('start','')[:10]==row['start'][:10]),{})
-    if prior:row['id']=prior['id']
-    events[row['id']]=merge(prior,row);parsed+=1
+   apply_rows(rows)
+   # Empty results may be cached only when the article title was verified
+   # from its own list card and appears as a full line in the loaded article.
+   known_titles={v.get('title') for v in cache['cards'].values() if v.get('id')==detail_id and fresh(v)}
+   verified_title=bool(known_titles & {line.strip() for line in text.splitlines() if line.strip()}) and len(text)>500
+   known_chart=chart and all(im.get('src') in (CHART_URL,EVENT_CHART) for im in images)
+   if detail_id and ((rows or verified_title) and not chart or known_chart):
+    cache['details'][detail_id]={'checked':time.time(),'rows':rows}
  except Exception as exc:
   print('Silver browser detail unavailable:',str(exc).splitlines()[0][:200]);errors+=1
+ stage('details')
+ try:save_cache(cache)
+ except OSError as exc:print('Silver cache write unavailable:',str(exc)[:120],flush=True)
  try:
   if time.monotonic()-started>=255:raise TimeoutError('collection budget reached')
   videos=youtube();print('Silver YouTube OK:',len(videos),'supported entries',flush=True)
@@ -508,7 +578,8 @@ def main():
  for e in events.values():
   if e.get('type')=='broadcast' and e.get('title')=='정식 출시 프리뷰 특별 방송' and e.get('start','')[:10]=='2026-12-05':
    if not e.get('url'):e['url']=BASE+'newsDetail?id=230'
- print('Silver v1.19 official notice broadcast fallback enabled; OCR requires explicit matching rows',flush=True)
+ stage('youtube')
+ print('Silver v1.20 official notice broadcast fallback enabled; OCR requires explicit matching rows',flush=True)
  print('Silver card thumbnails:',len(thumbnails),flush=True)
  print('Silver stored official card banners:',sum(e.get('imageKind')=='official-card' for e in events.values()),flush=True)
  for e in events.values():
@@ -559,7 +630,7 @@ def test():
 if __name__=='__main__':
  if '--test' in sys.argv:test()
  else:
-  print('Silver v1.19: event-card-first discovery; 300-second safety limit',flush=True)
+  print('Silver v1.20: cached event-card discovery; 300-second safety limit',flush=True)
   signal.alarm(300)
   try:main()
   finally:signal.alarm(0)

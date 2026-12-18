@@ -145,6 +145,37 @@ def youtube():
   result+=video_entries(e.findtext('a:title',default='',namespaces=ATOM),e.findtext('m:group/m:description',default='',namespaces=ATOM),'https://www.youtube.com/watch?v='+vid,int(published[:4]))
  return result
 
+def youtube_fallback():
+ # Limited public metadata fallback, retaining explicit schedule date rules.
+ from collect_videos import full_metadata
+ from concurrent.futures import ThreadPoolExecutor
+ import subprocess
+ candidates=[]; complete=True
+ def listing(tab):
+  result=subprocess.run([sys.executable,'-m','yt_dlp','--flat-playlist','--playlist-end','10','--dump-single-json','--retries','0','--extractor-retries','0','--socket-timeout','8','https://www.youtube.com/@NTE_KO/'+tab],capture_output=True,text=True,timeout=20)
+  if result.returncode:raise RuntimeError(result.stderr[-250:])
+  doc=json.loads(result.stdout)
+  if doc.get('channel_id')!=CHANNEL:raise ValueError('Unexpected channel')
+  return [x['id'] for x in doc.get('entries',[]) if x and re.fullmatch(r'[A-Za-z0-9_-]{11}',x.get('id') or '') and re.search(r'\d+\.\d+\s*버전',x.get('title') or '')][:2]
+ def inspect(vid):
+  m=full_metadata(vid)
+  if m.get('channel_id')!=CHANNEL:raise ValueError('Unexpected video channel')
+  date=m.get('upload_date') or ''
+  if not re.fullmatch(r'\d{8}',date):raise ValueError('Missing verified publication date')
+  return video_entries(m.get('title') or '',m.get('description') or '', 'https://www.youtube.com/watch?v='+vid,int(date[:4]))
+ with ThreadPoolExecutor(max_workers=2) as pool:
+  jobs=[pool.submit(listing,tab) for tab in ('videos','streams')]
+  for job in jobs:
+   try:candidates.extend(job.result())
+   except Exception as exc:complete=False;print('NTE YouTube fallback listing:',str(exc)[:140],flush=True)
+ rows=[]
+ with ThreadPoolExecutor(max_workers=3) as pool:
+  for job in [pool.submit(inspect,vid) for vid in dict.fromkeys(candidates)]:
+   try:rows.extend(job.result())
+   except Exception as exc:complete=False;print('NTE YouTube fallback detail:',str(exc)[:140],flush=True)
+ if not candidates or not complete:print('YouTube unavailable: partial metadata fallback',flush=True)
+ print('NTE YouTube fallback verified:',len(rows),'schedule entries',flush=True)
+ return rows
 def merge(merged,e):
  k=e['id']; typ=e['type']
  for oldkey,prior in list(merged.items()):
@@ -195,7 +226,11 @@ if not found:raise SystemExit('No supported date ranges found; existing data ret
 try:
  videos=youtube();print('YouTube OK:',len(videos),'supported entries')
  for e in videos:found.setdefault(e['id'],e)
-except Exception as exc:print('YouTube unavailable:',type(exc).__name__,str(exc)[:200])
+except Exception as exc:
+ print('NTE YouTube RSS unavailable:',type(exc).__name__,str(exc)[:200],flush=True)
+ try:
+  for e in youtube_fallback():found.setdefault(e['id'],e)
+ except Exception as fallback:print('YouTube unavailable:',type(fallback).__name__,str(fallback)[:200],flush=True)
 # Verified past broadcast, retained even if the rolling feed no longer contains it.
 seed=entry('broadcast','1.6 버전 특별 방송','2026-12-09T20:30','','https://www.youtube.com/watch?v=NVOMzgo9Bl4')
 found.setdefault(seed['id'],seed)

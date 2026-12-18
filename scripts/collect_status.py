@@ -1,12 +1,16 @@
 """Run an existing collector, retaining independent attempt and content-change history."""
+from concurrent.futures import ThreadPoolExecutor
+from threading import Lock
 import datetime as dt
 import json
 import re
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 STATUS = Path('data/collection-status.json')
+STATUS_LOCK = Lock()
 TARGETS = {'nte': ('collect_nte.py', 720), 'silver': ('collect_silver.py', 330), 'codes': ('collect_codes.py', 240), 'news': ('collect_news.py', 720), 'videos': ('collect_videos.py', 540)}
 
 def now():
@@ -59,6 +63,7 @@ def main(key):
     script, timeout = TARGETS[key]
     before = snapshot(key)
     started = now()
+    clock = time.monotonic()
     try:
         commands = [[sys.executable, '-u', 'scripts/collector_retry.py', script]]
         if key == 'news':
@@ -79,25 +84,34 @@ def main(key):
     finished = now()
     after = snapshot(key)
     status = classify(key, rc, output, after is not None)
-    doc = read(STATUS)
-    if not isinstance(doc, dict) or doc.get('schema') != 1 or not isinstance(doc.get('collectors'), dict):
-        doc = {'schema': 1, 'collectors': {}}
-    prior = doc['collectors'].get(key, {})
-    changed = after is not None and before != after
-    row = {**prior, 'lastStarted': started, 'lastAttempt': finished, 'status': status, 'exitCode': rc, 'changed': changed}
-    if key == 'news':
-        row['summary'] = news_summary(output) if status != 'error' else None
-    if key == 'videos':
-        row['summary'] = {'message': '; '.join(x for x in output.splitlines() if x.startswith('Official videos ') and (' OK:' in x or ' unavailable:' in x))[:500]}
-    if changed: row['lastChanged'] = finished
-    if status == 'ok': row['lastSuccess'] = finished
-    doc['collectors'][key] = row
-    STATUS.parent.mkdir(parents=True, exist_ok=True)
-    tmp = STATUS.with_suffix('.tmp')
-    tmp.write_text(json.dumps(doc, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
-    tmp.replace(STATUS)
-    print(f'Collection status: {key} {status}; changed={changed}', flush=True)
+    with STATUS_LOCK:
+        doc = read(STATUS)
+        if not isinstance(doc, dict) or doc.get('schema') != 1 or not isinstance(doc.get('collectors'), dict):
+            doc = {'schema': 1, 'collectors': {}}
+        prior = doc['collectors'].get(key, {})
+        changed = after is not None and before != after
+        row = {**prior, 'lastStarted': started, 'lastAttempt': finished, 'status': status, 'exitCode': rc, 'changed': changed}
+        if key == 'news':
+            row['summary'] = news_summary(output) if status != 'error' else None
+        if key == 'videos':
+            row['summary'] = {'message': '; '.join(x for x in output.splitlines() if x.startswith('Official videos ') and (' OK:' in x or ' unavailable:' in x))[:500]}
+        if changed: row['lastChanged'] = finished
+        if status == 'ok': row['lastSuccess'] = finished
+        doc['collectors'][key] = row
+        STATUS.parent.mkdir(parents=True, exist_ok=True)
+        tmp = STATUS.with_suffix('.tmp')
+        tmp.write_text(json.dumps(doc, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+        tmp.replace(STATUS)
+    print(f'Collection status: {key} {status}; changed={changed}; elapsed={time.monotonic()-clock:.1f}s', flush=True)
     return 0 if key == 'videos' and status == 'partial' else (rc if rc > 0 else (1 if status == 'error' else 0))
 
 if __name__ == '__main__':
-    sys.exit(main(sys.argv[1]))
+    args=sys.argv[1:]
+    if args and args[0]=='--parallel':
+        keys=list(dict.fromkeys(args[1:]))
+        if not keys or any(key not in TARGETS for key in keys):sys.exit('Invalid parallel collection targets')
+        print('Parallel collectors:', ', '.join(keys),flush=True)
+        with ThreadPoolExecutor(max_workers=min(4,len(keys))) as pool:
+            results=list(pool.map(main,keys))
+        sys.exit(int(any(results)))
+    sys.exit(main(args[0]))
