@@ -42,16 +42,26 @@
       "lastChanged": "2026-12-18T05:40:34.284839+00:00"
     },
     "videos": {
-      "lastStarted": "2026-12-18T08:48:23.363925+00:00",
-      "lastAttempt": "2026-12-18T08:48:26.137171+00:00",
+      "lastStarted": "2026-12-18T09:02:23.046666+00:00",
+      "lastAttempt": "2026-12-18T09:02:24.646788+00:00",
       "status": "ok",
       "exitCode": 0,
-      "changed": true,
+      "changed": false,
       "summary": {
         "message": "Official videos nte OK: 315 archived entries; Official videos silver OK: 55 archived entries"
       },
       "lastChanged": "2026-12-18T08:48:26.137171+00:00",
-      "lastSuccess": "2026-12-18T08:48:26.137171+00:00"
+      "lastSuccess": "2026-12-18T09:02:24.646788+00:00"
     }
+  },
+  "youtubeUsage": {
+    "schema": 1,
+    "since": "2026-12-18T09:02:24.646788+00:00",
+    "days": {
+      "2026-12-18": 7
+    },
+    "lastRunUnits": 7,
+    "lastRunAt": "2026-12-18T09:02:24.646788+00:00",
+    "limit": 10000
   }
 }
