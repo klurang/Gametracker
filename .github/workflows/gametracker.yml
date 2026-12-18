@@ -59,6 +59,12 @@ jobs:
           python -m pip install yt-dlp
           python scripts/collect_status.py videos
         continue-on-error: true
+      - name: Register and reuse official pickup banners
+        if: github.event_name == 'workflow_dispatch' || (github.event.schedule == '23 0,6,12,18 * * *' || github.event.schedule == '23 1-5,7-11,13-17,19-23 * * *')
+        run: |
+          python -m pip install Pillow
+          python scripts/collect_pickup_banners.py
+        continue-on-error: true
       - name: Collect NTE banners
         if: github.event_name == 'workflow_dispatch' || (github.event.schedule == '23 0,6,12,18 * * *' || github.event.schedule == '23 1-5,7-11,13-17,19-23 * * *')
         env:
@@ -86,6 +92,8 @@ jobs:
           if [ -d data/silver-banners ]; then git add data/silver-banners; fi
           if [ -f data/nte-banner-index.json ]; then git add data/nte-banner-index.json; fi
           if [ -d data/nte-banners ]; then git add data/nte-banners; fi
+          if [ -f data/pickup-banner-index.json ]; then git add data/pickup-banner-index.json; fi
+          if [ -d data/pickup-banners ]; then git add data/pickup-banners; fi
           if git diff --cached --quiet; then
             echo 'No data changes to save.'
             exit 0
@@ -127,6 +135,8 @@ jobs:
           if [ -f data/nte-banner-index.json ]; then cp data/nte-banner-index.json _site/data/; fi
           if [ -d data/nte-banners ]; then cp -r data/nte-banners _site/data/; fi
           if [ -f data/banner-overrides.json ]; then cp data/banner-overrides.json _site/data/; fi
+          if [ -f data/pickup-banner-index.json ]; then cp data/pickup-banner-index.json _site/data/; fi
+          if [ -d data/pickup-banners ]; then cp -r data/pickup-banners _site/data/; fi
       - uses: actions/upload-pages-artifact@v5
         with:
           path: _site
