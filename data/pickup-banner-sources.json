@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "games": {
+    "nte": {
+      "feed": "nte.json",
+      "x_account": "NTE_KO",
+      "pickup_keywords": ["한정 보드", "복각"],
+      "site_hosts": ["nte.perfectworld.com"],
+      "image_hosts": [],
+      "formal_card_feed": false
+    },
+    "silver": {
+      "feed": "silver.json",
+      "x_account": "SilverPalace_KO",
+      "pickup_keywords": ["픽업", "기간 한정"],
+      "site_hosts": ["silverpalace.elementagames.com"],
+      "image_hosts": ["s.elementagames.com"],
+      "formal_card_feed": true
+    }
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "aliases": {},
+  "entries": {
+    "nte|exe": {
+      "height": 1080,
+      "id": "nte-58f9519635cdbb55",
+      "kind": "official-x",
+      "name": "Exe",
+      "sha256": "ac560626cd82a8b9a0e151fc0c7bb735fe268e197bfdfac706f8fddaeb625e4d",
+      "source": "https://x.com/NTE_KO/status/2127221079290913087",
+      "url": "./data/pickup-banners/nte/nte-58f9519635cdbb55-ac560626cd82.webp",
+      "width": 1920
+    }
+  },
+  "schema": 1
+}
