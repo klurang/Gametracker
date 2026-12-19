@@ -138,19 +138,53 @@ def write_entry(index, game, name, kind, source, raw, w, h, root=ROOT):
     target[key] = {"id": ident, "name": name, "kind": kind, "source": source, "url": url, "width": w, "height": h, "sha256": digest}
     return True
 
+def event_key(game, event_id):
+    if not re.fullmatch(r"[a-z0-9_-]+", game) or not re.fullmatch(r"[a-zA-Z0-9_-]{1,160}", event_id):
+        raise ValueError("Invalid event identity")
+    return f"{game}:event:{event_id}"
+
+
+def write_event(index, game, event_id, raw, w, h, root):
+    key = event_key(game, event_id)
+    uid = hashlib.sha256(key.encode()).hexdigest()[:16]
+    digest = hashlib.sha256(raw).hexdigest()
+    url = f"./data/pickup-banners/{game}/event-{uid}.webp"
+    path = asset_path(url, root)
+    entries = index.setdefault("eventEntries", {})
+    if entries.get(key, {}).get("sha256") == digest and path.is_file() and path.read_bytes() == raw:
+        return "already_registered"
+    # One stable file per occurrence. The client uses the digest to refresh its cache.
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(".tmp")
+    tmp.write_bytes(raw)
+    tmp.replace(path)
+    entries[key] = {"kind": "event", "url": url, "width": w, "height": h, "sha256": digest}
+    return "event"
+
+
 def parse_upload_name(filename, index):
     # The full normalized name is encoded in the basename; both hashes are verified.
-    match = re.fullmatch(r"([a-z0-9_-]+)~([^~]+)~([a-f0-9]{16})~(official|temporary)~([a-f0-9]{12})\.(?:webp|json)", filename)
+    match = re.fullmatch(r"([a-z0-9_-]+)~([^~]+)~([a-f0-9]{16})~(official|temporary|event)~([a-f0-9]{12})\.(?:webp|json)", filename)
     if not match:
         raise ValueError("Filename must come from the admin download")
     game, token, uid, mode, digest = match.groups()
     name = unquote(token, errors="strict")
+    if mode == "event":
+        key = event_key(game, name)
+        if uid != hashlib.sha256(key.encode()).hexdigest()[:16]:
+            raise ValueError("Event ID mismatch")
+        return game, name, mode, digest
     key = character_key(game, name)
     if key != canonical(index, game, name) or uid != identity(key).rsplit("-",1)[-1]:
         raise ValueError("Character ID mismatch; download again from the administrator page")
     return game, name, mode, digest
 
-def convert_admin_url_image(data):
+def valid_upload_size(w, h, event):
+    return (0 < w <= 1920 and 0 < h <= 1080 and
+            (event or (w >= 500 and h >= 240 and 1.25 <= w/h <= 3.5)))
+
+
+def convert_admin_url_image(data, event=False):
     if len(data) > LIMIT:
         raise ValueError("Image too large")
     with Image.open(BytesIO(data)) as original:
@@ -162,7 +196,7 @@ def convert_admin_url_image(data):
         w,h = im.size
         scale = min(1, 1920/w, 1080/h)
         w,h = max(1,round(w*scale)),max(1,round(h*scale))
-        if not (500<=w<=1920 and 240<=h<=1080 and 1.25<=w/h<=3.5):
+        if not valid_upload_size(w,h,event):
             raise ValueError("Not a suitable landscape banner")
         im = im.convert("RGBA" if "A" in im.getbands() or "transparency" in im.info else "RGB")
         if im.size != (w,h):
@@ -180,6 +214,7 @@ def allowed_upload_hosts(game, root=ROOT):
 
 def import_upload(index, path, root=ROOT):
     game, name, mode, digest = parse_upload_name(path.name, index)
+    event = mode == "event"
     if path.stat().st_size > (8192 if path.suffix==".json" else LIMIT):
         raise ValueError("Upload too large")
     raw = path.read_bytes()
@@ -195,19 +230,21 @@ def import_upload(index, path, root=ROOT):
         hosts=allowed_upload_hosts(game,root)
         if not isinstance(url,str) or len(url)>3000 or not safe_url(url,hosts):
             raise ValueError("URL host not registered; use direct image file upload")
-        if stored(index,game,name,root):
+        if not event and stored(index,game,name,root):
             return "already_official"
-        raw,w,h=convert_admin_url_image(download(url,hosts))
+        raw,w,h=convert_admin_url_image(download(url,hosts),event)
         # Keep query parameters out of public source metadata.
         source="admin-url:"+urlsplit(url).hostname
     else:
         with Image.open(BytesIO(raw)) as im:
             w,h=im.size
-            if im.format!="WEBP" or getattr(im,"is_animated",False) or not (500<=w<=1920 and 240<=h<=1080 and 1.25<=w/h<=3.5):
+            if im.format!="WEBP" or getattr(im,"is_animated",False) or not valid_upload_size(w,h,event):
                 raise ValueError("Invalid WebP dimensions or format")
             im.load()
-        if stored(index,game,name,root):
+        if not event and stored(index,game,name,root):
             return "already_official"
+    if event:
+        return write_event(index,game,name,raw,w,h,root)
     if write_entry(index,game,name,kind,source,raw,w,h,root):
         return kind
     return "already_registered"
