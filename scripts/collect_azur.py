@@ -142,7 +142,12 @@ def main():
     updates=dict(v for d in docs if official(d) and (v:=maintenance(d)))
     rows={e['id']:e for e in old.get('events',[])}
     for d in docs:
-        if e:=detail(d,updates):rows[e['id']]=e
+        if e:=detail(d,updates):
+            # Preserve a temporary crop for the same pickup when its notice is refreshed.
+            previous=rows.get(e['id'],{})
+            if not e.get('image') and previous.get('previewImage'):
+                e['previewImage']=previous['previewImage']
+            rows[e['id']]=e
     if not rows:raise ValueError('No verified Azur schedule rows')
     result={'schema':1,'game':'azur','mode':'automatic','events':sorted(rows.values(),key=lambda e:(e['start'],e['id']))}
     write(DATA/'azur.json',result)
