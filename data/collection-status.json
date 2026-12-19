@@ -2,30 +2,30 @@
   "schema": 1,
   "collectors": {
     "nte": {
-      "lastStarted": "2026-12-18T22:54:50.704753+00:00",
-      "lastAttempt": "2026-12-18T22:55:15.810298+00:00",
+      "lastStarted": "2026-12-19T02:21:10.511246+00:00",
+      "lastAttempt": "2026-12-19T02:21:35.714691+00:00",
       "status": "ok",
       "exitCode": 0,
       "changed": false,
-      "lastSuccess": "2026-12-18T22:55:15.810298+00:00",
+      "lastSuccess": "2026-12-19T02:21:35.714691+00:00",
       "lastChanged": "2026-12-18T06:14:38.680792+00:00"
     },
     "silver": {
-      "lastStarted": "2026-12-18T22:54:50.705155+00:00",
-      "lastAttempt": "2026-12-18T22:56:11.186294+00:00",
+      "lastStarted": "2026-12-19T02:21:10.511710+00:00",
+      "lastAttempt": "2026-12-19T02:22:16.543387+00:00",
       "status": "ok",
       "exitCode": 0,
       "changed": false,
-      "lastSuccess": "2026-12-18T22:56:11.186294+00:00"
+      "lastSuccess": "2026-12-19T02:22:16.543387+00:00"
     },
     "codes": {
-      "lastStarted": "2026-12-18T23:33:13.998811+00:00",
-      "lastAttempt": "2026-12-18T23:33:14.452850+00:00",
+      "lastStarted": "2026-12-19T02:21:10.512174+00:00",
+      "lastAttempt": "2026-12-19T02:21:10.730659+00:00",
       "status": "ok",
       "exitCode": 0,
       "changed": false,
       "lastChanged": "2026-12-16T12:47:42.031017+00:00",
-      "lastSuccess": "2026-12-18T23:33:14.452850+00:00"
+      "lastSuccess": "2026-12-19T02:21:10.730659+00:00"
     },
     "news": {
       "lastStarted": "2026-12-18T22:11:19.686138+00:00",
@@ -42,8 +42,8 @@
       "lastChanged": "2026-12-18T05:40:34.284839+00:00"
     },
     "videos": {
-      "lastStarted": "2026-12-18T22:56:13.327219+00:00",
-      "lastAttempt": "2026-12-18T22:56:15.064364+00:00",
+      "lastStarted": "2026-12-19T02:22:19.896169+00:00",
+      "lastAttempt": "2026-12-19T02:22:21.276687+00:00",
       "status": "ok",
       "exitCode": 0,
       "changed": false,
@@ -51,17 +51,17 @@
         "message": "Official videos nte OK: 315 archived entries; Official videos silver OK: 55 archived entries"
       },
       "lastChanged": "2026-12-18T08:48:26.137171+00:00",
-      "lastSuccess": "2026-12-18T22:56:15.064364+00:00"
+      "lastSuccess": "2026-12-19T02:22:21.276687+00:00"
     }
   },
   "youtubeUsage": {
     "schema": 1,
     "since": "2026-12-18T09:02:24.646788+00:00",
     "days": {
-      "2026-12-18": 42
+      "2026-12-18": 49
     },
     "lastRunUnits": 7,
-    "lastRunAt": "2026-12-18T22:56:15.064364+00:00",
+    "lastRunAt": "2026-12-19T02:22:21.276687+00:00",
     "limit": 10000
   }
 }
