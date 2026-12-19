@@ -1272,7 +1272,7 @@ async function adminRefresh(){if(!adminUnlocked)return;refreshWallManifest();con
 
 /* Static wallpapers: private IndexedDB image; shared game images from deployment manifest. */
 const WALL_KEY='gametracker-wallpaper-prefs',WALL_DEFAULT={opacity:70,brightness:70,blur:0};
-const WALL_RANGES={opacity:[20,100],brightness:[10,100],blur:[0,20]};
+const WALL_RANGES={opacity:[0,100],brightness:[0,100],blur:[0,20]};
 let wallPrefs={...WALL_DEFAULT},personalWallUrl='',wallManifest={},wallManifestLoaded=false,wallTarget='',wallLoadToken=0,wallPersonalBusy=false,wallPersonalError='',wallDbPromise;
 let adminWallGame='nte',adminWallPrepared=null,adminWallToken=0,adminWallBusy=false,adminWallError='';
 try{const p=JSON.parse(localStorage.getItem(WALL_KEY));for(const k of Object.keys(WALL_DEFAULT)){if(typeof p?.[k]==='number'&&Number.isFinite(p[k]))wallPrefs[k]=Math.max(WALL_RANGES[k][0],Math.min(WALL_RANGES[k][1],Math.round(p[k])))}}catch{}
