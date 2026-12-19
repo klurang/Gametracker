@@ -4,6 +4,48 @@
   "mode": "automatic",
   "events": [
     {
+      "id": "azur-17ac0f0e361b0b7a6029",
+      "game": "azur",
+      "type": "event",
+      "title": "[정식 출시 기념] 여정의 시작, 별빛 동행 이벤트 (11/26 ~ 별도 안내 시)",
+      "start": "2026-11-26",
+      "end": "",
+      "url": "https://azurpromilia.nexon.com/news/event/3588195",
+      "source": "azur-official",
+      "done": false,
+      "preview": false,
+      "startLabel": "정식 출시 후",
+      "image": "https://dszw1qtcnsa5e.cloudfront.net/community/20261126/eb7c4099-8fe5-4f75-a038-3916442e59e9/%EC%95%84%EC%A3%BC%EB%A5%B4%EB%B3%84%EB%B9%9B%EB%8F%99%ED%96%89.png"
+    },
+    {
+      "id": "azur-1d0bebc4af3e3dbbfb1f",
+      "game": "azur",
+      "type": "event",
+      "title": "황혼의 연무",
+      "start": "2026-11-26",
+      "end": "",
+      "url": "https://azurpromilia.nexon.com/news/event/3586627",
+      "source": "azur-official",
+      "done": false,
+      "preview": false,
+      "startLabel": "정식 출시 후",
+      "image": "https://dszw1qtcnsa5e.cloudfront.net/community/20261124/6e73e096-cfe5-4458-9467-132be06927ef/08.%ED%99%A9%ED%98%BC%EC%9D%98%EC%97%B0%EB%AC%B4.png"
+    },
+    {
+      "id": "azur-28ef6fa4b3947adee334",
+      "game": "azur",
+      "type": "event",
+      "title": "새싹의 여정",
+      "start": "2026-11-26",
+      "end": "",
+      "url": "https://azurpromilia.nexon.com/news/event/3586565",
+      "source": "azur-official",
+      "done": false,
+      "preview": false,
+      "startLabel": "정식 출시 후",
+      "image": "https://dszw1qtcnsa5e.cloudfront.net/community/20261124/43c7cc62-a464-4873-ba7a-6a2e4f25df77/06.%EC%83%88%EC%8B%B9%EC%9D%98%EC%97%AC%EC%A0%95.png"
+    },
+    {
       "id": "azur-343caf742e936eeb7b9e",
       "game": "azur",
       "type": "event",
@@ -14,7 +56,64 @@
       "source": "azur-official",
       "done": false,
       "preview": false,
-      "startLabel": "정식 출시 후"
+      "startLabel": "정식 출시 후",
+      "image": "https://dszw1qtcnsa5e.cloudfront.net/community/20261124/1256a825-025d-4163-ac29-cdb0754827cb/11.%EC%84%B1%EB%A6%BC%EC%9E%90%EC%97%AC%ED%96%89%EA%B8%B0.png"
+    },
+    {
+      "id": "azur-39a72bb80481e88deb3c",
+      "game": "azur",
+      "type": "event",
+      "title": "별빛이 내려준 선물",
+      "start": "2026-11-26",
+      "end": "",
+      "url": "https://azurpromilia.nexon.com/news/event/3586624",
+      "source": "azur-official",
+      "done": false,
+      "preview": false,
+      "startLabel": "정식 출시 후",
+      "image": "https://dszw1qtcnsa5e.cloudfront.net/community/20261124/00b9478d-9cd6-4c0d-a843-863f593dc41d/10.%EB%B3%84%EB%B9%9B%EC%9D%B4%EB%82%B4%EB%A0%A4%EC%A4%80%EC%84%A0%EB%AC%BC.png"
+    },
+    {
+      "id": "azur-6527f4bf0631ec0099c4",
+      "game": "azur",
+      "type": "event",
+      "title": "별빛의 도약",
+      "start": "2026-11-26",
+      "end": "",
+      "url": "https://azurpromilia.nexon.com/news/event/3586573",
+      "source": "azur-official",
+      "done": false,
+      "preview": false,
+      "startLabel": "정식 출시 후",
+      "image": "https://dszw1qtcnsa5e.cloudfront.net/community/20261124/d48be050-83ee-402b-abb6-3cbbf461ee2f/05.%EB%B3%84%EB%B9%9B%EC%9D%98%EB%8F%84%EC%95%BD.png"
+    },
+    {
+      "id": "azur-96d476026931a9b010ee",
+      "game": "azur",
+      "type": "event",
+      "title": "별의 기록·서막",
+      "start": "2026-11-26",
+      "end": "",
+      "url": "https://azurpromilia.nexon.com/news/event/3586600",
+      "source": "azur-official",
+      "done": false,
+      "preview": false,
+      "startLabel": "정식 출시 후",
+      "image": "https://dszw1qtcnsa5e.cloudfront.net/community/20261124/bdc6e188-d348-4114-b6f8-980069b2d603/09.%EB%B3%84%EC%9D%98%EA%B8%B0%EB%A1%9D.%EC%84%9C%EB%A7%89%EC%88%98%EC%A0%95.png"
+    },
+    {
+      "id": "azur-b595c23e8a8542e93be9",
+      "game": "azur",
+      "type": "event",
+      "title": "꼬마 협객 성장기",
+      "start": "2026-11-26",
+      "end": "",
+      "url": "https://azurpromilia.nexon.com/news/event/3586555",
+      "source": "azur-official",
+      "done": false,
+      "preview": false,
+      "startLabel": "정식 출시 후",
+      "image": "https://dszw1qtcnsa5e.cloudfront.net/community/20261124/fae9c962-a4e2-4682-90f5-b1ac854022ea/07.%EA%BC%AC%EB%A7%88%ED%98%91%EA%B0%9D%EC%84%B1%EC%9E%A5%EA%B8%B0.png"
     },
     {
       "id": "azur-b866167201a080760313",
@@ -42,7 +141,36 @@
       "source": "azur-official",
       "done": false,
       "preview": false,
-      "startLabel": "정식 출시 후"
+      "startLabel": "정식 출시 후",
+      "image": "https://dszw1qtcnsa5e.cloudfront.net/community/20261125/ab011c72-6985-4de2-90ee-fff729b5d12a/%EA%BD%83%EC%9C%BC%EB%A1%9C%EB%A7%BA%EC%96%B4%EC%A7%84%EC%9D%B8%EC%97%B0.png"
+    },
+    {
+      "id": "azur-d256bf16821b3ae3041f",
+      "game": "azur",
+      "type": "event",
+      "title": "루미와 함께라면 길 잃을 걱정은 끝! (공식 SNS 소식)",
+      "start": "2026-11-26",
+      "end": "",
+      "url": "https://azurpromilia.nexon.com/news/event/3586637",
+      "source": "azur-official",
+      "done": false,
+      "preview": false,
+      "startLabel": "정식 출시 후",
+      "image": "https://dszw1qtcnsa5e.cloudfront.net/community/20261124/8840041e-51d6-400d-a186-0d0d8b97fdf9/12.%EA%B3%B5%EC%8B%9DSNS%EC%86%8C%EC%8B%9D.png"
+    },
+    {
+      "id": "azur-fcc37db4281c5fc24678",
+      "game": "azur",
+      "type": "event",
+      "title": "이어진 도화의 인연",
+      "start": "2026-11-26",
+      "end": "",
+      "url": "https://azurpromilia.nexon.com/news/event/3590126",
+      "source": "azur-official",
+      "done": false,
+      "preview": false,
+      "startLabel": "정식 출시 후",
+      "image": "https://dszw1qtcnsa5e.cloudfront.net/community/20261127/57998f1d-4d9d-4be6-a8a8-b930e3e67b31/%EB%B0%B0%EB%84%88.png"
     },
     {
       "id": "azur-f02b266a33e8aa95f572",
@@ -84,6 +212,19 @@
       "image": "https://dszw1qtcnsa5e.cloudfront.net/community/20261216/7184bc9b-5c0e-4f58-9ff8-22fb1f41a1c1/%EB%B0%B0%EB%84%88.png"
     },
     {
+      "id": "azur-5219c3cd9e4022d54c3d",
+      "game": "azur",
+      "type": "event",
+      "title": "희미한 밤의 검 사냥꾼",
+      "start": "2026-12-17T11:40",
+      "end": "",
+      "url": "https://azurpromilia.nexon.com/news/event/3606878",
+      "source": "azur-official",
+      "done": false,
+      "preview": false,
+      "image": "https://dszw1qtcnsa5e.cloudfront.net/community/20261217/49662ccc-66e3-47ca-b699-849624309db7/%EC%9D%B8%EC%97%B0%ED%80%98%EC%8A%A4%ED%8A%B8%EB%B0%B0%EB%84%88.png"
+    },
+    {
       "id": "azur-7a51d2db7dde8a30ea21",
       "game": "azur",
       "type": "pickup",
@@ -96,18 +237,6 @@
       "preview": false,
       "image": "https://dszw1qtcnsa5e.cloudfront.net/community/20261216/4d0e7a72-edff-4cf8-9a1b-d1edf22ab497/%EB%B0%B0%EB%84%88.png",
       "imageKind": "preview"
-    },
-    {
-      "id": "azur-8d6926606721146c08ef",
-      "game": "azur",
-      "type": "update",
-      "title": "업데이트",
-      "start": "2026-12-17T11:40",
-      "end": "",
-      "url": "https://azurpromilia.nexon.com/news/notice/3604485",
-      "source": "azur-official",
-      "done": false,
-      "preview": false
     },
     {
       "id": "azur-cd4f523c8278c6906e00",
