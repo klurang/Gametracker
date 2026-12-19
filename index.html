@@ -670,13 +670,17 @@ html[data-theme="light"] #adminPanel .adminQuotaState{color:#237a5e}
 html[data-theme="light"] #adminPanel .adminQuotaState[data-level="warn"]{color:#99510b}
 html[data-theme="light"] #adminPanel .adminQuotaState[data-level="danger"]{color:#ad2828}
 /* Wallpaper layer never changes the layout or the opacity of text and illustrations. */
-#wallpaperLayer{position:fixed;right:0;bottom:0;overflow:hidden;pointer-events:none;z-index:0}
+#wallpaperLayer{position:fixed;right:0;bottom:0;min-width:0;min-height:0;overflow:clip;contain:strict;pointer-events:none;z-index:0}
 #wallpaperLayer[hidden]{display:none}
-#wallpaperLayer img,.wallPreview>img{width:100%;height:100%;object-fit:cover;display:block;filter:brightness(var(--wall-brightness,.7)) blur(var(--wall-blur,4px));transform:scale(1.035)}
+#wallpaperLayer img,.wallPreview>img{width:100%;height:100%;object-fit:cover;display:block;filter:brightness(var(--wall-brightness,.7)) blur(var(--wall-blur,0px));transform:scale(var(--wall-image-scale,1))}
+#wallpaperLayer>img{position:absolute;inset:0;max-width:none;max-height:none}
+/* Prevent fractional zoom rounding from creating a second, outer desktop scrollbar. Keep genuine content scroll inside main. */
+@media(min-width:901px){.overview-dashboard .layout,.calendar-page .layout{height:calc(var(--ui-vh,1dvh)*100 - 72px - 1px);min-height:0;overflow:hidden}.overview-dashboard .layout>main,.calendar-page .layout>main{height:100%;min-height:0;overflow:auto}.overview-dashboard .layout>aside,.calendar-page .layout>aside{height:100%;min-height:0}}
+@media(min-width:1201px){.game-dashboard .layout{height:calc(var(--ui-vh,1dvh)*100 - 72px - 1px);min-height:0;overflow:hidden}.game-dashboard .layout>aside{height:100%;min-height:0}}
 body.wallpaper-active .layout>main{position:relative;z-index:1}
 body.wallpaper-active .layout>aside{z-index:2}
-body.wallpaper-active #main :is(.panel,.stat,.gamecard,.pickupStackCard,.pickupBannerCard,.newsCard),.wallPreviewCard{background-color:rgba(25,27,36,var(--wall-alpha,.75))}
-html[data-theme="light"] body.wallpaper-active #main :is(.panel,.stat,.gamecard,.pickupStackCard,.pickupBannerCard,.newsCard),html[data-theme="light"] .wallPreviewCard{background-color:rgba(233,235,239,var(--wall-alpha,.75))}
+body.wallpaper-active #main :is(.panel,.stat,.gamecard,.pickupStackCard,.pickupBannerCard,.newsCard),.wallPreviewCard{background-color:rgba(25,27,36,var(--wall-alpha,.5))}
+html[data-theme="light"] body.wallpaper-active #main :is(.panel,.stat,.gamecard,.pickupStackCard,.pickupBannerCard,.newsCard),html[data-theme="light"] .wallPreviewCard{background-color:rgba(233,235,239,var(--wall-alpha,.5))}
 body.wallpaper-active #main .calendar{background:transparent}
 body.wallpaper-active #main .calendar .day{background:transparent;box-shadow:0 0 0 1px var(--line,#30323e)}
 body.wallpaper-active #main .calendar .weekday{background:#20222c44}
@@ -1242,13 +1246,13 @@ function adminReport(){
 async function adminRefresh(){if(!adminUnlocked)return;refreshWallManifest();const ticket=++adminRequest;const result=await Promise.all(['nte','silver','codes','news','videos','status'].map(async key=>{try{const r=await fetch('./data/'+(key==='status'?'collection-status':key)+'.json',{cache:'no-store'});if(!r.ok)throw Error('HTTP '+r.status);const d=await r.json();if(d.schema!==1||(key==='status'?(!d.collectors||typeof d.collectors!=='object'):(key==='news'?(!Array.isArray(d.items)):(!Array.isArray(d.events)||(!['codes','videos'].includes(key)&&d.game!==key)))))throw Error('Invalid feed');return [key,d]}catch(e){return [key,{error:true}]}}));if(!adminUnlocked||ticket!==adminRequest)return;adminFeeds=Object.fromEntries(result);if(page==='settings'){const el=document.getElementById('adminPanel');if(el)el.outerHTML=adminSettings()}}
 
 /* Static wallpapers: private IndexedDB image; shared game images from deployment manifest. */
-const WALL_KEY='gametracker-wallpaper-prefs',WALL_DEFAULT={opacity:75,brightness:70,blur:4};
+const WALL_KEY='gametracker-wallpaper-prefs',WALL_DEFAULT={opacity:50,brightness:70,blur:0};
 const WALL_RANGES={opacity:[20,100],brightness:[10,100],blur:[0,20]};
 let wallPrefs={...WALL_DEFAULT},personalWallUrl='',wallManifest={},wallManifestLoaded=false,wallTarget='',wallLoadToken=0,wallPersonalBusy=false,wallPersonalError='',wallDbPromise;
 let adminWallGame='nte',adminWallPrepared=null,adminWallToken=0,adminWallBusy=false,adminWallError='';
 try{const p=JSON.parse(localStorage.getItem(WALL_KEY));for(const k of Object.keys(WALL_DEFAULT)){if(typeof p?.[k]==='number'&&Number.isFinite(p[k]))wallPrefs[k]=Math.max(WALL_RANGES[k][0],Math.min(WALL_RANGES[k][1],Math.round(p[k])))}}catch{}
-function wallCss(){const root=document.documentElement;root.style.setProperty('--wall-alpha',wallPrefs.opacity/100);root.style.setProperty('--wall-brightness',wallPrefs.brightness/100);root.style.setProperty('--wall-blur',wallPrefs.blur+'px')}
-function setWallPref(k,v){if(!Object.hasOwn(WALL_RANGES,k)||!Number.isFinite(Number(v)))return;wallPrefs[k]=Math.max(WALL_RANGES[k][0],Math.min(WALL_RANGES[k][1],Math.round(Number(v))));try{localStorage.setItem(WALL_KEY,JSON.stringify(wallPrefs))}catch{}wallCss();const out=$('wallValue-'+k);if(out)out.textContent=wallPrefs[k]+(k==='blur'?'px':'%')}
+function wallCss(){const root=document.documentElement;root.style.setProperty('--wall-alpha',wallPrefs.opacity/100);root.style.setProperty('--wall-brightness',wallPrefs.brightness/100);root.style.setProperty('--wall-blur',wallPrefs.blur+'px');root.style.setProperty('--wall-image-scale',wallPrefs.blur>0?1.035:1)}
+function setWallPref(k,v){if(!Object.hasOwn(WALL_RANGES,k)||!Number.isFinite(Number(v)))return;wallPrefs[k]=Math.max(WALL_RANGES[k][0],Math.min(WALL_RANGES[k][1],Math.round(Number(v))));try{localStorage.setItem(WALL_KEY,JSON.stringify(Object.fromEntries(Object.entries(wallPrefs).filter(([key,value])=>value!==WALL_DEFAULT[key]))))}catch{}wallCss();const out=$('wallValue-'+k);if(out)out.textContent=wallPrefs[k]+(k==='blur'?'px':'%')}
 function resetWallPrefs(){for(const k of Object.keys(WALL_DEFAULT))setWallPref(k,WALL_DEFAULT[k]);render()}
 function wallDb(){if(!wallDbPromise)wallDbPromise=new Promise((resolve,reject)=>{const r=indexedDB.open('gametracker-wallpapers',1);r.onupgradeneeded=()=>{if(!r.result.objectStoreNames.contains('images'))r.result.createObjectStore('images')};r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);r.onblocked=()=>reject(Error('이미지 저장소가 사용 중입니다.'))}).catch(e=>{wallDbPromise=null;throw e});return wallDbPromise}
 async function wallRead(){const db=await wallDb();return new Promise((resolve,reject)=>{const r=db.transaction('images','readonly').objectStore('images').get('personal');r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)})}
