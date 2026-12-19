@@ -50,6 +50,19 @@ def clock(s):
 OPEN_END = r'(?:별도\s*(?:안내|공지)(?:\s*시|\s*전|\s*까지)?|추후\s*(?:안내|공지|공개)|종료\s*(?:일|일시|시간)?\s*미정|미정|공지\s*시까지)'
 PERMANENT = r'상시(?:\s*(?:진행|이벤트|개방|콘텐츠))?|영구(?:\s*개방)?|항상\s*(?:진행|개방)'
 
+def revised_end(prefix, end_text):
+    # Nexon keeps the old grey wording next to the corrected date.
+    # Only inspect adjacent text or an explicitly labelled end-date correction.
+    header = re.search(
+        r'이벤트\s*종료\s*(?:일시|일|시간)(?:이|가|을|를)?\s*'
+        r'(?:(?:변경|연장|확정)[^:：]{0,40}?(?:기존\s*[:：][^:：]{1,85}?)?)?'
+        r'(?:변경(?:\s*후)?|연장(?:\s*후)?|확정)\s*[:：]\s*(?='+DATE+r')',
+        prefix)
+    if header:
+        return prefix[header.end():]
+    old = re.match(OPEN_END+r'(?:\s*까지)?\s*(?:(?:→|->|⇒)\s*)?(?:변경\s*[:：]\s*)?(?='+DATE+r')',end_text)
+    return end_text[old.end():] if old else end_text
+
 def period(body,year,update_times,allow_open=True):
     # Only a range explicitly following the event-period label.
     m=re.search(r'이벤트\s*(?:주요\s*정보\s*구분\s*내용\s*이벤트\s*)?기간\s*[:：]?\s*-?\s*('+DATE+r')(.{0,95}?)\s*[~～]\s*',body)
@@ -57,6 +70,8 @@ def period(body,year,update_times,allow_open=True):
     left=re.match(DATE,m[1]);a=date_match(left,year)
     start_tail=m[5];end_text=body[m.end():].strip()
     if re.search(PERMANENT,start_tail) or re.match(PERMANENT,end_text):return None
+    if allow_open:
+        end_text=revised_end(body[:m.start()],end_text)
     bmatch=re.match(DATE,end_text)
     if bmatch:
         b=date_match(bmatch,a.year)
@@ -180,10 +195,27 @@ def main():
             for x in doc['threads']:
                 if eligible(x,board):items[str(x['threadId'])]=x
             if page>=doc.get('totalPages',0):break
+    # Revisit unresolved official events even after they leave the listing.
+    pending=set()
+    for e in old.get('events',[]):
+        if e.get('type')!='event' or e.get('source')!='azur-official' or e.get('end'):continue
+        url=e.get('url') or ''
+        tid=url.rsplit('/',1)[-1]
+        if tid.isdecimal() and url==BASE+'/news/event/'+tid and tid not in items:
+            pending.add(tid)
     def fetch(i):
         return get('thread/'+i)
     with ThreadPoolExecutor(max_workers=4) as pool:
         docs=list(pool.map(fetch,items))
+        def revisit(i):
+            try:
+                d=fetch(i)
+                if isinstance(d,dict) and str(d.get('threadId'))==i and official(d):
+                    return d
+            except (OSError,ValueError) as exc:
+                print('Azur unresolved notice unavailable:',i,type(exc).__name__)
+            return None
+        docs.extend(filter(None,pool.map(revisit,sorted(pending))))
     updates=dict(v for d in docs if official(d) and (v:=maintenance(d)))
     rows={e['id']:e for e in old.get('events',[]) if not (e['type']=='update' and e.get('source')=='azur-official' and not re.search(r'\d+\.\d+\s*버전',e['title']))}
     counts=Counter(src for d in docs for src in {im[0] for im in notice_images(d.get('content',''))})
@@ -192,6 +224,11 @@ def main():
         if e:=detail(d,updates,repeated):
             # Preserve a temporary crop for the same pickup when its notice is refreshed.
             previous=rows.get(e['id'],{})
+            if e['type']=='event' and previous:
+                if not e['end'] and previous.get('end'):
+                    e['end']=previous['end']
+                if e['end'] and previous.get('end')!=e['end']:
+                    print('Azur event end updated:',e['title'],e['end'],'KST')
             if not e.get('image') and previous.get('image'):e['image']=previous['image']
             if not e.get('image') and previous.get('previewImage'):
                 e['previewImage']=previous['previewImage']
@@ -212,6 +249,16 @@ def test():
     assert version_title({'title':'1.2 버전 업데이트 서버 점검 안내'})=='1.2 버전 업데이트'
     assert not version_title({'title':'1.2 버전 업데이트 버그 수정'})
     assert choose_image('<img src="https://dszw1qtcnsa5e.cloudfront.net/banner.png" style="width:600px;height:1800px">','테스트',False).endswith('banner.png')
+    base='이벤트 기간 - 11월 26일(목) 아주르 프로밀리아 정식 출시 후 ~ '
+    grey='<span style="color:#bdc3c7">별도 안내 시까지</span>&nbsp;'
+    new='<strong><span style="color:#2980b9">12월 17일(목) 오전 4시 59분</span></strong>'
+    header='(26/12/16 추가) 이벤트 종료일이 변경되었습니다. - 기존: 별도 안내 시 - 변경: '+new+' '
+    expected=('2026-11-26','2026-12-17T04:59','정식 출시 후')
+    for text in (base+grey+new,header+base+grey,header+base+grey+new,header+base+'12월 16일 오전 5시','이벤트 종료일 변경: '+new+' '+base+grey):
+        assert period(clean(text),2026,{})==expected
+    assert period(clean(base+grey+'보상 지급일 12월 20일'),2026,{})[1]==''
+    assert period(clean(base+grey+new),2026,{},False) is None
+    assert period(base+'미정 → 1월 3일 오후 2시',2026,{})[1]=='2027-01-03T14:00'
     print('Azur parser tests passed')
 
 if __name__=='__main__':
