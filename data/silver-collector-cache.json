@@ -1,6 +1,11 @@
 {
   "schema": 3,
   "cards": {
+    "444db4ab05c9e1c76ec762f9161a15b2c84ff661e02164cb81e1c336465bcab9": {
+      "id": "306",
+      "title": "「별을 줍는 밤」 이벤트 안내",
+      "checked": 1797715782.0304847
+    },
     "0634c653cb1a7959fbfb6f77184ec70aceb1cff1a33c1962f584215d65de5fb4": {
       "id": "230",
       "title": "<실버 팰리스> 정식 출시 프리뷰 특별 방송 정보 총정리",
@@ -48,6 +53,25 @@
     }
   },
   "details": {
+    "306": {
+      "checked": 1797715854.0675833,
+      "rows": [
+        {
+          "id": "silver-d4c960c719b89a6f7aa7",
+          "game": "silver",
+          "type": "event",
+          "title": "별을 줍는 밤",
+          "start": "2026-12-14T12:00",
+          "end": "2027-01-25T06:59",
+          "url": "https://silverpalace.elementagames.com/ko-kr/newsDetail?id=306",
+          "source": "silver-official",
+          "code": "",
+          "note": "",
+          "done": false,
+          "preview": false
+        }
+      ]
+    },
     "258": {
       "checked": 1797705664.1424317,
       "rows": [
@@ -123,28 +147,6 @@
     "294": {
       "checked": 1797703155.4097118,
       "rows": []
-    },
-    "306": {
-      "checked": 1797703153.8666995,
-      "rows": [
-        {
-          "id": "silver-d4c960c719b89a6f7aa7",
-          "game": "silver",
-          "type": "event",
-          "title": "별을 줍는 밤",
-          "start": "2026-12-14T12:00",
-          "end": "2027-01-25T06:59",
-          "url": "https://silverpalace.elementagames.com/ko-kr/newsDetail?id=306",
-          "source": "silver-official",
-          "code": "",
-          "note": "",
-          "done": false,
-          "preview": false,
-          "image": "https://s.elementagames.com/official/image/20261209/695f90b569ae4765aa27d301ed882013.png",
-          "imageSource": "https://silverpalace.elementagames.com/ko-kr/newsDetail?id=306",
-          "imageKind": "official-card"
-        }
-      ]
     }
   },
   "ocr": {}
