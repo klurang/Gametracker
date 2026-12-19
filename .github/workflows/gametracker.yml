@@ -111,6 +111,16 @@ jobs:
           python -m pip install Pillow numpy opencv-python-headless
           python scripts/collect_nte_banners.py
         continue-on-error: true
+      - name: Collect official NTE X pickup art
+        if: (github.event_name == 'workflow_dispatch' && inputs.task == 'all') || (github.event.schedule == '23 0,6,12,18 * * *' || github.event.schedule == '23 1-5,7-11,13-17,19-23 * * *')
+        env:
+          DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
+          X_API_ENABLED: ${{ vars.X_API_ENABLED }}
+          X_API_BEARER_TOKEN: ${{ secrets.X_API_BEARER_TOKEN }}
+        run: |
+          python scripts/collect_nte_official_x.py --test
+          python scripts/collect_nte_official_x.py
+        continue-on-error: true
       - name: Banner review results
         if: always()
         uses: actions/upload-artifact@v4
