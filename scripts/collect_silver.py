@@ -4,6 +4,7 @@ from html.parser import HTMLParser
 import xml.etree.ElementTree as ET
 from urllib.error import HTTPError, URLError
 from pathlib import Path
+import schedule_time as st
 ROOT=Path(__file__).resolve().parents[1]; DATA=ROOT/'data/silver.json'
 BASE='https://silverpalace.elementagames.com/ko-kr/'
 CACHE_PATH=ROOT/'data/silver-collector-cache.json'
@@ -11,9 +12,9 @@ CACHE_TTL=6*3600
 def load_cache():
  try:
   cache=json.loads(CACHE_PATH.read_text())
-  if cache.get('schema')==2 and all(isinstance(cache.get(k),dict) for k in ('cards','details','ocr')):return cache
+  if cache.get('schema')==3 and all(isinstance(cache.get(k),dict) for k in ('cards','details','ocr')):return cache
  except (OSError,ValueError,AttributeError):pass
- return {'schema':2,'cards':{},'details':{},'ocr':{}}
+ return {'schema':3,'cards':{},'details':{},'ocr':{}}
 def fresh(record,now=None):
  try:return 0<=(time.time() if now is None else now)-record['checked']<CACHE_TTL
  except (KeyError,TypeError):return False
@@ -67,30 +68,30 @@ def parse_original(text,url):
   if not m:return out
   name=m[1]
  for i,line in enumerate(lines):
-  if not re.search(r'\[(?:오픈|이벤트) 기간\]',line):continue
-  s=' '.join(lines[i+1:i+3]); m=re.search(D+r'\s*~\s*'+D+r'\s*\((KST|서버 시간)\)',s)
+  marker=re.search(r'\[(?:오픈|이벤트)\s*기간\]',line)
+  if not marker:continue
+  s=st.normal(' '.join([line[marker.end():],*lines[i+1:i+3]])).strip()
+  if '~' not in s:
+   if not re.search('상시|영구',s):st.review('silver',name,s)
+   continue
+  begin,last=s.split('~',1)
+  start=re.search(D,begin); end=re.search(D,last)
+  launch=not start and re.search(r'서버 오픈 후|1\.0 버전 업데이트 이후',begin)
   try:
-   if m:
-    a=dt.datetime(*map(int,m.groups()[:5])).isoformat(timespec='minutes'); b=dt.datetime(*map(int,m.groups()[5:10])).isoformat(timespec='minutes')
-   else:
-    m=re.search(r'(?:서버 오픈 후|1\.0 버전 업데이트 이후)\s*~\s*'+D+r'\s*\((KST|서버 시간)\)',s)
-    if not m:
-     if kind!='event' or not re.search(r'~\s*(?:별도\s*(?:안내|공지)|추후\s*(?:안내|공지)|종료\s*(?:일|일시|시간)?\s*미정|미정)',s) or re.search(r'상시|영구',s):continue
-     begin=s.split('~',1)[0]
-     start=re.search(D,begin)
-     if start:
-      a=stamp(start)
-     elif re.search(r'서버 오픈 후|1\.0 버전 업데이트 이후',begin):a=LAUNCH
-     else:continue
-     # Explicit known start, unknown end. Server time not converted by guessing.
-     if '서버 시간' in begin:a=a[:10]
-     out.append(entry(kind,name,a,'',url));break
-    a=LAUNCH;b=dt.datetime(*map(int,m.groups()[:5])).isoformat(timespec='minutes')
-   if b>a:
-    server=m.groups()[-1]=='서버 시간'
-    note=('공식 공지 종료: '+b.replace('T',' ')+' (서버 시간). 한국 서버의 정확한 시각은 게임 내 표시 기준.') if server else ''
-    out.append(entry(kind,name,a[:10] if server else a,b[:10] if server else b,url,note=note));break
-  except ValueError:continue
+   if start:a=stamp(start)
+   elif launch:a=LAUNCH
+   else:st.review('silver',name,s);continue
+   if end and not last[:end.start()].strip():b=stamp(end)
+   elif kind=='event' and re.match(r'\s*(?:별도\s*(?:안내|공지)|추후\s*(?:안내|공지)|종료\s*(?:일|일시|시간)?\s*미정|미정)',last):
+    b=''
+   elif re.match(r'\s*(?:상시|영구)',last):continue
+   else:st.review('silver',name,s);continue
+   left=st.label(begin[start.end():]) if start else ''
+   right=st.label(last[end.end():]) if b else ''
+   if not b and not left:left='KST'
+   a,b,note=st.korean_range('silver',a,b,left,right,fixed_start=bool(launch),context=name)
+   out.append(entry(kind,name,a,b,url,note=note));break
+  except (ValueError,OverflowError):st.review('silver',name,s);continue
  return out
 
 CHANNEL='UC2_90rY9bL2-aAK1Ttox6Pw'
@@ -202,7 +203,7 @@ def merge(prior,row):
  if prior.get('image') and (not row.get('image') or (prior.get('imageKind')=='official-card' and row.get('imageKind')!='official-card')):
   for key in ('image','imageSource','imageKind'):
    if key in prior:result[key]=prior[key]
- if '서버 시간' in row.get('note',''):
+ if '시간대 확인 필요' in row.get('note',''):
   for k in ('start','end'):
    if len(row.get(k,''))==10 and prior.get(k,'')[:10]==row[k]: result[k]=prior[k]
  return result
@@ -576,7 +577,10 @@ def main():
  if payload['events']!=old['events']:
   tmp=DATA.with_suffix('.tmp');tmp.write_text(json.dumps(payload,ensure_ascii=False,indent=2)+'\n');tmp.replace(DATA)
 def test():
+ st.self_test()
  t='「개미의 복수」 기간 한정 공연 오프닝\n한정 5성 캐릭터 「신데렐라」\n◇ [오픈 기간]\n◆ 2026/12/14 12:00 ~ 2027/1/4 11:59:59 (KST)'
+ assert parse(t.replace('KST','GMT +08:00'),BASE)[0]['end']=='2027-01-04T12:59'
+ assert parse(t.replace('KST','서버시간'),BASE)[0]['end']=='2027-01-04'
  assert parse(t,BASE)[0]['title']=='신데렐라'
  assert parse(t.replace('KST','서버 시간'),BASE)[0]['end']=='2027-01-04'
  assert parse('「탐정의 지령」 안내\n◇ [오픈 기간]\n◆ 1.0 버전 업데이트 이후 ~ 2027/2/17 03:59:59 (서버 시간)',BASE)[0]['end']=='2027-02-17'

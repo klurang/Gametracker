@@ -10,6 +10,7 @@ import urllib.parse
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+import schedule_time as st
 from zoneinfo import ZoneInfo
 
 BASE = 'https://azurpromilia.nexon.com'
@@ -63,7 +64,13 @@ def revised_end(prefix, end_text):
     old = re.match(OPEN_END+r'(?:\s*까지)?\s*(?:(?:→|->|⇒)\s*)?(?:변경\s*[:：]\s*)?(?='+DATE+r')',end_text)
     return end_text[old.end():] if old else end_text
 
-def period(body,year,update_times,allow_open=True):
+def period(body,year,update_times,allow_open=True,notes=None,context=''):
+    try:
+        return _period(st.normal(body),year,update_times,allow_open,notes,context)
+    except (ValueError,OverflowError):
+        return None
+
+def _period(body,year,update_times,allow_open,notes,context):
     # Only a range explicitly following the event-period label.
     m=re.search(r'이벤트\s*(?:주요\s*정보\s*구분\s*내용\s*이벤트\s*)?기간\s*[:：]?\s*-?\s*('+DATE+r')(.{0,95}?)\s*[~～]\s*',body)
     if not m:return None
@@ -72,20 +79,21 @@ def period(body,year,update_times,allow_open=True):
     if re.search(PERMANENT,start_tail) or re.match(PERMANENT,end_text):return None
     if allow_open:
         end_text=revised_end(body[:m.start()],end_text)
+    end_tail=''
     bmatch=re.match(DATE,end_text)
     if bmatch:
         b=date_match(bmatch,a.year)
         if not bmatch[1] and b<a:b=b.replace(year=b.year+1)
         if b<a:return None
         end_tail=end_text[bmatch.end():]
-        end_match=re.match(r'\s*(?:오전|오후)?\s*\d{1,2}\s*시(?:\s*\d{1,2}\s*분)?',end_tail)
-        end_clock=clock(end_match[0]) if end_match else None
+        end_clock=st.clock(end_tail)
         if not end_clock and not allow_open:return None
         end=b.isoformat()+('T'+end_clock if end_clock else '')
     elif allow_open and re.match(OPEN_END,end_text):
         end=''
     else:return None
-    start_clock=clock(start_tail)
+    start_clock=st.clock(start_tail)
+    fixed=not start_clock
     label=''
     if not start_clock:
         if re.search(r'업데이트\s*(?:이후|후)',start_tail):
@@ -93,7 +101,8 @@ def period(body,year,update_times,allow_open=True):
         elif '정식 출시' in start_tail:label='정식 출시 후'
         elif not allow_open:return None
     start=a.isoformat()+('T'+start_clock if start_clock else '')
-    if end and len(end)==len(start) and end<start:return None
+    start,end,note=st.korean_range('azur',start,end,st.label(start_tail) if not fixed else '',st.label(end_tail),fixed_start=fixed,context=context)
+    if notes is not None and note:notes.append(note)
     return start,end,label
 
 def row(kind,name,start,end,thread,**kw):
@@ -158,7 +167,11 @@ def detail(d,update_times,repeated=()):
     if '인연 관측' in title or '당첨' in title or '도약 관측' in title:return None
     pickup='운명 관측' in title
     if not pickup and (re.search(r'상시\s*(?:이벤트|콘텐츠)|영구\s*(?:개방|이벤트)',title) or not ('[인게임]' in title or '드롭스 이벤트' in title)):return None
-    if not (p:=period(body,dt.datetime.fromtimestamp(d['createDate'],KST).year,update_times,allow_open=not pickup)):return None
+    notes=[]
+    if not (p:=period(body,dt.datetime.fromtimestamp(d['createDate'],KST).year,update_times,allow_open=not pickup,notes=notes,context=title)):
+        if '이벤트 기간' in body and not re.search(PERMANENT,body):
+            st.review('azur',title,body.split('이벤트 기간',1)[1])
+        return None
     start,end,label=p
     name_match=re.search(r'특별\s*5\s*성\s*캐릭터\s*「([^」]+)」',body) or re.search(r'5\s*성\s*캐릭터\s*「([^」]+)」',body)
     if pickup:
@@ -171,6 +184,7 @@ def detail(d,update_times,repeated=()):
         if not name:return None
     img=choose_image(d['content'],name,pickup,repeated)
     extra={'startLabel':label} if label else {}
+    extra['note']=notes[0] if notes else ''
     if img:extra['image']=img
     if pickup:
         if re.search(r'복각|재등장',title):extra['pickupKind']='rerun'
@@ -291,6 +305,10 @@ def main():
         if e:=detail(d,updates,repeated):
             # Preserve a temporary crop for the same pickup when its notice is refreshed.
             previous=rows.get(e['id'],{})
+            if '시간대 확인 필요' in e.get('note',''):
+                for field in ('start','end'):
+                    prior=previous.get(field,'')
+                    if len(e[field])==10 and prior[:10]==e[field]:e[field]=prior
             if e['type']=='event' and previous:
                 if previous.get('imageKind')=='board-thumbnail' and thumbnail_url(previous.get('image')):
                     e.update(image=previous['image'],imageKind='board-thumbnail',thumbnailStamp=previous.get('thumbnailStamp',''))
@@ -309,6 +327,7 @@ def main():
     print('Azur official posts:',len(docs),'verified rows:',len(rows))
 
 def test():
+    st.self_test()
     sample='이벤트 기간: 2026년 12월 17일(목) 업데이트 후 ~ 2027년 1월 5일(화) 오전 4시 59분 ✨이벤트 내용'
     assert period(sample,2026,{'2026-12-17':'11:40'})==('2026-12-17T11:40','2027-01-05T04:59','')
     assert period('이벤트 기간 - 11 월 26 일 ( 목 ) 정식 출시 이후 ~ 12 월 17 일 ( 목 ) 오전 4 시 59 분까지',2026,{})==('2026-11-26','2026-12-17T04:59','정식 출시 후')
@@ -332,6 +351,8 @@ def test():
     assert thumbnail_url('https://dszw1qtcnsa5e.cloudfront.net/community/20261217/a/thumb.png')
     assert not thumbnail_url('https://example.com/community/thumb.png')
     assert not thumbnail_url('https://azurpromilia-web.dn.nexoncdn.co.kr/board/deco_wumi.png')
+    assert period('이벤트 기간 12월 31일 23:00 ~ 1월 1일 오전 4시 59분 (UTC+8)',2026,{})[:2]==('2027-01-01T00:00','2027-01-01T05:59')
+    assert period('이벤트 기간 12월 31일 23:00 ~ 1월 1일 오전 4시 59분 (서버시간)',2026,{})[:2]==('2026-12-31','2027-01-01')
     print('Azur parser tests passed')
 
 if __name__=='__main__':

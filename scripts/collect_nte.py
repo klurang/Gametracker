@@ -2,6 +2,7 @@
 import json,re,hashlib,urllib.request,urllib.parse,datetime,time,sys,xml.etree.ElementTree as ET
 from html.parser import HTMLParser
 from pathlib import Path
+import schedule_time as st
 ROOT=Path(__file__).resolve().parents[1]; BASE='https://nte.perfectworld.com'; DATA=ROOT/'data/nte.json'
 class HTML(HTMLParser):
  def __init__(self): super().__init__(convert_charrefs=True); self.links=[]; self.text=[]; self.skip=0; self.images=[]
@@ -59,21 +60,6 @@ def extract_announcements(text,url,links=()):
    emit('broadcast',v[1]+' 버전 특별 방송',start,link=next(iter(videos)) if len(videos)==1 else url);break
  return out
 
-# Korean schedule targets Asia (UTC+8). Never shift an already local KST time.
-KST=datetime.timezone(datetime.timedelta(hours=9))
-ASIA_SERVER=datetime.timezone(datetime.timedelta(hours=8))
-ZONE=re.compile(r'[（(]\s*(KST|한국\s*시간|서버\s*시간|server\s*time|UTC\s*\+\s*0?[89](?::00)?)\s*[)）]',re.I)
-
-def zone_at(tail):
- m=ZONE.match(tail.lstrip())
- if not m:return None
- z=re.sub(r'\s+','',m[1]).lower()
- return ASIA_SERVER if z in ('서버시간','servertime') or re.fullmatch(r'utc\+0?8(?::00)?',z) else KST
-
-def to_kst(y,mo,d,h,mi,zone):
- value=datetime.datetime(y,int(mo),int(d),int(h),int(mi),tzinfo=zone)
- return value.astimezone(KST).replace(tzinfo=None).isoformat(timespec='minutes')
-
 def extract(text,url,images=()):
  year=int(re.search(r'/(\d{4})\d{4}/',url)[1]); result=[]
  maintenance={}
@@ -86,46 +72,49 @@ def extract(text,url,images=()):
   elif '이벤트' in head and not re.search(r'상시|영구',head):typ='event';label='이벤트 기간'
   else:continue
   match=re.search(label+r'\s*[:：]\s*([^\n]+)',block)
-  if not match:continue
-  value=match[1].strip()
+  if not match:
+   if typ=='pickup' or '이벤트' in head[:name.start()] or '출석 이벤트' in head:st.review('nte',name[0],block)
+   continue
+  value=st.normal(match[1].strip())
   if re.search(r'상시|영구',value):continue
   split=re.split(r'\s*[~～]\s*',value,maxsplit=1)
-  if len(split)!=2:continue
+  if len(split)!=2:st.review('nte',name[0],value);continue
   first,last=split
   pending=False
   end_match=re.search(D,last)
-  end_zone=zone_at(last[end_match.end():]) if end_match else None
+  end_zone=st.label(last[end_match.end():]) if end_match else ''
+  fixed=False
   start_match=re.search(D,first)
   if start_match:
    y,mo,d,h,mi=start_match.groups()
    tail=first[start_match.end():].strip()
-   # A trailing label applies to both endpoints unless the start has its own.
-   start_zone=zone_at(tail) if tail else end_zone or KST
-   if not start_zone:continue
+   start_zone=st.label(tail)
   else:
    start_match=re.search(r'(?:(\d{4})년\s*)?(\d{1,2})월\s*(\d{1,2})일\s*(?:점검 완료 후|버전 업데이트 후|업데이트 완료 후)',first)
-   if not start_match:continue
+   if not start_match:st.review('nte',name[0],value);continue
    y,mo,d=start_match.groups();clock=maintenance.get((int(mo),int(d)))
    h,mi=clock or (0,0);pending=not clock
-   start_zone=KST  # Maintenance completion is already in KST.
+   fixed=True;start_zone='KST'
   y=int(y or year)
-  try:s=to_kst(y,mo,d,h,mi,start_zone)
-  except (ValueError,OverflowError):continue
-  if pending:s=s[:10]
-  if end_match and end_zone:
-   y2,mo2,d2,h2,mi2=end_match.groups();y2=int(y2 or y+(int(mo2)<int(mo)))
-   try:e=to_kst(y2,mo2,d2,h2,mi2,end_zone)
-   except (ValueError,OverflowError):continue
-   if e<s:continue
-  elif typ=='event' and re.match(r'(?:별도\s*(?:안내|공지)|추후\s*(?:안내|공지)|종료\s*(?:일|일시|시간)?\s*미정|미정)',last):
-   e=''
-  else:continue
+  try:
+   s=datetime.datetime(y,int(mo),int(d),int(h),int(mi)).isoformat(timespec='minutes')
+   if pending:s=s[:10]
+   if end_match:
+    y2,mo2,d2,h2,mi2=end_match.groups();y2=int(y2 or y+(int(mo2)<int(mo)))
+    e=datetime.datetime(y2,int(mo2),int(d2),int(h2),int(mi2)).isoformat(timespec='minutes')
+   elif typ=='event' and re.match(r'(?:별도\s*(?:안내|공지)|추후\s*(?:안내|공지)|종료\s*(?:일|일시|시간)?\s*미정|미정)',last):
+    e=''
+    if not start_zone:start_zone='KST'
+   else:st.review('nte',name[0],value);continue
+   s,e,note=st.korean_range('nte',s,e,start_zone,end_zone,fixed_start=fixed,context=name[0])
+  except (ValueError,OverflowError):
+   st.review('nte',name[0],value);continue
   n=name[1] or name[2]; ident='nte-'+hashlib.sha256((typ+'|'+n+'|'+s[:10]).encode()).hexdigest()[:20]
-  entry=dict(id=ident,game='nte',type=typ,title=n,start=s,end=e,url=url,code='',note='',source='nte-official',done=False)
+  entry=dict(id=ident,game='nte',type=typ,title=n,start=s,end=e,url=url,code='',note=note,source='nte-official',done=False)
   if pending and typ=='event':entry['startLabel']='버전 업데이트 후'
   if typ=='pickup':
    entry['preview']=pending
-   if pending:entry['note']='점검 완료 후 시작 · 정확한 시작 시각 미확정'
+   if pending:entry['note']=(note+' · ' if note else '')+'점검 완료 후 시작 · 정확한 시작 시각 미확정'
    if '복각' in head:entry['pickupKind']='rerun'
    elif '신규' in head:entry['pickupKind']='new'
   # Only a title-labelled image inside the same notice section is accepted.
@@ -177,9 +166,15 @@ def merge(merged,e):
     if e.get('image') and not prior.get('image'):prior.update(image=e['image'],imageSource=e.get('imageSource',e['url']))
     return
    k=oldkey;break
+ if '시간대 확인 필요' in e.get('note',''):
+  e=dict(e)
+  for field in ('start','end'):
+   prior=merged.get(k,{}).get(field,'')
+   if len(e[field])==10 and prior[:10]==e[field]:e[field]=prior
  e=dict(e,id=k); merged[k]={**merged.get(k,{}),**e}
 
 def test():
+ st.self_test()
  u=BASE+'/kr/article/news/gamebroad/20261130/265302.html'
  x=extract('● 기간 한정 이벤트 「기상천외 카드 뒤집기」\n이벤트 기간: 12월 10일 06:00 ~ 12월 23일 06:59(KST)\n● 기간 한정 이벤트 「불명」\n이벤트 기간: 12월 2일 점검 완료 후 ~ 12월 23일 06:59(KST)',u)
  assert len(x)==2 and x[0]['start']=='2026-12-10T06:00' and x[1]['start']=='2026-12-02'
@@ -211,7 +206,7 @@ def test():
   assert (row['start'],row['end'])==('2027-01-01T00:00','2027-01-03T00:59')
  row=extract(prefix+'12월 2일 12:00(KST) ~ 12월 23일 05:59 (서버 시간)',u)[0]
  assert (row['start'],row['end'])==('2026-12-02T12:00','2026-12-23T06:59')
- assert not extract(prefix+'12월 2일 12:00 ~ 12월 23일 05:59 (PST)',u)
+ assert extract(prefix+'12월 2일 12:00 ~ 12월 23일 05:59 (PST)',u)[0]['end']=='2026-12-23'
  print('official notice, date, image, YouTube, preview and merge fixtures passed')
 def main():
  old=json.loads(DATA.read_text()); urls=set()
