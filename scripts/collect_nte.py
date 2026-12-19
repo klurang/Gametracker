@@ -1,4 +1,4 @@
-"""Conservative NTE official notice collector. Only explicit KST ranges; preserve last data on failure."""
+"""Conservative NTE official notice collector. Convert Asia server ranges to KST; preserve last data on failure."""
 import json,re,hashlib,urllib.request,urllib.parse,datetime,time,sys,xml.etree.ElementTree as ET
 from html.parser import HTMLParser
 from pathlib import Path
@@ -59,6 +59,21 @@ def extract_announcements(text,url,links=()):
    emit('broadcast',v[1]+' 버전 특별 방송',start,link=next(iter(videos)) if len(videos)==1 else url);break
  return out
 
+# Korean schedule targets Asia (UTC+8). Never shift an already local KST time.
+KST=datetime.timezone(datetime.timedelta(hours=9))
+ASIA_SERVER=datetime.timezone(datetime.timedelta(hours=8))
+ZONE=re.compile(r'[（(]\s*(KST|한국\s*시간|서버\s*시간|server\s*time|UTC\s*\+\s*0?[89](?::00)?)\s*[)）]',re.I)
+
+def zone_at(tail):
+ m=ZONE.match(tail.lstrip())
+ if not m:return None
+ z=re.sub(r'\s+','',m[1]).lower()
+ return ASIA_SERVER if z in ('서버시간','servertime') or re.fullmatch(r'utc\+0?8(?::00)?',z) else KST
+
+def to_kst(y,mo,d,h,mi,zone):
+ value=datetime.datetime(y,int(mo),int(d),int(h),int(mi),tzinfo=zone)
+ return value.astimezone(KST).replace(tzinfo=None).isoformat(timespec='minutes')
+
 def extract(text,url,images=()):
  year=int(re.search(r'/(\d{4})\d{4}/',url)[1]); result=[]
  maintenance={}
@@ -78,23 +93,29 @@ def extract(text,url,images=()):
   if len(split)!=2:continue
   first,last=split
   pending=False
+  end_match=re.search(D,last)
+  end_zone=zone_at(last[end_match.end():]) if end_match else None
   start_match=re.search(D,first)
   if start_match:
    y,mo,d,h,mi=start_match.groups()
+   tail=first[start_match.end():].strip()
+   # A trailing label applies to both endpoints unless the start has its own.
+   start_zone=zone_at(tail) if tail else end_zone or KST
+   if not start_zone:continue
   else:
    start_match=re.search(r'(?:(\d{4})년\s*)?(\d{1,2})월\s*(\d{1,2})일\s*(?:점검 완료 후|버전 업데이트 후|업데이트 완료 후)',first)
    if not start_match:continue
    y,mo,d=start_match.groups();clock=maintenance.get((int(mo),int(d)))
    h,mi=clock or (0,0);pending=not clock
+   start_zone=KST  # Maintenance completion is already in KST.
   y=int(y or year)
-  try:s=datetime.datetime(y,int(mo),int(d),int(h),int(mi)).isoformat(timespec='minutes')
-  except ValueError:continue
+  try:s=to_kst(y,mo,d,h,mi,start_zone)
+  except (ValueError,OverflowError):continue
   if pending:s=s[:10]
-  end_match=re.search(D+r'\s*\(KST\)',last,re.I)
-  if end_match:
+  if end_match and end_zone:
    y2,mo2,d2,h2,mi2=end_match.groups();y2=int(y2 or y+(int(mo2)<int(mo)))
-   try:e=datetime.datetime(y2,int(mo2),int(d2),int(h2),int(mi2)).isoformat(timespec='minutes')
-   except ValueError:continue
+   try:e=to_kst(y2,mo2,d2,h2,mi2,end_zone)
+   except (ValueError,OverflowError):continue
    if e<s:continue
   elif typ=='event' and re.match(r'(?:별도\s*(?:안내|공지)|추후\s*(?:안내|공지)|종료\s*(?:일|일시|시간)?\s*미정|미정)',last):
    e=''
@@ -177,6 +198,20 @@ def test():
  p=extract('◆ 신규 S급 캐릭터 『테스트』\n모집 기간：12월 23일 버전 업데이트 후 ~ 1월 13일 06:59(KST)',u);assert len(p)==1 and p[0]['start']=='2026-12-23' and p[0]['preview'] and p[0]['pickupKind']=='new'
  merged={};merge(merged,p[0]);confirmed=dict(p[0],start='2026-12-23T12:00',preview=False,note='');merge(merged,confirmed);merge(merged,p[0]);assert len(merged)==1 and next(iter(merged.values()))['start']=='2026-12-23T12:00'
  h=HTML();h.feed('<p>◆ 복각 S급 캐릭터 「테스트」</p><p>픽업 기간: 12월 23일 12:00 ~ 1월 13일 06:59(KST)</p><img data-src="https://nte.perfectworld.com/banner.png" title="테스트 배너">');p=extract(''.join(h.text),u,h.images);assert p[0]['image'].endswith('banner.png') and p[0]['pickupKind']=='rerun'
+ for name,start,end,a,b in [
+  ('어획 대작전','11월 23일 05:00','12월 23일 05:59','2026-11-23T06:00','2026-12-23T06:59'),
+  ('픽셀 대방출','11월 16일 05:00','11월 23일 04:59','2026-11-16T06:00','2026-11-23T05:59'),
+  ('골드러시 대작전','11월 23일 05:00','12월 7일 04:59','2026-11-23T06:00','2026-12-07T05:59')]:
+  row=extract(f'● 기간 한정 이벤트 「{name}」\n이벤트 기간: {start} ~ {end} (서버 시간)',u)[0]
+  assert (row['start'],row['end'])==(a,b)
+  merged={};merge(merged,row);merge(merged,row);assert len(merged)==1
+ prefix='◆ 복각 S급 캐릭터 「테스트」\n픽업 기간: '
+ for zone in ['(서버시간)','（서버 시간）','(UTC+8)','(Server Time)']:
+  row=extract(prefix+'12월 31일 23:00 ~ 1월 2일 23:59 '+zone,u)[0]
+  assert (row['start'],row['end'])==('2027-01-01T00:00','2027-01-03T00:59')
+ row=extract(prefix+'12월 2일 12:00(KST) ~ 12월 23일 05:59 (서버 시간)',u)[0]
+ assert (row['start'],row['end'])==('2026-12-02T12:00','2026-12-23T06:59')
+ assert not extract(prefix+'12월 2일 12:00 ~ 12월 23일 05:59 (PST)',u)
  print('official notice, date, image, YouTube, preview and merge fixtures passed')
 def main():
  old=json.loads(DATA.read_text()); urls=set()
@@ -188,7 +223,18 @@ def main():
   time.sleep(2)
  if not urls:raise SystemExit('No official article links found; existing data retained')
  found={}
- for u in sorted(urls,reverse=True)[:30]:
+ articles=sorted(urls,key=lambda u:u.rsplit('/',2)[-2:],reverse=True)[:30]
+ # Backfill the affected official notice even if it rolled off the index.
+ past=BASE+'/kr/article/news/gamenews/20261109/264952.html'
+ saved={(e['title'],e['start'][:10]) for e in old['events'] if e['type']=='event'}
+ needed={('어획 대작전','2026-11-23'),('픽셀 대방출','2026-11-16'),('골드러시 대작전','2026-11-23')}
+ if not needed.issubset(saved) and past not in articles:
+  try:
+   h=get(past)
+   for e in extract(''.join(h.text),past,h.images):
+    if e['type']=='event' and (e['title'],e['start'][:10]) in needed:merge(found,e)
+  except OSError as exc:print('NTE backfill deferred:',exc)
+ for u in articles:
   h=get(u)
   for e in extract(''.join(h.text),u,h.images)+extract_announcements(''.join(h.text),u,h.links):merge(found,e)
   time.sleep(2)
