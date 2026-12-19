@@ -1,6 +1,16 @@
 {
   "schema": 1,
   "cards": {
+    "caace76088bb04506895e47065bdf5ca1c79fd57461fcf72a284301e41799105": {
+      "id": "258",
+      "title": "「개미의 복수」 기간 한정 공연 오프닝",
+      "checked": 1797667911.6469004
+    },
+    "35acd85894f35c25d16fbf2b8bc36d3382a874fcf3c784bb79c8956327cd612b": {
+      "id": "294",
+      "title": "「그녀의 마음, 용광로」 기간 한정 독백 오프닝",
+      "checked": 1797667893.388331
+    },
     "811ca19e99d1848f21d4b907011256dbdca2ef79f1b93b8a71b911e939784366": {
       "id": "230",
       "title": "<실버 팰리스> 정식 출시 프리뷰 특별 방송 정보 총정리",
@@ -43,6 +53,29 @@
     }
   },
   "details": {
+    "258": {
+      "checked": 1797667986.932071,
+      "rows": [
+        {
+          "id": "silver-1057b025ac1ca3dde551",
+          "game": "silver",
+          "type": "pickup",
+          "title": "신데렐라",
+          "start": "2026-12-14",
+          "end": "2027-01-04",
+          "url": "https://silverpalace.elementagames.com/ko-kr/newsDetail?id=258",
+          "source": "silver-official",
+          "code": "",
+          "note": "공식 공지 종료: 2027-01-04 11:59 (서버 시간). 한국 서버의 정확한 시각은 게임 내 표시 기준.",
+          "done": false,
+          "preview": false
+        }
+      ]
+    },
+    "294": {
+      "checked": 1797667985.497134,
+      "rows": []
+    },
     "244": {
       "checked": 1797658255.7759745,
       "rows": [
@@ -70,28 +103,6 @@
       "checked": 1797658253.9332724,
       "rows": []
     },
-    "258": {
-      "checked": 1797658245.2715652,
-      "rows": [
-        {
-          "id": "silver-1057b025ac1ca3dde551",
-          "game": "silver",
-          "type": "pickup",
-          "title": "신데렐라",
-          "start": "2026-12-14",
-          "end": "2027-01-04",
-          "url": "https://silverpalace.elementagames.com/ko-kr/newsDetail?id=258",
-          "source": "silver-official",
-          "code": "",
-          "note": "공식 공지 종료: 2027-01-04 11:59 (서버 시간). 한국 서버의 정확한 시각은 게임 내 표시 기준.",
-          "done": false,
-          "preview": false,
-          "image": "https://s.elementagames.com/official/image/20261209/7f8f9b9c6eba44bf8f9437f4638a3376.png",
-          "imageSource": "https://silverpalace.elementagames.com/ko-kr/newsDetail?id=258",
-          "imageKind": "official-card"
-        }
-      ]
-    },
     "270": {
       "checked": 1797658244.3885252,
       "rows": []
@@ -117,10 +128,6 @@
           "imageKind": "official-card"
         }
       ]
-    },
-    "294": {
-      "checked": 1797658242.6575332,
-      "rows": []
     },
     "306": {
       "checked": 1797658241.7385247,
