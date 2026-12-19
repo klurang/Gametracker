@@ -1,6 +1,26 @@
 {
   "schema": 2,
   "cards": {
+    "1a97759686d8d1e2ccf122b98b8baaa279d44f42d708cc2e069a28e05b72b847": {
+      "id": "282",
+      "title": "「탐정의 지령」 안내",
+      "checked": 1797701443.5640168
+    },
+    "a5cf5b10a30036727031e74d16a8f89d19c9696d7b42c012a94f7ea457f284b5": {
+      "id": "270",
+      "title": "특가 패키지 신규 일람",
+      "checked": 1797701424.4796972
+    },
+    "0f663f98b5114ca9baca9fd1c24e849ed23c54aa49e12ac711da20a67009eeb7": {
+      "id": "306",
+      "title": "「별을 줍는 밤」 이벤트 안내",
+      "checked": 1797701402.07007
+    },
+    "35acd85894f35c25d16fbf2b8bc36d3382a874fcf3c784bb79c8956327cd612b": {
+      "id": "294",
+      "title": "「그녀의 마음, 용광로」 기간 한정 독백 오프닝",
+      "checked": 1797701378.7098432
+    },
     "811ca19e99d1848f21d4b907011256dbdca2ef79f1b93b8a71b911e939784366": {
       "id": "230",
       "title": "<실버 팰리스> 정식 출시 프리뷰 특별 방송 정보 총정리",
@@ -38,6 +58,55 @@
     }
   },
   "details": {
+    "270": {
+      "checked": 1797701503.3409512,
+      "rows": []
+    },
+    "282": {
+      "checked": 1797701502.0486944,
+      "rows": [
+        {
+          "id": "silver-b521d682323837ac412b",
+          "game": "silver",
+          "type": "event",
+          "title": "탐정의 지령",
+          "start": "2026-12-14",
+          "end": "2027-02-17",
+          "url": "https://silverpalace.elementagames.com/ko-kr/newsDetail?id=282",
+          "source": "silver-official",
+          "code": "",
+          "note": "공식 공지 종료: 2027-02-17 03:59 (서버 시간). 한국 서버의 정확한 시각은 게임 내 표시 기준.",
+          "done": false,
+          "preview": false
+        }
+      ]
+    },
+    "294": {
+      "checked": 1797701500.8473058,
+      "rows": []
+    },
+    "306": {
+      "checked": 1797701499.4845347,
+      "rows": [
+        {
+          "id": "silver-d4c960c719b89a6f7aa7",
+          "game": "silver",
+          "type": "event",
+          "title": "별을 줍는 밤",
+          "start": "2026-12-14T12:00",
+          "end": "2027-01-25T06:59",
+          "url": "https://silverpalace.elementagames.com/ko-kr/newsDetail?id=306",
+          "source": "silver-official",
+          "code": "",
+          "note": "",
+          "done": false,
+          "preview": false,
+          "image": "https://s.elementagames.com/official/image/20261209/695f90b569ae4765aa27d301ed882013.png",
+          "imageSource": "https://silverpalace.elementagames.com/ko-kr/newsDetail?id=306",
+          "imageKind": "official-card"
+        }
+      ]
+    },
     "244": {
       "checked": 1797700137.9523234,
       "rows": [
@@ -84,51 +153,6 @@
           "image": "https://s.elementagames.com/official/image/20261209/7f8f9b9c6eba44bf8f9437f4638a3376.png",
           "imageSource": "https://silverpalace.elementagames.com/ko-kr/newsDetail?id=258",
           "imageKind": "official-card"
-        }
-      ]
-    },
-    "282": {
-      "checked": 1797700124.8423433,
-      "rows": [
-        {
-          "id": "silver-b521d682323837ac412b",
-          "game": "silver",
-          "type": "event",
-          "title": "탐정의 지령",
-          "start": "2026-12-14",
-          "end": "2027-02-17",
-          "url": "https://silverpalace.elementagames.com/ko-kr/newsDetail?id=282",
-          "source": "silver-official",
-          "code": "",
-          "note": "공식 공지 종료: 2027-02-17 03:59 (서버 시간). 한국 서버의 정확한 시각은 게임 내 표시 기준.",
-          "done": false,
-          "preview": false,
-          "image": "https://s.elementagames.com/official/image/20261209/fdc8537b38c6430a869fce749747f327.jpg",
-          "imageSource": "https://silverpalace.elementagames.com/ko-kr/newsDetail?id=282",
-          "imageKind": "official-card"
-        }
-      ]
-    },
-    "294": {
-      "checked": 1797700123.3598287,
-      "rows": []
-    },
-    "306": {
-      "checked": 1797700122.0859795,
-      "rows": [
-        {
-          "id": "silver-d4c960c719b89a6f7aa7",
-          "game": "silver",
-          "type": "event",
-          "title": "별을 줍는 밤",
-          "start": "2026-12-14T12:00",
-          "end": "2027-01-25T06:59",
-          "url": "https://silverpalace.elementagames.com/ko-kr/newsDetail?id=306",
-          "source": "silver-official",
-          "code": "",
-          "note": "",
-          "done": false,
-          "preview": false
         }
       ]
     }
