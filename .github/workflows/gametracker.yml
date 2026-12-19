@@ -173,6 +173,19 @@ jobs:
           if [ -f data/banner-overrides.json ]; then cp data/banner-overrides.json _site/data/; fi
           if [ -f data/pickup-banner-index.json ]; then cp data/pickup-banner-index.json _site/data/; fi
           if [ -d data/pickup-banners ]; then cp -r data/pickup-banners _site/data/; fi
+          python - <<'PYCODE'
+          import hashlib, json, re, shutil
+          from pathlib import Path
+          dest = Path('_site/data')
+          games = {}
+          for p in sorted(Path('data').glob('background-*.webp')):
+              match = re.fullmatch(r'background-([a-zA-Z0-9_-]+)\.webp', p.name)
+              if not match or not p.is_file():
+                  continue
+              shutil.copy2(p, dest / p.name)
+              games[match[1]] = hashlib.sha256(p.read_bytes()).hexdigest()[:16]
+          (dest / 'game-backgrounds.json').write_text(json.dumps({'schema': 1, 'games': games}), encoding='utf-8')
+          PYCODE
       - name: Apply YouTube display data
         run: python scripts/collect_videos.py --publish _site/data
       - uses: actions/upload-pages-artifact@v5
