@@ -38,6 +38,7 @@ jobs:
           python-version: '3.12'
       - run: python scripts/collect_nte.py --test
       - run: python scripts/collect_silver.py --test
+      - run: python scripts/collect_azur.py --test
       - run: python scripts/collect_codes.py --test
       - name: Prepare shared browser dependencies
         if: (github.event_name == 'workflow_dispatch' && (inputs.task == 'all' || inputs.task == 'news')) || (github.event.schedule == '23 0,6,12,18 * * *' || github.event.schedule == '23 1-5,7-11,13-17,19-23 * * *')
@@ -54,7 +55,7 @@ jobs:
           RUN_NEWS: ${{ (github.event_name == 'workflow_dispatch' && (inputs.task == 'all' || inputs.task == 'news')) || github.event.schedule == '23 0,6,12,18 * * *' }}
         run: |
           targets=()
-          if [ "$RUN_NOTICES" = true ]; then targets+=(nte silver); fi
+          if [ "$RUN_NOTICES" = true ]; then targets+=(nte silver azur); fi
           if [ "$RUN_CODES" = true ]; then targets+=(codes); fi
           if [ "$RUN_NEWS" = true ]; then targets+=(news); fi
           if [ "${#targets[@]}" -gt 0 ]; then
@@ -121,7 +122,7 @@ jobs:
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add data/nte.json data/news.json data/codes.json data/silver.json
+          git add data/nte.json data/news.json data/codes.json data/silver.json data/azur.json
           if [ -f data/collection-status.json ]; then git add data/collection-status.json; fi
           if [ -f data/silver-collector-cache.json ]; then git add data/silver-collector-cache.json; fi
           if [ -d data/silver-banners ]; then git add data/silver-banners; fi
@@ -164,7 +165,7 @@ jobs:
       - run: |
           mkdir -p _site/data
           cp index.html _site/
-          cp data/nte.json data/news.json data/codes.json data/silver.json _site/data/
+          cp data/nte.json data/news.json data/codes.json data/silver.json data/azur.json _site/data/
           if [ -f data/videos.json ]; then cp data/videos.json _site/data/; fi
           if [ -f data/collection-status.json ]; then cp data/collection-status.json _site/data/; fi
           if [ -d data/silver-banners ]; then cp -r data/silver-banners _site/data/; fi
