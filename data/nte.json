@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "game": "nte",
-  "verified": "2026-12-19T17:29:38.250322+00:00",
+  "verified": "2026-12-19T17:57:02.175504+00:00",
   "mode": "automatic",
   "events": [
     {
@@ -293,6 +293,58 @@
       "start": "2026-12-09T20:30",
       "end": "",
       "url": "https://www.youtube.com/watch?v=NVOMzgo9Bl4",
+      "code": "",
+      "note": "",
+      "source": "nte-official",
+      "done": false
+    },
+    {
+      "id": "nte-b584dd008ceca64d1d83",
+      "game": "nte",
+      "type": "event",
+      "title": "어획 대작전",
+      "start": "2026-11-23T06:00",
+      "end": "2026-12-23T06:59",
+      "url": "https://nte.perfectworld.com/kr/article/news/gamenews/20261109/264952.html",
+      "code": "",
+      "note": "",
+      "source": "nte-official",
+      "done": false
+    },
+    {
+      "id": "nte-18d6f1520c158883b1e4",
+      "game": "nte",
+      "type": "event",
+      "title": "픽셀 대방출",
+      "start": "2026-11-16T06:00",
+      "end": "2026-11-23T05:59",
+      "url": "https://nte.perfectworld.com/kr/article/news/gamenews/20261109/264952.html",
+      "code": "",
+      "note": "",
+      "source": "nte-official",
+      "done": false
+    },
+    {
+      "id": "nte-0adcfe0ed991aaa8dc6a",
+      "game": "nte",
+      "type": "event",
+      "title": "골드러시 대작전",
+      "start": "2026-11-23T06:00",
+      "end": "2026-12-07T05:59",
+      "url": "https://nte.perfectworld.com/kr/article/news/gamenews/20261109/264952.html",
+      "code": "",
+      "note": "",
+      "source": "nte-official",
+      "done": false
+    },
+    {
+      "id": "nte-e0b48c706abad9537bd8",
+      "game": "nte",
+      "type": "event",
+      "title": "행운의 마켓",
+      "start": "2026-11-11T12:00",
+      "end": "2026-12-23T06:59",
+      "url": "https://nte.perfectworld.com/kr/article/news/gamenews/20261109/264952.html",
       "code": "",
       "note": "",
       "source": "nte-official",
