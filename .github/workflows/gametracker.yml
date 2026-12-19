@@ -101,6 +101,11 @@ jobs:
           python -m pip install Pillow
           python scripts/collect_pickup_banners.py
         continue-on-error: true
+      - name: Collect Azur preview character art
+        if: (github.event_name == 'workflow_dispatch' && inputs.task == 'all') || (github.event.schedule == '23 0,6,12,18 * * *' || github.event.schedule == '23 1-5,7-11,13-17,19-23 * * *')
+        timeout-minutes: 3
+        run: python scripts/collect_azur_preview.py
+        continue-on-error: true
       - name: Collect NTE banners
         if: (github.event_name == 'workflow_dispatch' && inputs.task == 'all') || (github.event.schedule == '23 0,6,12,18 * * *' || github.event.schedule == '23 1-5,7-11,13-17,19-23 * * *')
         env:
@@ -139,6 +144,7 @@ jobs:
           if [ -f data/nte-banner-index.json ]; then git add data/nte-banner-index.json; fi
           if [ -d data/nte-banners ]; then git add data/nte-banners; fi
           if [ -f data/pickup-banner-index.json ]; then git add data/pickup-banner-index.json; fi
+          if [ -f data/azur-preview-cache.json ]; then git add data/azur-preview-cache.json; fi
           if [ -d data/pickup-banners ]; then git add data/pickup-banners; fi
           if [ -d data/pickup-uploads ]; then git add -A data/pickup-uploads; fi
           if git diff --cached --quiet; then
