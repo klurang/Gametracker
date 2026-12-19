@@ -185,6 +185,73 @@ def eligible(x,board):
         return '당첨' not in title and '인연 관측' not in title and '도약 관측' not in title and ('운명 관측' in title or '[인게임]' in title or '드롭스 이벤트' in title)
     return '업데이트 서버 점검' in title
 
+def thumbnail_url(value):
+    if not isinstance(value,str):return ''
+    if not re.fullmatch(r'https://dszw1qtcnsa5e\.cloudfront\.net/community/[^?#\s]+\.(?:png|jpe?g|webp)(?:\?[^#\s]*)?',value,re.I):return ''
+    return value
+
+
+def board_thumbnails(wanted):
+    """Use the event list's own cover, never the author portrait or a decorative img."""
+    if not wanted:return {}
+    import time
+    found={}
+    try:
+        from playwright.sync_api import sync_playwright
+        with sync_playwright() as pw:
+            browser=pw.chromium.launch(headless=True,timeout=10000)
+            try:
+                page=browser.new_page(locale='ko-KR')
+                # The src is present on lazy images before they load.
+                page.route('**/*',lambda route: route.abort() if route.request.resource_type in
+                           ('media','font') else route.fallback())
+                page.goto(BASE+'/news/event',wait_until='domcontentloaded',timeout=15000)
+                link='a.board_item__link[href*="/news/event/"]'
+                page.wait_for_selector(link,state='attached',timeout=10000)
+                deadline=time.monotonic()+25
+                for number in range(1,11):
+                    cards=page.locator(link).evaluate_all("""els=>els.map(a=>[
+                        a.pathname,a.querySelector('.board_item__thumb img')?.src||''
+                    ])""")
+                    for path,src in cards:
+                        tid=path.rstrip('/').split('/')[-1]
+                        if tid in wanted and thumbnail_url(src):found[tid]=src
+                    if number==10 or wanted.issubset(found) or time.monotonic()>=deadline:break
+                    button=page.locator('button.board_paging__page').filter(has_text=re.compile(r'^\s*'+str(number+1)+r'\s*$'))
+                    if not button.count():break
+                    button.first.click(timeout=3000)
+                    # Pinned notices can persist on every page. Wait for a new link.
+                    page.wait_for_function("""([sel,old])=>Array.from(document.querySelectorAll(sel))
+                        .some(a=>!old.includes(a.pathname))""",arg=[link,[p for p,_ in cards]],timeout=5000)
+            finally:
+                browser.close()
+    except Exception as exc:
+        print('Azur thumbnail listing unavailable:',type(exc).__name__,str(exc).splitlines()[:1])
+    return found
+
+
+def apply_thumbnails(rows,items):
+    today=dt.datetime.now(KST).date().isoformat()
+    pending={}
+    for e in rows.values():
+        if e.get('type')!='event' or e.get('source')!='azur-official':continue
+        if e.get('end') and e['end'][:10]<today:continue
+        tid=e.get('url','').rsplit('/',1)[-1]
+        if not tid.isdecimal() or e['url']!=BASE+'/news/event/'+tid:continue
+        item=items.get(tid,{})
+        # Re-check a changed listing, reuse the confirmed cover between updates.
+        stamp=str(item.get('modifyDate') or item.get('updateDate') or item.get('lastModifyDate') or '')
+        if e.get('imageKind')=='board-thumbnail' and thumbnail_url(e.get('image')) and e.get('thumbnailStamp','')==stamp:continue
+        pending[tid]=(e,stamp)
+    if not pending:return
+    found=board_thumbnails(set(pending))
+    for tid,(e,stamp) in pending.items():
+        src=found.get(tid)
+        if src:
+            e.update(image=src,imageKind='board-thumbnail',thumbnailStamp=stamp)
+    print('Azur event thumbnails:',len(found),'/',len(pending),'matched by notice ID')
+
+
 def main():
     old=read(DATA/'azur.json',{})
     items={}
@@ -225,6 +292,8 @@ def main():
             # Preserve a temporary crop for the same pickup when its notice is refreshed.
             previous=rows.get(e['id'],{})
             if e['type']=='event' and previous:
+                if previous.get('imageKind')=='board-thumbnail' and thumbnail_url(previous.get('image')):
+                    e.update(image=previous['image'],imageKind='board-thumbnail',thumbnailStamp=previous.get('thumbnailStamp',''))
                 if not e['end'] and previous.get('end'):
                     e['end']=previous['end']
                 if e['end'] and previous.get('end')!=e['end']:
@@ -234,6 +303,7 @@ def main():
                 e['previewImage']=previous['previewImage']
             rows[e['id']]=e
     if not rows:raise ValueError('No verified Azur schedule rows')
+    apply_thumbnails(rows,items)
     result={'schema':1,'game':'azur','mode':'automatic','events':sorted(rows.values(),key=lambda e:(e['start'],e['id']))}
     write(DATA/'azur.json',result)
     print('Azur official posts:',len(docs),'verified rows:',len(rows))
@@ -259,6 +329,9 @@ def test():
     assert period(clean(base+grey+'보상 지급일 12월 20일'),2026,{})[1]==''
     assert period(clean(base+grey+new),2026,{},False) is None
     assert period(base+'미정 → 1월 3일 오후 2시',2026,{})[1]=='2027-01-03T14:00'
+    assert thumbnail_url('https://dszw1qtcnsa5e.cloudfront.net/community/20261217/a/thumb.png')
+    assert not thumbnail_url('https://example.com/community/thumb.png')
+    assert not thumbnail_url('https://azurpromilia-web.dn.nexoncdn.co.kr/board/deco_wumi.png')
     print('Azur parser tests passed')
 
 if __name__=='__main__':
