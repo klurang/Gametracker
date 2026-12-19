@@ -677,7 +677,7 @@ body.wallpaper-active #main #newsPanel .newsCard,html[data-theme="light"] body.w
 #wallpaperLayer[hidden]{display:none}
 #wallpaperLayer img,.wallPreview>img{width:100%;height:100%;object-fit:cover;display:block;transform:scale(var(--wall-image-scale,1))}
 #wallpaperLayer img{filter:var(--wall-filter,none)}
-#wallpaperLayer::after{content:"";position:absolute;inset:0;background:#000;opacity:calc(1 - var(--wall-brightness,.7));pointer-events:none}
+#wallpaperLayer::after{content:"";position:absolute;inset:0;z-index:2;background:#000;opacity:calc(1 - var(--wall-brightness,.7));pointer-events:none}
 .wallPreview>img{filter:brightness(var(--wall-brightness,.7)) blur(var(--wall-blur,0px))}
 #wallpaperLayer>img{position:absolute;inset:0;max-width:none;max-height:none}
 /* Prevent fractional zoom rounding from creating a second, outer desktop scrollbar. Keep genuine content scroll inside main. */
@@ -1307,10 +1307,26 @@ function cachedWallpaper(url,priority='high'){
 function warmWallpaper(url){if(!url||wallCache.has(url)||Array.from(wallCache.values()).filter(x=>!x.ready).length>=2)return;cachedWallpaper(url,'low').promise.catch(()=>{})}
 function scheduleWallpaperWarmup(){if(wallWarmScheduled||document.hidden)return;wallWarmScheduled=true;const run=()=>{wallWarmScheduled=false;if(document.hidden)return;const urls=selectedGames().map(g=>sharedWallUrl(g.id)).filter(u=>u&&u!==wallTarget&&!wallCache.has(u));for(const u of urls.slice(0,Math.max(0,WALL_CACHE_LIMIT-wallCache.size)))warmWallpaper(u)};if(typeof requestIdleCallback==='function')requestIdleCallback(run,{timeout:2500});else setTimeout(run,800)}
 function syncWallpaperGeometry(){if(wallGeometryFrame)return;wallGeometryFrame=requestAnimationFrame(()=>{wallGeometryFrame=0;const layer=$('wallpaperLayer');if(!layer||layer.hidden)return;const z=uiScaleValue()/100,main=$('main'),aside=document.querySelector('.layout>aside'),head=document.querySelector('header');const a=aside.getBoundingClientRect(),m=main.getBoundingClientRect();const stacked=a.right>=window.innerWidth-20;const left=(stacked?0:Math.max(0,a.right)/z)+'px',top=(Math.max(head.getBoundingClientRect().bottom,stacked?m.top:0,0)/z)+'px';if(layer.style.left!==left)layer.style.left=left;if(layer.style.top!==top)layer.style.top=top})}
+/* Only game-to-game wallpaper changes slide; the dashboard content stays still. */
+let wallShownGame=null,wallTransition=null;
+function stopWallpaperTransition(layer){const running=wallTransition;if(!running)return;wallTransition=null;for(const a of running.animations)a.cancel();if(layer.contains(running.incoming))layer.replaceChildren(running.incoming)}
+function showWallpaperImage(layer,img,gid){
+ stopWallpaperTransition(layer);
+ const previous=layer.firstElementChild,previousGame=wallShownGame;
+ const slide=!!(gid&&previousGame&&gid!==previousGame&&previous&&previous!==img&&!layer.hidden&&typeof img.animate==='function'&&!matchMedia('(prefers-reduced-motion: reduce)').matches);
+ wallShownGame=gid;
+ if(!slide){if(previous!==img)layer.replaceChildren(img);return}
+ const games=selectedGames().map(g=>g.id),a=games.indexOf(previousGame),b=games.indexOf(gid),dir=a>=0&&b>=0&&b<a?-1:1;
+ layer.append(img);
+ const options={duration:420,easing:'cubic-bezier(.20,.75,.25,1)',fill:'both'};
+ const animations=[previous.animate([{translate:'0 0%'},{translate:'0 '+(-dir*100)+'%'}],options),img.animate([{translate:'0 '+(dir*100)+'%'},{translate:'0 0%'}],options)];
+ const transition={animations,incoming:img};wallTransition=transition;
+ Promise.all(animations.map(animation=>animation.finished)).then(()=>{if(wallTransition===transition)stopWallpaperTransition(layer)},()=>{if(wallTransition===transition)stopWallpaperTransition(layer)})
+}
 function applyWallpaper(){const layer=$('wallpaperLayer'),target=desiredWallpaper();syncWallpaperGeometry();if(target===wallTarget)return;wallTarget=target;const token=++wallLoadToken;
- const hide=()=>{layer.hidden=true;document.body.classList.remove('wallpaper-active');layer.replaceChildren();wallShown='';trimWallCache()};
+ const hide=()=>{stopWallpaperTransition(layer);layer.hidden=true;document.body.classList.remove('wallpaper-active');layer.replaceChildren();wallShown='';wallShownGame=null;trimWallCache()};
  if(!target){hide();return}
- const show=img=>{if(token!==wallLoadToken||wallTarget!==target)return;if(layer.firstChild!==img)layer.replaceChildren(img);wallShown=target;layer.hidden=false;document.body.classList.add('wallpaper-active');syncWallpaperGeometry();trimWallCache();scheduleWallpaperWarmup()};
+ const show=img=>{if(token!==wallLoadToken||wallTarget!==target)return;showWallpaperImage(layer,img,isGameDashboard()?filter:null);wallShown=target;layer.hidden=false;document.body.classList.add('wallpaper-active');syncWallpaperGeometry();trimWallCache();scheduleWallpaperWarmup()};
  const item=cachedWallpaper(target);if(item.ready)show(item.img);else item.promise.then(show,()=>{if(token!==wallLoadToken)return;hide();wallTarget=''});
 }
 async function choosePersonalWall(input){const file=input.files?.[0];if(!file||wallPersonalBusy)return;wallPersonalBusy=true;wallPersonalError='';render();try{const result=await toStaticWallpaper(file);await wallWrite(result.blob);replacePersonalWall(result.blob)}catch(e){wallPersonalError=e.message||'이미지를 저장하지 못했습니다.'}finally{wallPersonalBusy=false;if(page==='settings')render()}}
