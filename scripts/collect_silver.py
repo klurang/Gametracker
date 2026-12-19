@@ -11,9 +11,9 @@ CACHE_TTL=6*3600
 def load_cache():
  try:
   cache=json.loads(CACHE_PATH.read_text())
-  if cache.get('schema')==1 and all(isinstance(cache.get(k),dict) for k in ('cards','details','ocr')):return cache
+  if cache.get('schema')==2 and all(isinstance(cache.get(k),dict) for k in ('cards','details','ocr')):return cache
  except (OSError,ValueError,AttributeError):pass
- return {'schema':1,'cards':{},'details':{},'ocr':{}}
+ return {'schema':2,'cards':{},'details':{},'ocr':{}}
 def fresh(record,now=None):
  try:return 0<=(time.time() if now is None else now)-record['checked']<CACHE_TTL
  except (KeyError,TypeError):return False
@@ -61,6 +61,7 @@ def parse_original(text,url):
     return [entry('update','1.0 버전 정식 출시',a,'',url)]
   return out
  name=re.search(r'「([^」]+)」',heading)[1]; kind='pickup' if '기간 한정 공연' in heading else 'event'
+ if kind=='event' and re.search(r'상시|영구',heading):return out
  if kind=='pickup':
   m=re.search(r'한정\s*5성\s*캐릭터\s*「([^」]+)」',text)
   if not m:return out
@@ -73,7 +74,17 @@ def parse_original(text,url):
     a=dt.datetime(*map(int,m.groups()[:5])).isoformat(timespec='minutes'); b=dt.datetime(*map(int,m.groups()[5:10])).isoformat(timespec='minutes')
    else:
     m=re.search(r'(?:서버 오픈 후|1\.0 버전 업데이트 이후)\s*~\s*'+D+r'\s*\((KST|서버 시간)\)',s)
-    if not m:continue
+    if not m:
+     if kind!='event' or not re.search(r'~\s*(?:별도\s*(?:안내|공지)|추후\s*(?:안내|공지)|종료\s*(?:일|일시|시간)?\s*미정|미정)',s) or re.search(r'상시|영구',s):continue
+     begin=s.split('~',1)[0]
+     start=re.search(D,begin)
+     if start:
+      a=stamp(start)
+     elif re.search(r'서버 오픈 후|1\.0 버전 업데이트 이후',begin):a=LAUNCH
+     else:continue
+     # Explicit known start, unknown end. Server time not converted by guessing.
+     if '서버 시간' in begin:a=a[:10]
+     out.append(entry(kind,name,a,'',url));break
     a=LAUNCH;b=dt.datetime(*map(int,m.groups()[:5])).isoformat(timespec='minutes')
    if b>a:
     server=m.groups()[-1]=='서버 시간'
@@ -159,7 +170,9 @@ def attach_image(row,raw,url,article_images=()):
   u=image_url(im.get('src',''),url)
   if not u or not im.get('src'):continue
   w,h=im.get('w',0),im.get('h',0)
-  if w<500 or h<200 or not 1.25<=w/h<=3.5:continue
+  if row['type']=='event':
+   if min(w,h)<160 or w*h<100000:continue
+  elif w<500 or h<200 or not 1.25<=w/h<=3.5:continue
   if row['title'] in im.get('label',''):named.add(u)
   scoped.add(u)
  # One unambiguous wide article image may be used for a single formal schedule.
@@ -232,6 +245,8 @@ def list_titles(text):
 # Match a list thumbnail to its own heading, never to a neighbouring card.
 CARD_IMAGE_JS = r"""(heading) => {
  const visible=e=>e.getBoundingClientRect().width>0 && e.getBoundingClientRect().height>0;
+ const pickup=/기간 한정 공연|한정 5성 캐릭터|픽업/.test(heading.innerText||'');
+ const eligible=(w,h)=>pickup?w>=180&&h>=90&&w/h>=1.15&&w/h<=3.8:w>=90&&h>=90&&w*h>=16200;
  for(let node=heading.parentElement, depth=0;node && depth<7 && node!==document.body;node=node.parentElement,depth++){
   if(node.querySelectorAll('h3').length!==1)break;
   const hits=[];
@@ -240,11 +255,11 @@ CARD_IMAGE_JS = r"""(heading) => {
     const r=e.getBoundingClientRect();
     const w=e.naturalWidth||r.width, h=e.naturalHeight||r.height;
     const src=e.currentSrc||e.getAttribute('data-src')||e.getAttribute('src');
-    if(src && visible(e) && w>=180 && h>=90 && w/h>=1.15 && w/h<=3.8)hits.push({src,w,h});
+    if(src && visible(e) && eligible(w,h))hits.push({src,w,h});
    }else if(visible(e)){
     const r=e.getBoundingClientRect();const bg=getComputedStyle(e).backgroundImage;
     const m=bg.match(/^url\(["']?(.*?)["']?\)$/);
-    if(m && r.width>=180 && r.height>=90 && r.width/r.height>=1.15 && r.width/r.height<=3.8)hits.push({src:m[1],w:r.width,h:r.height});
+    if(m && eligible(r.width,r.height))hits.push({src:m[1],w:r.width,h:r.height});
    }
   }
   if(hits.length){const distinct=[...new Set(hits.map(x=>x.src))];return distinct.length===1?hits[0]:null;}
@@ -594,6 +609,10 @@ def test():
  assert card_banner(formal,'https://s.elementagames.com/cover.jpg',BASE)['imageKind']=='official-card'
  assert 'image' not in card_banner(r,'https://s.elementagames.com/cover.jpg',BASE)
  assert merge(card_banner(formal,'https://s.elementagames.com/cover.jpg',BASE),{**formal,'image':'https://example.com/other.jpg'})['image'].endswith('cover.jpg')
+ event=entry('event','테스트','2026-12-14T12:00','',BASE)
+ assert attach_image(event,'',BASE,[{'src':'/portrait.jpg','w':400,'h':1600}])['image'].endswith('portrait.jpg')
+ assert parse('「테스트」 이벤트 안내\n[이벤트 기간]\n2026/12/14 12:00 ~ 별도 안내 시 (KST)',BASE)[0]['end']==''
+ assert not parse('「테스트」 이벤트 안내\n[이벤트 기간]\n2026/12/14 12:00 ~ 상시',BASE)
  print('Silver v1.19 parser, preview, broadcast, image and merge fixtures OK')
 if __name__=='__main__':
  if '--test' in sys.argv:test()

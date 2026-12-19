@@ -6,6 +6,8 @@ import json
 import re
 import sys
 import urllib.request
+import urllib.parse
+from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -45,25 +47,39 @@ def clock(s):
     if h>23 or n>59:return None
     return f'{h:02}:{n:02}'
 
-def period(body,year,update_times):
-    # Only a date pair explicitly within the period section, not reward expiry or reset times.
-    m=re.search(r'이벤트\s*(?:주요\s*정보\s*구분\s*내용\s*이벤트\s*)?기간\s*[:：]?\s*-?\s*('+DATE+r')(.{0,95}?)\s*[~～]\s*('+DATE+r')(.{0,65})',body)
+OPEN_END = r'(?:별도\s*(?:안내|공지)(?:\s*시|\s*전|\s*까지)?|추후\s*(?:안내|공지|공개)|종료\s*(?:일|일시|시간)?\s*미정|미정|공지\s*시까지)'
+PERMANENT = r'상시(?:\s*(?:진행|이벤트|개방|콘텐츠))?|영구(?:\s*개방)?|항상\s*(?:진행|개방)'
+
+def period(body,year,update_times,allow_open=True):
+    # Only a range explicitly following the event-period label.
+    m=re.search(r'이벤트\s*(?:주요\s*정보\s*구분\s*내용\s*이벤트\s*)?기간\s*[:：]?\s*-?\s*('+DATE+r')(.{0,95}?)\s*[~～]\s*',body)
     if not m:return None
-    left=re.match(DATE,m[1]);right=re.match(DATE,m[6]);a=date_match(left,year);b=date_match(right,a.year)
-    if not right[1] and b<a:b=b.replace(year=b.year+1)
-    if b<a:return None
-    start_tail=m[5];end_tail=m[10]
-    end_match=re.match(r'\s*(?:오전|오후)?\s*\d{1,2}\s*시(?:\s*\d{1,2}\s*분)?',end_tail)
-    end_clock=clock(end_match[0]) if end_match else None
-    if not end_clock:return None
+    left=re.match(DATE,m[1]);a=date_match(left,year)
+    start_tail=m[5];end_text=body[m.end():].strip()
+    if re.search(PERMANENT,start_tail) or re.match(PERMANENT,end_text):return None
+    bmatch=re.match(DATE,end_text)
+    if bmatch:
+        b=date_match(bmatch,a.year)
+        if not bmatch[1] and b<a:b=b.replace(year=b.year+1)
+        if b<a:return None
+        end_tail=end_text[bmatch.end():]
+        end_match=re.match(r'\s*(?:오전|오후)?\s*\d{1,2}\s*시(?:\s*\d{1,2}\s*분)?',end_tail)
+        end_clock=clock(end_match[0]) if end_match else None
+        if not end_clock and not allow_open:return None
+        end=b.isoformat()+('T'+end_clock if end_clock else '')
+    elif allow_open and re.match(OPEN_END,end_text):
+        end=''
+    else:return None
     start_clock=clock(start_tail)
     label=''
     if not start_clock:
-        if '업데이트 후' in start_tail:
+        if re.search(r'업데이트\s*(?:이후|후)',start_tail):
             start_clock=update_times.get(a.isoformat());label='버전 업데이트 후' if not start_clock else ''
         elif '정식 출시' in start_tail:label='정식 출시 후'
-        else:return None
-    return a.isoformat()+('T'+start_clock if start_clock else ''),b.isoformat()+'T'+end_clock,label
+        elif not allow_open:return None
+    start=a.isoformat()+('T'+start_clock if start_clock else '')
+    if end and len(end)==len(start) and end<start:return None
+    return start,end,label
 
 def row(kind,name,start,end,thread,**kw):
     tid=str(thread['threadId'])
@@ -81,18 +97,53 @@ def maintenance(d):
     day=date_match(m,year).isoformat();t=clock(m[0])
     return (day,t) if t else None
 
-def detail(d,update_times):
+def version_title(d):
+    title=d['title']
+    # Mid-version maintenance / urgent fixes are not version releases.
+    if re.search(r'임시\s*점검|긴급\s*점검|추가\s*점검|버그\s*수정|핫픽스|오류\s*수정',title):return ''
+    m=re.search(r'(?:v\s*)?(\d+\.\d+(?:\.\d+)?)\s*버전.*업데이트',title,re.I)
+    return m[1]+' 버전 업데이트' if m else ''
+
+def notice_images(content):
+    for tag in re.findall(r'<img\b[^>]+>',content,re.I):
+        u=re.search(r'\b(?:src|data-src)=[\'"] (https://dszw1qtcnsa5e\.cloudfront\.net/[^\'"]+)[\'"]',tag,re.I|re.X)
+        if not u:continue
+        src=html.unescape(u[1])
+        label=urllib.parse.unquote(src.rsplit('/',1)[-1])+' '+ ' '.join(re.findall(r'(?:alt|title)=["\']([^"\']+)',tag,re.I))
+        if re.search(r'logo|footer|header|icon|avatar|qrcode|로고|푸터|헤더|아이콘|구분선|공통|주의사항|유의사항',label,re.I):continue
+        w=re.search(r'width\s*:\s*(\d+)px|\bwidth=["\'](\d+)',tag,re.I)
+        h=re.search(r'height\s*:\s*(\d+)px|\bheight=["\'](\d+)',tag,re.I)
+        yield src,label,int(next(x for x in w.groups() if x)) if w else 0,int(next(x for x in h.groups() if x)) if h else 0
+
+def choose_image(content,name,pickup,repeated=()):
+    items=[]
+    for src,label,w,h in notice_images(content):
+        if pickup:
+            if w>=600 and h and 1.65<=w/h<=1.92:return src
+            continue
+        if src in repeated:continue
+        named=('배너' in label or 'banner' in label.lower() or re.sub(r'\s+','',name) in re.sub(r'\s+','',label))
+        # No aspect-ratio restriction. Avoid small UI decorations, not tall art.
+        if (w>=160 and h>=160 and w*h>=100000) or (named and not (w and h and min(w,h)<100)):
+            items.append((not named,src))
+    if not items:return ''
+    named=list(dict.fromkeys(src for other,src in items if not other))
+    if named:return named[0]
+    unique=list(dict.fromkeys(src for _,src in items))
+    return unique[0] if len(unique)==1 else ''
+
+def detail(d,update_times,repeated=()):
     if not official(d):return None
     title=d['title'];body=clean(d['content'])
     if str(d['boardId'])!='6811':
-        if result:=maintenance(d):
+        if (result:=maintenance(d)) and (v:=version_title(d)):
             day,t=result
-            return row('update','업데이트',day+'T'+t,'',d)
+            return row('update',v,day+'T'+t,'',d)
         return None
     if '인연 관측' in title or '당첨' in title or '도약 관측' in title:return None
     pickup='운명 관측' in title
-    if not pickup and not ('[인게임]' in title or '드롭스 이벤트' in title):return None
-    if not (p:=period(body,dt.datetime.fromtimestamp(d['createDate'],KST).year,update_times)):return None
+    if not pickup and (re.search(r'상시\s*(?:이벤트|콘텐츠)|영구\s*(?:개방|이벤트)',title) or not ('[인게임]' in title or '드롭스 이벤트' in title)):return None
+    if not (p:=period(body,dt.datetime.fromtimestamp(d['createDate'],KST).year,update_times,allow_open=not pickup)):return None
     start,end,label=p
     name_match=re.search(r'특별\s*5\s*성\s*캐릭터\s*「([^」]+)」',body) or re.search(r'5\s*성\s*캐릭터\s*「([^」]+)」',body)
     if pickup:
@@ -103,13 +154,7 @@ def detail(d,update_times):
         name=name[1] if name else re.sub(r'\s*이벤트\s*안내.*$','',re.sub(r'^.*?\]\s*','',title)).strip()
         if '드롭스' in title:name='드롭스 이벤트'
         if not name:return None
-    # Prefer the actual 16:9 art in the body, never repeated header/footer images.
-    img=''
-    for tag in re.findall(r'<img\b[^>]+>',d['content'],re.I):
-        u=re.search(r'\bsrc="(https://dszw1qtcnsa5e\.cloudfront\.net/[^"]+)"',tag)
-        w=re.search(r'width:\s*(\d+)px',tag); h=re.search(r'height:\s*(\d+)px',tag)
-        if u and w and h and 1.65<=int(w[1])/int(h[1])<=1.92 and int(w[1])>=600:
-            img=html.unescape(u[1]);break
+    img=choose_image(d['content'],name,pickup,repeated)
     extra={'startLabel':label} if label else {}
     if img:extra['image']=img
     if pickup:
@@ -122,7 +167,7 @@ def detail(d,update_times):
 def eligible(x,board):
     title=x.get('title','')
     if board=='6811':
-        return '당첨' not in title and '인연 관측' not in title and '도약 관측' not in title and ('운명 관측' in title or '[인게임]' in title or '드롭스 이벤트' in title) and '별도 안내' not in title
+        return '당첨' not in title and '인연 관측' not in title and '도약 관측' not in title and ('운명 관측' in title or '[인게임]' in title or '드롭스 이벤트' in title)
     return '업데이트 서버 점검' in title
 
 def main():
@@ -140,11 +185,14 @@ def main():
     with ThreadPoolExecutor(max_workers=4) as pool:
         docs=list(pool.map(fetch,items))
     updates=dict(v for d in docs if official(d) and (v:=maintenance(d)))
-    rows={e['id']:e for e in old.get('events',[])}
+    rows={e['id']:e for e in old.get('events',[]) if not (e['type']=='update' and e.get('source')=='azur-official' and not re.search(r'\d+\.\d+\s*버전',e['title']))}
+    counts=Counter(src for d in docs for src in {im[0] for im in notice_images(d.get('content',''))})
+    repeated={src for src,n in counts.items() if n>=3}
     for d in docs:
-        if e:=detail(d,updates):
+        if e:=detail(d,updates,repeated):
             # Preserve a temporary crop for the same pickup when its notice is refreshed.
             previous=rows.get(e['id'],{})
+            if not e.get('image') and previous.get('image'):e['image']=previous['image']
             if not e.get('image') and previous.get('previewImage'):
                 e['previewImage']=previous['previewImage']
             rows[e['id']]=e
@@ -157,7 +205,13 @@ def test():
     sample='이벤트 기간: 2026년 12월 17일(목) 업데이트 후 ~ 2027년 1월 5일(화) 오전 4시 59분 ✨이벤트 내용'
     assert period(sample,2026,{'2026-12-17':'11:40'})==('2026-12-17T11:40','2027-01-05T04:59','')
     assert period('이벤트 기간 - 11 월 26 일 ( 목 ) 정식 출시 이후 ~ 12 월 17 일 ( 목 ) 오전 4 시 59 분까지',2026,{})==('2026-11-26','2026-12-17T04:59','정식 출시 후')
-    assert period('이벤트 기간 2026년 12월 17일 업데이트 후 ~ 별도 안내 시',2026,{}) is None
+    assert period('이벤트 기간 2026년 12월 17일 업데이트 후 ~ 별도 안내 시',2026,{})==('2026-12-17','','버전 업데이트 후')
+    assert period('이벤트 기간 2026년 12월 17일 업데이트 후 ~ 상시',2026,{}) is None
+    assert period('이벤트 기간 2026년 12월 17일 업데이트 후 ~ 종료일 미정',2026,{},False) is None
+    assert not version_title({'title':'12월 17일 업데이트 서버 점검 안내'})
+    assert version_title({'title':'1.2 버전 업데이트 서버 점검 안내'})=='1.2 버전 업데이트'
+    assert not version_title({'title':'1.2 버전 업데이트 버그 수정'})
+    assert choose_image('<img src="https://dszw1qtcnsa5e.cloudfront.net/banner.png" style="width:600px;height:1800px">','테스트',False).endswith('banner.png')
     print('Azur parser tests passed')
 
 if __name__=='__main__':

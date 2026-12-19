@@ -32,7 +32,7 @@ def extract_announcements(text,url,links=()):
  def stamp(y,m,d,h,mi):
   return datetime.datetime(int(y or year),int(m),int(d),int(h),int(mi)).isoformat(timespec='minutes')
  # Require a version-update heading, not an ordinary mid-version maintenance notice.
- heading=next((x for x in lines[:35] if re.search(r'\d+\.\d+\s*버전.*업데이트 공지',x) and len(x)<160),None)
+ heading=next((x for x in lines[:35] if re.search(r'\d+\.\d+\s*버전.*업데이트 공지',x) and len(x)<160 and not re.search(r'임시 점검|긴급 점검|핫픽스|버그 수정|오류 수정',x)),None)
  if heading:
   v=re.search(r'(\d+\.\d+)\s*버전(?:\s*「([^」]+)」)?',heading)
   title=v[1]+' 버전'+(' 「'+v[2]+'」' if v[2] else '')
@@ -68,28 +68,40 @@ def extract(text,url,images=()):
   head=block.split('\n',1)[0].strip(); name=re.search(r'「([^」]+)」|『([^』]+)』',head)
   if not name:continue
   if re.search(r'S급\s*캐릭터',head):typ='pickup';label=r'(?:오픈|모집|픽업)\s*기간'
-  elif '이벤트' in head and ('기간 한정' in head or '출석' in head):typ='event';label='이벤트 기간'
+  elif '이벤트' in head and not re.search(r'상시|영구',head):typ='event';label='이벤트 기간'
   else:continue
   match=re.search(label+r'\s*[:：]\s*([^\n]+)',block)
   if not match:continue
+  value=match[1].strip()
+  if re.search(r'상시|영구',value):continue
+  split=re.split(r'\s*[~～]\s*',value,maxsplit=1)
+  if len(split)!=2:continue
+  first,last=split
   pending=False
-  m=R.search(match[1]);
-  if not m:
-   a=re.search(r'(?:(\d{4})년\s*)?(\d{1,2})월\s*(\d{1,2})일\s*(?:점검 완료 후|버전 업데이트 후|업데이트 완료 후)\s*~\s*'+D+r'\s*\(KST\)',match[1])
-   if not a:continue
-   y,mo,d,y2,mo2,d2,h2,mi2=a.groups(); clock=maintenance.get((int(mo),int(d)))
-   if not clock:
-    if typ!='pickup':continue
-    h,mi=0,0; pending=True
-   else:h,mi=clock
-  else:y,mo,d,h,mi,y2,mo2,d2,h2,mi2=m.groups();
-  y=int(y or year); y2=int(y2 or y+(int(mo2)<int(mo)))
-  try:s=datetime.datetime(y,int(mo),int(d),int(h),int(mi)).isoformat(timespec='minutes');e=datetime.datetime(y2,int(mo2),int(d2),int(h2),int(mi2)).isoformat(timespec='minutes')
+  start_match=re.search(D,first)
+  if start_match:
+   y,mo,d,h,mi=start_match.groups()
+  else:
+   start_match=re.search(r'(?:(\d{4})년\s*)?(\d{1,2})월\s*(\d{1,2})일\s*(?:점검 완료 후|버전 업데이트 후|업데이트 완료 후)',first)
+   if not start_match:continue
+   y,mo,d=start_match.groups();clock=maintenance.get((int(mo),int(d)))
+   h,mi=clock or (0,0);pending=not clock
+  y=int(y or year)
+  try:s=datetime.datetime(y,int(mo),int(d),int(h),int(mi)).isoformat(timespec='minutes')
   except ValueError:continue
   if pending:s=s[:10]
-  if e<s:continue
+  end_match=re.search(D+r'\s*\(KST\)',last,re.I)
+  if end_match:
+   y2,mo2,d2,h2,mi2=end_match.groups();y2=int(y2 or y+(int(mo2)<int(mo)))
+   try:e=datetime.datetime(y2,int(mo2),int(d2),int(h2),int(mi2)).isoformat(timespec='minutes')
+   except ValueError:continue
+   if e<s:continue
+  elif typ=='event' and re.match(r'(?:별도\s*(?:안내|공지)|추후\s*(?:안내|공지)|종료\s*(?:일|일시|시간)?\s*미정|미정)',last):
+   e=''
+  else:continue
   n=name[1] or name[2]; ident='nte-'+hashlib.sha256((typ+'|'+n+'|'+s[:10]).encode()).hexdigest()[:20]
   entry=dict(id=ident,game='nte',type=typ,title=n,start=s,end=e,url=url,code='',note='',source='nte-official',done=False)
+  if pending and typ=='event':entry['startLabel']='버전 업데이트 후'
   if typ=='pickup':
    entry['preview']=pending
    if pending:entry['note']='점검 완료 후 시작 · 정확한 시작 시각 미확정'
@@ -149,7 +161,9 @@ def merge(merged,e):
 def test():
  u=BASE+'/kr/article/news/gamebroad/20261130/265302.html'
  x=extract('● 기간 한정 이벤트 「기상천외 카드 뒤집기」\n이벤트 기간: 12월 10일 06:00 ~ 12월 23일 06:59(KST)\n● 기간 한정 이벤트 「불명」\n이벤트 기간: 12월 2일 점검 완료 후 ~ 12월 23일 06:59(KST)',u)
- assert len(x)==1 and x[0]['start']=='2026-12-10T06:00'
+ assert len(x)==2 and x[0]['start']=='2026-12-10T06:00' and x[1]['start']=='2026-12-02'
+ assert extract('● 기간 한정 이벤트 「테스트」\n이벤트 기간: 12월 10일 06:00 ~ 별도 안내 시',u)[0]['end']==''
+ assert not extract('● 이벤트 「테스트」\n이벤트 기간: 12월 10일 06:00 ~ 상시',u)
  h=HTML();h.feed('<p>● 기간 한정 이벤트 「테스트」</p><p>이벤트 기간: 12월 10일 06:00 ~ 12월 23일 06:59(KST)</p><img src="https://nte.perfectworld.com/banner.jpg" alt="테스트 배너"><img src="https://nte.perfectworld.com/logo.png" alt="로고">')
  x=extract(''.join(h.text),u,h.images);assert len(x)==1 and x[0]['image'].endswith('banner.jpg')
  h.images[0]=('https://nte.perfectworld.com/banner.jpg','다른 이벤트');assert 'image' not in extract(''.join(h.text),u,h.images)[0]
