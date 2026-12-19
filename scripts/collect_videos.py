@@ -11,7 +11,7 @@ import urllib.request
 from urllib.error import HTTPError, URLError
 from pathlib import Path
 
-CHANNEL_IDS = {'nte':'UC0042GfGERAl0AzXR0j8TPA','silver':'UC2_90rY9bL2-aAK1Ttox6Pw'}
+CHANNEL_IDS = {'nte':'UC0042GfGERAl0AzXR0j8TPA','silver':'UC2_90rY9bL2-aAK1Ttox6Pw','azur':'UC-oeDuoqDPpQ_OmgVP2Rh2Q'}
 API='https://www.googleapis.com/youtube/v3/'
 CACHE=Path('.youtube-cache/channels.json')
 LEGACY=Path('data/videos.json')
@@ -117,7 +117,9 @@ def schedules(game,item):
         if when:
             version=re.search(r'(\d+\.\d+)\s*버전',title)
             label=version[1]+' 버전 특별 방송' if version else ('정식 출시 프리뷰 특별 방송' if '정식 출시' in title else title)
-            if game in ('nte','silver'):
+            if game=='azur':
+                rows=[dict(id='azur-'+hashlib.sha1(('broadcast:'+vid).encode()).hexdigest()[:20],game=game,type='broadcast',title=label,start=when,end='',url=url,source='azur-official',done=False,preview=False)]
+            elif game in ('nte','silver'):
                 rows=[r for r in rows if r['type']!='broadcast']+[(nte.entry if game=='nte' else silver.entry)('broadcast',label,when,'',url)]
     return rows
 
@@ -352,7 +354,7 @@ def publish(dest):
     for game,record in previous.items():
         archive,schedule=fresh_rows(record,include_expiry=True)
         videos.extend(archive)
-        if game not in ('nte','silver'):continue
+        if game not in ('nte','silver','azur'):continue
         path=dest/(game+'.json');payload=read(path,{})
         if not isinstance(payload.get('events'),list):continue
         events={r['id']:r for r in payload['events']}
@@ -361,6 +363,8 @@ def publish(dest):
                 # Allow API to supplement, never to replace a confirmed website update.
                 if row.get('type')=='update' and any(r.get('type')=='update' and not r.get('preview') and r.get('title','').split(' 버전')[0]==row.get('title','').split(' 버전')[0] for r in events.values()):continue
                 nte.merge(events,row)
+            elif game=='azur':
+                events[row['id']]=row
             else:
                 prior=next((r for r in events.values() if r.get('type')==row.get('type') and r.get('title')==row.get('title') and r.get('start','')[:10]==row.get('start','')[:10]),{})
                 row=dict(row,id=prior.get('id',row['id']));events[row['id']]=silver.merge(prior,row)

@@ -13,7 +13,7 @@ from zoneinfo import ZoneInfo
 
 STATUS = Path('data/collection-status.json')
 STATUS_LOCK = Lock()
-TARGETS = {'nte': ('collect_nte.py', 720), 'silver': ('collect_silver.py', 330), 'codes': ('collect_codes.py', 240), 'news': ('collect_news.py', 720), 'videos': ('collect_videos.py', 540)}
+TARGETS = {'nte': ('collect_nte.py', 720), 'silver': ('collect_silver.py', 330), 'azur': ('collect_azur.py', 180), 'codes': ('collect_codes.py', 240), 'news': ('collect_news.py', 720), 'videos': ('collect_videos.py', 540)}
 
 def now():
     return dt.datetime.now(dt.timezone.utc).isoformat()
