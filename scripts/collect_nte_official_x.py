@@ -1,0 +1,196 @@
+"""NTE date-free official pickup art. Conservative matching; no paid API by default."""
+import argparse
+import datetime as dt
+import io
+import json
+import os
+import re
+import subprocess
+import tempfile
+from pathlib import Path
+from urllib.parse import urlencode, urlsplit, urlunsplit, parse_qsl
+from urllib.request import Request, build_opener
+from PIL import Image
+from pickup_banner_store import (
+    DATA, INDEX, RestrictedRedirect, load_index, read_json, save_json,
+    stored, register, download, normalize,
+)
+
+HANDLE = 'NTE_KO'
+CHANNEL = '1583076109115986063'
+KST = dt.timezone(dt.timedelta(hours=9))
+POST_LINK = re.compile(r'https://(?:www\.)?(?:x\.com|twitter\.com)/NTE_KO/status/(\d{10,25})(?![\d\w/])', re.I)
+PID = re.compile(r'\d{10,25}')
+HEAD = re.compile(r'^\s*(?:「[^」]+」|『[^』]+』)\s*(?:복각\s*)?한정\s*보드\s*(?:복각\s*)?오픈\s*(?:예정|안내|공지|!)?', re.I)
+NAME = re.compile(r'(?:한정\s*)?S\s*급\s*캐릭터\s*[「『]([^」』]+)[」』]', re.I)
+DATE = re.compile(r'(20\d{2})\s*[/.-]\s*(\d{1,2})\s*[/.-]\s*(\d{1,2})|(?:(20\d{2})\s*년\s*)?(\d{1,2})\s*월\s*(\d{1,2})\s*일')
+IMAGE_DATE = re.compile(r'20\d{2}\s*[/.-]\s*\d{1,2}\s*[/.-]\s*\d{1,2}|(?:\d{1,2}\s*월\s*\d{1,2}\s*일)|\d{1,2}\s*[/.-]\s*\d{1,2}\s*(?:~|～|–|—|부터)|\d{1,2}:\d{2}\s*\(?KST', re.I)
+
+def get_json(host, route, headers=None):
+    req=Request('https://'+host+route, headers={'User-Agent':'Gametracker/1.0','Accept':'application/json',**(headers or {})})
+    with build_opener(RestrictedRedirect({host})).open(req,timeout=10) as r:
+        raw=r.read(5_000_001)
+    if len(raw)>5_000_000:raise ValueError('Response too large')
+    return json.loads(raw)
+
+def post_day(post):
+    ts=post.get('created_timestamp')
+    if isinstance(ts,(int,float)):
+        return dt.datetime.fromtimestamp(ts,KST).date()
+    return dt.datetime.strptime(post['created_at'],'%a %b %d %H:%M:%S %z %Y').astimezone(KST).date()
+
+def eligible(events,index,today):
+    rows=[]
+    for e in events:
+        if e.get('game')!='nte' or e.get('type')!='pickup' or not e.get('title'):continue
+        try:a=dt.date.fromisoformat(e['start'][:10]);b=dt.date.fromisoformat(e['end'][:10])
+        except (KeyError,TypeError,ValueError):continue
+        if a-dt.timedelta(days=7)<=today<=b and not stored(index,'nte',e['title']):rows.append(e)
+    return rows
+
+def photo_url(item):
+    u=urlsplit(item.get('url',''))
+    if u.scheme!='https' or u.netloc!='pbs.twimg.com' or not re.fullmatch(r'/media/[\w.-]+',u.path):return None
+    q=dict(parse_qsl(u.query));q['name']='orig'
+    return urlunsplit((u.scheme,u.netloc,u.path,urlencode(q),''))
+
+def dates(s,base):
+    out=[]
+    for m in DATE.finditer(s):
+        y,mo,d=m.groups()[:3] if m[1] else m.groups()[3:]
+        year=int(y or (out[-1].year if out else base.year))
+        day=dt.date(year,int(mo),int(d))
+        if y is None and out and day<out[-1]:day=day.replace(year=year+1)
+        out.append(day)
+    return out
+
+def match(post,rows):
+    author=post.get('author') or {}
+    if str(author.get('screen_name') or author.get('username') or '').lower()!=HANDLE.lower():return None
+    if post.get('reposted_by') or post.get('replying_to') or post.get('replying_to_status'):return None
+    pid=str(post.get('id',''));body=post.get('text') or ''
+    if not PID.fullmatch(pid) or not isinstance(body,str) or not HEAD.match(body):return None
+    if re.search(r'프리뷰|특별\s*방송|무기|아크',body.splitlines()[0]):return None
+    # Character names must appear as explicit S-rank characters, not just a hashtag or A-rank mention.
+    names={normalize(m[1]) for m in NAME.finditer(body)}
+    if len(names)!=1:return None
+    period=re.search(r'보드\s*오픈\s*기간\s*[:：]?\s*([^\n]+)',body)
+    if not period:return None
+    day=post_day(post);values=dates(period[1],day)
+    if len(values)!=2 or values[0]>=values[1]:return None
+    matches=[e for e in rows if normalize(e['title']) in names and e['start'][:10]==values[0].isoformat() and e['end'][:10]==values[1].isoformat()]
+    if len(matches)!=1 or not values[0]-dt.timedelta(days=7)<=day<=values[1]:return None
+    media=post.get('media') or {}
+    photos=media.get('photos') or []
+    if len(photos)!=1 or media.get('videos') or media.get('gifs'):return None
+    url=photo_url(photos[0])
+    if not url:return None
+    # Only the standard single landscape image, never ambiguous multi-image posts.
+    return matches[0],f'https://x.com/{HANDLE}/status/{pid}',url
+
+def fx_detail(pid):
+    if not PID.fullmatch(pid):raise ValueError('Bad post ID')
+    doc=get_json('api.fxtwitter.com',f'/{HANDLE}/status/{pid}')
+    post=doc.get('tweet') or doc.get('status')
+    if doc.get('code')!=200 or not isinstance(post,dict) or str(post.get('id'))!=pid:raise ValueError('Invalid X detail')
+    return post
+
+def dates_on_art(data):
+    # OCR dates only; failure to read OCR means review, not automatic approval.
+    with Image.open(io.BytesIO(data)) as im:
+        w,h=im.size
+        if w<900 or h<480 or abs(w/h-16/9)>.06 or getattr(im,'is_animated',False):raise ValueError('Not the standard 16:9 banner')
+        im=im.convert('RGB')
+        im.thumbnail((1920,1080))
+        with tempfile.TemporaryDirectory() as d:
+            p=Path(d)/'art.png';im.save(p)
+            result=subprocess.run(['tesseract',str(p),'stdout','-l','kor+eng','--psm','11'],capture_output=True,text=True,timeout=20,check=True)
+    if not result.stdout.strip() or 'Failed loading language' in result.stderr:
+        raise ValueError('OCR could not verify image text')
+    return bool(IMAGE_DATE.search(result.stdout))
+
+def collect_links_from_discord(token):
+    if not token:return set()
+    ids=set();before=''
+    for _ in range(2):
+        rows=get_json('discord.com',f'/api/v10/channels/{CHANNEL}/messages?limit=100{before}',{'Authorization':'Bot '+token})
+        if not isinstance(rows,list):raise ValueError('Bad Discord response')
+        for m in rows:
+            if not (m.get('webhook_id') and int(m.get('flags',0))&2 and m.get('type')==0 and str(m.get('channel_id'))==CHANNEL):continue
+            texts=[m.get('content','')]
+            for e in m.get('embeds',[]):texts.extend([e.get('url',''),e.get('description','')])
+            ids.update(POST_LINK.findall(' '.join(str(t or '') for t in texts)))
+        if len(rows)<100:break
+        before='&before='+str(rows[-1]['id'])
+    return ids
+
+def collect_public_profile():
+    doc=get_json('api.fxtwitter.com',f'/2/profile/{HANDLE}/statuses?count=40')
+    if doc.get('code')!=200 or not isinstance(doc.get('results'),list):raise ValueError('Invalid X timeline')
+    return {str(p.get('id')) for p in doc['results'] if isinstance(p,dict) and HEAD.match(p.get('text') or '') and PID.fullmatch(str(p.get('id')))}
+
+def collect_paid_search(token):
+    # Opt-in only. Official X API charges for returned resources.
+    query='from:NTE_KO "한정 보드" has:images -is:retweet -is:reply'
+    doc=get_json('api.x.com','/2/tweets/search/recent?'+urlencode({'query':query,'max_results':10}),{'Authorization':'Bearer '+token})
+    if 'errors' in doc and 'data' not in doc:raise ValueError('X API error')
+    if not isinstance(doc.get('meta'),dict):raise ValueError('Invalid X API response')
+    return {str(p.get('id')) for p in doc.get('data',[]) if PID.fullmatch(str(p.get('id')))}
+
+def main():
+    index=load_index(); rows=eligible(read_json(DATA/'nte.json')['events'],index,dt.datetime.now(KST).date())
+    print('NTE X pending:', ', '.join(e['title'] for e in rows) or 'none',flush=True)
+    if not rows:return
+    ids=set();sources=0
+    for label,fn in [('public timeline',collect_public_profile),('official Discord X links',lambda:collect_links_from_discord(os.getenv('DISCORD_BOT_TOKEN','').strip()))]:
+        try:
+            found=fn();ids.update(found);sources+=1;print(f'NTE X {label}: {len(found)} links',flush=True)
+        except Exception as exc:print(f'NTE X {label} unavailable: {type(exc).__name__}: {str(exc)[:100]}',flush=True)
+    if os.getenv('X_API_ENABLED','').lower()=='true':
+        token=os.getenv('X_API_BEARER_TOKEN','').strip()
+        if token:
+            try:
+                found=collect_paid_search(token);ids.update(found);sources+=1;print('NTE X official API:',len(found),flush=True)
+            except Exception as exc:print('NTE X official API unavailable:',type(exc).__name__,flush=True)
+        else:print('NTE X official API enabled but secret missing',flush=True)
+    else:print('NTE X paid API disabled; no charges requested.',flush=True)
+    prior_sources={v.get('source') for v in index['entries'].values() if isinstance(v.get('source'),str)}
+    added=0
+    for pid in sorted(ids,key=int,reverse=True)[:20]:
+        if f'https://x.com/{HANDLE}/status/{pid}' in prior_sources:continue
+        try:
+            matched=match(fx_detail(pid),rows)
+            if not matched:continue
+            e,source,url=matched
+            if stored(index,'nte',e['title']):continue
+            data=download(url,{'pbs.twimg.com'})
+            if dates_on_art(data):
+                print('NTE X review: date printed on art:',e['title'],source,flush=True);continue
+            if register(index,'nte',e['title'],'official-x',source,data):
+                save_json(INDEX,index);added+=1;print('NTE X registered:',e['title'],source,flush=True)
+        except Exception as exc:print('NTE X review:',pid,type(exc).__name__,str(exc)[:100],flush=True)
+    print('NTE X OFFICIAL BANNERS ADDED:',added,flush=True)
+    if not ids:print('NTE X: No discoverable posts; retained existing preview/reuse images.',flush=True)
+    if not sources:print('::warning::NTE X discovery unavailable; existing banners preserved.')
+
+def test(real=None):
+    e={'title':'Exe','start':'2026-12-02T12:00','end':'2026-12-23T06:59'}
+    p={'id':'1234567890123456789','author':{'screen_name':HANDLE},'created_at':'Mon Nov 30 02:00:01 +0000 2026','text':'「오프라인 알고리즘」 한정 보드 오픈 예정\n한정 S급 캐릭터 「Exe」\n▸보드 오픈 기간\n2026/12/02 버전 업데이트 후 ~ 2026/12/23 06:59(KST)','media':{'photos':[{'url':'https://pbs.twimg.com/media/test.jpg?name=small'}]}}
+    assert match(p,[e])[0]==e
+    assert match({**p,'author':{'screen_name':'other'}},[e]) is None
+    assert match({**p,'text':p['text'].replace('2026/12/23','2026/12/24')},[e]) is None
+    assert match({**p,'text':p['text'].replace('S급','A급')},[e]) is None
+    assert match({**p,'media':{'photos':p['media']['photos']*2}},[e]) is None
+    assert match({**p,'text':'프리뷰 특별 방송\n'+p['text']},[e]) is None
+    assert match(p,[e,e]) is None
+    assert POST_LINK.findall('https://x.com/NTE_KO/status/1234567890123456789?s=20')==[p['id']]
+    assert IMAGE_DATE.search('2026/12/02 ~ 2026/12/23')
+    assert not IMAGE_DATE.search('Exe 한정 보드')
+    if real:
+        result=match(json.loads(Path(real).read_text())['tweet'],[e]);assert result and result[0]==e
+        print('Real official Exe announcement matched:',result[1],result[2])
+    print('PASS: X author, title, character, period, unique image, source links and date guard.')
+
+if __name__=='__main__':
+    ap=argparse.ArgumentParser();ap.add_argument('--test',action='store_true');ap.add_argument('--fixture')
+    a=ap.parse_args();test(a.fixture) if a.test else main()
