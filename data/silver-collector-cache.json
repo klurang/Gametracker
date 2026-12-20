@@ -1,6 +1,11 @@
 {
   "schema": 3,
   "cards": {
+    "ec1eb7e217eb239dd786fcc09bb745a32b4285a340cae6ddb6a7393f9243f2ff": {
+      "id": "258",
+      "title": "「개미의 복수」 기간 한정 공연 오프닝",
+      "checked": 1797743584.4046807
+    },
     "839811de57589711bc9f540f762c02097eba17245864530110d4eec29e5d06fb": {
       "id": "294",
       "title": "「그녀의 마음, 용광로」 기간 한정 독백 오프닝",
@@ -31,48 +36,35 @@
       "title": "「탐정의 지령」 안내",
       "checked": 1797729183.341382
     },
-    "dcb767023d054f93f35689e3d78257c34f9ca32372aea9ceb15517125ce200ef": {
-      "id": "270",
-      "title": "특가 패키지 신규 일람",
-      "checked": 1797729163.0898497
-    },
-    "4cfae853aa023809eb4d43be4be6b3679df2b49f489158d79ee20542ba6327d6": {
-      "id": "210",
-      "title": "버전 일정표",
-      "checked": 1797729143.1204658
-    },
     "0f663f98b5114ca9baca9fd1c24e849ed23c54aa49e12ac711da20a67009eeb7": {
       "id": "306",
       "title": "「별을 줍는 밤」 이벤트 안내",
       "checked": 1797729122.982417
-    },
-    "caace76088bb04506895e47065bdf5ca1c79fd57461fcf72a284301e41799105": {
-      "id": "258",
-      "title": "「개미의 복수」 기간 한정 공연 오프닝",
-      "checked": 1797729102.6869123
-    },
-    "35acd85894f35c25d16fbf2b8bc36d3382a874fcf3c784bb79c8956327cd612b": {
-      "id": "294",
-      "title": "「그녀의 마음, 용광로」 기간 한정 독백 오프닝",
-      "checked": 1797729083.1025457
-    },
-    "444db4ab05c9e1c76ec762f9161a15b2c84ff661e02164cb81e1c336465bcab9": {
-      "id": "306",
-      "title": "「별을 줍는 밤」 이벤트 안내",
-      "checked": 1797715782.0304847
-    },
-    "0634c653cb1a7959fbfb6f77184ec70aceb1cff1a33c1962f584215d65de5fb4": {
-      "id": "230",
-      "title": "<실버 팰리스> 정식 출시 프리뷰 특별 방송 정보 총정리",
-      "checked": 1797705643.706978
-    },
-    "ec1eb7e217eb239dd786fcc09bb745a32b4285a340cae6ddb6a7393f9243f2ff": {
-      "id": "258",
-      "title": "「개미의 복수」 기간 한정 공연 오프닝",
-      "checked": 1797703046.821617
     }
   },
   "details": {
+    "258": {
+      "checked": 1797743586.098743,
+      "rows": [
+        {
+          "id": "silver-1057b025ac1ca3dde551",
+          "game": "silver",
+          "type": "pickup",
+          "title": "신데렐라",
+          "start": "2026-12-14T12:00",
+          "end": "2027-01-04",
+          "url": "https://silverpalace.elementagames.com/ko-kr/newsDetail?id=258",
+          "source": "silver-official",
+          "code": "",
+          "note": "시간대 확인 필요 · 원문 2027-01-04 11:59 (서버 시간)",
+          "done": false,
+          "preview": false,
+          "image": "https://s.elementagames.com/official/image/20261209/7f8f9b9c6eba44bf8f9437f4638a3376.png",
+          "imageSource": "https://silverpalace.elementagames.com/ko-kr/newsDetail?id=258",
+          "imageKind": "official-card"
+        }
+      ]
+    },
     "294": {
       "checked": 1797742620.4420476,
       "rows": []
@@ -103,25 +95,6 @@
           "source": "silver-official",
           "code": "",
           "note": "",
-          "done": false,
-          "preview": false
-        }
-      ]
-    },
-    "258": {
-      "checked": 1797729212.6856885,
-      "rows": [
-        {
-          "id": "silver-1057b025ac1ca3dde551",
-          "game": "silver",
-          "type": "pickup",
-          "title": "신데렐라",
-          "start": "2026-12-14T12:00",
-          "end": "2027-01-04",
-          "url": "https://silverpalace.elementagames.com/ko-kr/newsDetail?id=258",
-          "source": "silver-official",
-          "code": "",
-          "note": "시간대 확인 필요 · 원문 2027-01-04 11:59 (서버 시간)",
           "done": false,
           "preview": false
         }
