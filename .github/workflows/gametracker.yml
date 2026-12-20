@@ -133,6 +133,12 @@ jobs:
           name: nte-banner-review
           path: banner-review/
           if-no-files-found: ignore
+      - name: Remove replaced pickup previews
+        if: (github.event_name == 'workflow_dispatch' && inputs.task == 'all') || (github.event.schedule == '23 0,6,12,18 * * *' || github.event.schedule == '23 1-5,7-11,13-17,19-23 * * *')
+        run: |
+          if ! python scripts/cleanup_pickup_previews.py --apply; then
+            echo "::warning::Pickup preview cleanup incomplete. Check the cleanup log."
+          fi
       - name: Save data changes
         run: |
           git config user.name 'github-actions[bot]'
