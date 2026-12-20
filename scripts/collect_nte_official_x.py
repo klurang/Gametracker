@@ -22,11 +22,90 @@ KST = dt.timezone(dt.timedelta(hours=9))
 POST_LINK = re.compile(r'https://(?:www\.)?(?:x\.com|twitter\.com)/NTE_KO/status/(\d{10,25})(?![\d\w/])', re.I)
 PID = re.compile(r'\d{10,25}')
 HEAD = re.compile(r'^\s*(?:「[^」]+」|『[^』]+』)\s*(?:복각\s*)?한정\s*보드\s*(?:복각\s*)?오픈\s*(?:예정|안내|공지|!)?', re.I)
+RERUN = re.compile(r'^\s*(?:한정\s*)?S\s*급\s*캐릭터\s*[「『][^」』]+[」』]\s*복각\s*(?:예정|안내|공지|오픈)',re.I)
+def announcement(body):
+    return bool(HEAD.match(body) or (RERUN.match(body) and re.search(r'한정\s*보드',body)))
 NAME = re.compile(r'(?:한정\s*)?S\s*급\s*캐릭터\s*[「『]([^」』]+)[」』]', re.I)
 DATE = re.compile(r'(20\d{2})\s*[/.-]\s*(\d{1,2})\s*[/.-]\s*(\d{1,2})|(?:(20\d{2})\s*년\s*)?(\d{1,2})\s*월\s*(\d{1,2})\s*일')
 IMAGE_DATE = re.compile(r'20\d{2}\s*[/.-]\s*\d{1,2}\s*[/.-]\s*\d{1,2}|(?:\d{1,2}\s*월\s*\d{1,2}\s*일)|\d{1,2}\s*[/.-]\s*\d{1,2}\s*(?:~|～|–|—|부터)|\d{1,2}:\d{2}\s*\(?KST', re.I)
 
+from concurrent.futures import ThreadPoolExecutor
+from PIL import ImageOps
+from urllib.parse import quote_plus
+from html.parser import HTMLParser
+
+class SearchLinks(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.ids=set()
+    def handle_starttag(self,tag,attrs):
+        if tag=='a':
+            link=dict(attrs).get('href') or ''
+            m=POST_LINK.match(link)
+            if m:self.ids.add(m[1])
+
+def public_bytes(url,limit=5_000_000):
+    # Public requests only. Never forward credentials or follow a redirect.
+    parsed=urlsplit(url)
+    if parsed.scheme!='https' or parsed.netloc not in ('search.yahoo.co.jp','api.fxtwitter.com','pbs.twimg.com'):
+        raise ValueError('Unexpected public host')
+    r=subprocess.run(['curl','-q','-fsS','--proto','=https','--connect-timeout','10','--max-time','20',
+                      '--max-filesize',str(limit),'--',url],capture_output=True,timeout=23)
+    if r.returncode or not 0<len(r.stdout)<=limit:
+        raise OSError('public request failed '+str(r.returncode)+' '+r.stderr.decode(errors='replace')[:110])
+    return r.stdout
+
+def search_posts(row):
+    name=row['title'].replace('"','').strip()
+    phrase='복각 예정' if row.get('pickupKind')=='rerun' else '한정 보드'
+    query=f'site:x.com/{HANDLE}/status "{name}" "{phrase}"'
+    data=public_bytes('https://search.yahoo.co.jp/search?p='+quote_plus(query))
+    links=SearchLinks()
+    links.feed(data.decode('utf-8',errors='replace'))
+    # Filter older runs of the same character before querying individual posts.
+    start=dt.date.fromisoformat(row['start'][:10])-dt.timedelta(days=7)
+    end=dt.date.fromisoformat(row['end'][:10])
+    def posted(pid):
+        return dt.datetime.fromtimestamp(((int(pid)>>22)+1288834974657)/1000,KST).date()
+    return {pid for pid in links.ids if start<=posted(pid)<=end}
+
+def ocr_label(im,box,threshold):
+    # Normalize the slanted lettering in the Korean board template.
+    patch=im.crop(box).convert('L').point(lambda x:0 if x>threshold else 255)
+    patch=patch.transform(patch.size,Image.Transform.AFFINE,(1,-.25,patch.height/8,0,1,0),fillcolor=255)
+    buf=io.BytesIO()
+    ImageOps.expand(patch,12,255).save(buf,'PNG')
+    r=subprocess.run(['tesseract','stdin','stdout','--psm','7','-l','kor'],input=buf.getvalue(),
+                     capture_output=True,check=True,timeout=10)
+    return re.sub(r'\s+','',normalize(r.stdout.decode()))
+
+def board_image(data,title):
+    with Image.open(io.BytesIO(data)) as original:
+        if original.width<900 or original.height<480 or abs(original.width/original.height-16/9)>.06 or getattr(original,'is_animated',False):
+            return False
+        im=original.convert('RGB').resize((1920,1080))
+    if ocr_label(im,(240,445,410,497),130)!='한정보드':return False
+    name=re.sub(r'\s+','',normalize(title))
+    return bool(name) and any(ocr_label(im,box,245)==name for box in
+        [(1485,874,1780,973),(1390,874,1810,973),(1280,870,1830,977)])
+
+def select_art(urls,title,fetch=None):
+    fetch=fetch or (lambda url:public_bytes(url,25*1024*1024))
+    candidates=[]
+    with ThreadPoolExecutor(max_workers=3) as pool:
+        images=list(pool.map(fetch,urls))
+    for pos,data in enumerate(images,1):
+        if len(urls)>1 and not board_image(data,title):continue
+        if dates_on_art(data):continue
+        candidates.append((pos,data))
+    if len(candidates)!=1:raise ValueError('No unique verified date-free board banner')
+    print('NTE X verified art:',title,'photo',candidates[0][0],'of',len(urls),flush=True)
+    return candidates[0][1]
+
+
 def get_json(host, route, headers=None):
+    if host=='api.fxtwitter.com' and not headers:
+        return json.loads(public_bytes('https://'+host+route))
     req=Request('https://'+host+route, headers={'User-Agent':'Gametracker/1.0','Accept':'application/json',**(headers or {})})
     with build_opener(RestrictedRedirect({host})).open(req,timeout=10) as r:
         raw=r.read(5_000_001)
@@ -69,12 +148,12 @@ def match(post,rows):
     if str(author.get('screen_name') or author.get('username') or '').lower()!=HANDLE.lower():return None
     if post.get('reposted_by') or post.get('replying_to') or post.get('replying_to_status'):return None
     pid=str(post.get('id',''));body=post.get('text') or ''
-    if not PID.fullmatch(pid) or not isinstance(body,str) or not HEAD.match(body):return None
+    if not PID.fullmatch(pid) or not isinstance(body,str) or not announcement(body):return None
     if re.search(r'프리뷰|특별\s*방송|무기|아크',body.splitlines()[0]):return None
     # Character names must appear as explicit S-rank characters, not just a hashtag or A-rank mention.
     names={normalize(m[1]) for m in NAME.finditer(body)}
     if len(names)!=1:return None
-    period=re.search(r'보드\s*오픈\s*기간\s*[:：]?\s*([^\n]+)',body)
+    period=re.search(r'(?:보드\s*)?오픈\s*기간\s*[:：]?\s*([^\n]+)',body)
     if not period:return None
     day=post_day(post);values=dates(period[1],day)
     if len(values)!=2 or values[0]>=values[1]:return None
@@ -82,11 +161,10 @@ def match(post,rows):
     if len(matches)!=1 or not values[0]-dt.timedelta(days=7)<=day<=values[1]:return None
     media=post.get('media') or {}
     photos=media.get('photos') or []
-    if len(photos)!=1 or media.get('videos') or media.get('gifs'):return None
-    url=photo_url(photos[0])
-    if not url:return None
-    # Only the standard single landscape image, never ambiguous multi-image posts.
-    return matches[0],f'https://x.com/{HANDLE}/status/{pid}',url
+    if not 1<=len(photos)<=4 or media.get('videos') or media.get('gifs'):return None
+    urls=[photo_url(item) for item in photos]
+    if not all(urls) or len(set(urls))!=len(urls):return None
+    return matches[0],f'https://x.com/{HANDLE}/status/{pid}',urls
 
 def fx_detail(pid):
     if not PID.fullmatch(pid):raise ValueError('Bad post ID')
@@ -127,7 +205,7 @@ def collect_links_from_discord(token):
 def collect_public_profile():
     doc=get_json('api.fxtwitter.com',f'/2/profile/{HANDLE}/statuses?count=40')
     if doc.get('code')!=200 or not isinstance(doc.get('results'),list):raise ValueError('Invalid X timeline')
-    return {str(p.get('id')) for p in doc['results'] if isinstance(p,dict) and HEAD.match(p.get('text') or '') and PID.fullmatch(str(p.get('id')))}
+    return {str(p.get('id')) for p in doc['results'] if isinstance(p,dict) and announcement(p.get('text') or '') and PID.fullmatch(str(p.get('id')))}
 
 def collect_paid_search(token):
     # Opt-in only. Official X API charges for returned resources.
@@ -154,23 +232,34 @@ def main():
             except Exception as exc:print('NTE X official API unavailable:',type(exc).__name__,flush=True)
         else:print('NTE X official API enabled but secret missing',flush=True)
     else:print('NTE X paid API disabled; no charges requested.',flush=True)
+    # Text search is discovery only. Verify every candidate against the original account.
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        pending=[(row,pool.submit(search_posts,row)) for row in rows]
+    for row,future in pending:
+        try:
+            results=future.result()
+            sources+=1
+            print('NTE X search:',row['title'],len(results),'links',flush=True)
+            ids.update(results)
+        except Exception as exc:
+            print('NTE X search unavailable:',row['title'],str(exc)[:150],flush=True)
     prior_sources={v.get('source') for v in index['entries'].values() if isinstance(v.get('source'),str)}
     added=0
-    for pid in sorted(ids,key=int,reverse=True)[:20]:
-        if f'https://x.com/{HANDLE}/status/{pid}' in prior_sources:continue
+    targets=[pid for pid in sorted(ids,key=int,reverse=True) if f'https://x.com/{HANDLE}/status/{pid}' not in prior_sources][:20]
+    with ThreadPoolExecutor(max_workers=3) as pool:
+        posts=[(pid,pool.submit(fx_detail,pid)) for pid in targets]
+    for pid,future in posts:
         try:
-            matched=match(fx_detail(pid),rows)
+            matched=match(future.result(),rows)
             if not matched:continue
-            e,source,url=matched
+            e,source,urls=matched
             if stored(index,'nte',e['title']):continue
-            data=download(url,{'pbs.twimg.com'})
-            if dates_on_art(data):
-                print('NTE X review: date printed on art:',e['title'],source,flush=True);continue
+            data=select_art(urls,e['title'])
             if register(index,'nte',e['title'],'official-x',source,data):
                 save_json(INDEX,index);added+=1;print('NTE X registered:',e['title'],source,flush=True)
         except Exception as exc:print('NTE X review:',pid,type(exc).__name__,str(exc)[:100],flush=True)
     print('NTE X OFFICIAL BANNERS ADDED:',added,flush=True)
-    if not ids:print('NTE X: No discoverable posts; retained existing preview/reuse images.',flush=True)
+    if not added:print('NTE X: No new verified art; retaining existing banners.',flush=True)
     if not sources:print('::warning::NTE X discovery unavailable; existing banners preserved.')
 
 def test(real=None):
@@ -186,6 +275,11 @@ def test(real=None):
     assert POST_LINK.findall('https://x.com/NTE_KO/status/1234567890123456789?s=20')==[p['id']]
     assert IMAGE_DATE.search('2026/12/02 ~ 2026/12/23')
     assert not IMAGE_DATE.search('Exe 한정 보드')
+    rerun={**p,'text':p['text'].replace('「오프라인 알고리즘」 한정 보드 오픈 예정','한정 S급 캐릭터 「Exe」 복각 예정\n한정 보드').replace('보드 오픈 기간','오픈 기간'),
+           'media':{'photos':[{'url':f'https://pbs.twimg.com/media/image{i}.jpg'} for i in range(3)]}}
+    assert len(match(rerun,[e])[2])==3
+    assert not match({**rerun,'text':rerun['text'].replace('한정 보드','패키지')},[e])
+    assert not match({**rerun,'media':{'photos':[{'url':'https://example.org/other.jpg'}]}},[e])
     if real:
         result=match(json.loads(Path(real).read_text())['tweet'],[e]);assert result and result[0]==e
         print('Real official Exe announcement matched:',result[1],result[2])
