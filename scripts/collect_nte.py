@@ -60,8 +60,8 @@ def extract_announcements(text,url,links=()):
    emit('broadcast',v[1]+' 버전 특별 방송',start,link=next(iter(videos)) if len(videos)==1 else url);break
  return out
 
-def extract(text,url,images=()):
- year=int(re.search(r'/(\d{4})\d{4}/',url)[1]); result=[]
+def extract(text,url,images=(),year=None):
+ year=year or int(re.search(r'/(\d{4})\d{4}/',url)[1]); result=[]
  maintenance={}
  for mo,day,hh,mm in re.findall(r'(\d{1,2})월\s*(\d{1,2})일\s*\d{1,2}:\d{2}\s*~\s*(\d{1,2}):(\d{2})\s*\(KST\)',text):
   maintenance[(int(mo),int(day))]=(int(hh),int(mm))
@@ -173,8 +173,156 @@ def merge(merged,e):
    if len(e[field])==10 and prior[:10]==e[field]:e[field]=prior
  e=dict(e,id=k); merged[k]={**merged.get(k,{}),**e}
 
+# Korean in-game notices. Retain official click URLs and independent admin overrides.
+import subprocess
+from concurrent.futures import ThreadPoolExecutor
+NV='https://neverless.moe'
+NV_LIST=NV+'/notices?lng=ko&type=event'
+EVENT_INDEX=BASE+'/kr/article/news/gameevent/index.html'
+
+def nv_fetch(url):
+    # Only fixed list, numeric notice IDs and validated image paths are requested.
+    result=subprocess.run(['curl','--silent','--show-error','--fail','--proto','=https',
+        '--retry','1','--connect-timeout','12','--max-time','20','--max-filesize','8388608',url],
+        capture_output=True,timeout=43)
+    if result.returncode:
+        raise OSError(result.stderr.decode(errors='replace')[:140])
+    return result.stdout
+
+def nv_name(title):
+    m=re.search(r'[「『]([^」』]+)[」』]',title)
+    if m and '이벤트' in title and not re.search(r'상시|영구|특가 패키지|한정 보드|아크 연구 모집',title):
+        return m[1].strip()
+
+class NoticeLinks(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.items={}
+        self.key=None
+    def handle_starttag(self,tag,attrs):
+        if tag=='a':
+            m=re.fullmatch(r'/notices/(\d+)(?:\?.*)?',dict(attrs).get('href') or '')
+            self.key=m[1] if m else None
+            self.parts=[]
+    def handle_data(self,text):
+        if self.key:self.parts.append(text)
+    def handle_endtag(self,tag):
+        if tag=='a' and self.key:
+            title=nv_name(''.join(self.parts))
+            if title:self.items[self.key]=title
+            self.key=None
+
+def nv_detail(page,title,today):
+    head=re.search(r'<h2\b[^>]*\bid="notice-title"[^>]*>(.*?)</h2>',page,re.S)
+    if not head or 'lang="ko"' not in head[0] or nv_name(head[1])!=title:
+        raise ValueError('Korean title mismatch')
+    h=HTML()
+    h.feed(page[head.end():].split('</article>',1)[0])
+    text=st.normal(''.join(h.text))
+    match=re.search(r'이벤트\s*(?:일정|기간)\s*[:：]?\s*([^\n●]+)',text)
+    if not match:raise ValueError('missing event dates')
+    period=match[1].strip().replace('점검 종료 후','점검 완료 후')
+    md=re.match(r'(?:(\d{4})년\s*)?(\d{1,2})월\s*(\d{1,2})일',period)
+    if not md:raise ValueError('unsupported date')
+    if not md[1]:
+        days=[]
+        for y in range(today.year-1,today.year+2):
+            try:days.append(datetime.date(y,int(md[2]),int(md[3])))
+            except ValueError:pass
+        date=min(days,key=lambda d:abs(d-today))
+        if abs((date-today).days)>120:raise ValueError('ambiguous year')
+        period=f'{date.year}년 '+period
+    rows=extract(f'● 기간 한정 이벤트 「{title}」\n이벤트 기간: {period}',EVENT_INDEX,year=int(period[:4]))
+    if len(rows)!=1 or not rows[0]['end'] or '시간대 확인 필요' in rows[0]['note']:
+        raise ValueError('uncertain period')
+    urls={urllib.parse.urljoin(NV,src) for src,_ in h.images}
+    urls={url for url in urls if re.fullmatch(r'https://neverless\.moe/img/\d+/[\w.-]+\.perfectworld\.com/(?:[\w-]+/)+[\w.-]+ko\.(?:jpe?g|webp|png)',url,re.I)}
+    return rows[0],next(iter(urls)) if len(urls)==1 else ''
+
+def nv_image(data):
+    from PIL import Image
+    from io import BytesIO
+    with Image.open(BytesIO(data)) as im:
+        if im.format not in ('JPEG','WEBP','PNG') or not 200<=im.width<=8192 or not 100<=im.height<=8192:
+            raise ValueError('unexpected image')
+        im.load()
+
+def neverless(merged,cache,fetch=nv_fetch,today=None):
+    today=today or datetime.datetime.now(st.KST).date()
+    listing=NoticeLinks()
+    listing.feed(fetch(NV_LIST).decode())
+    if not listing.items:raise ValueError('no Korean event links')
+    stats=dict(listed=len(listing.items),cached=0,added=0,images=0,downloads=0,failed=0)
+    def read(pair):
+        key,title=pair
+        url=NV+'/notices/'+key
+        prev=cache.get(key,{})
+        try:
+            if prev.get('checked')==today.isoformat() and prev.get('title')==title and prev.get('image'):
+                return key,prev['row'],prev['image'],True,False,None
+            row,image=nv_detail(fetch(url).decode(),title,today)
+            downloaded=False
+            if image and prev.get('image')!=image:
+                try:
+                    nv_image(fetch(image))
+                    downloaded=True
+                except Exception as exc:
+                    return key,row,'',False,False,str(exc)
+            return key,row,image,False,downloaded,None if image else 'no unique Korean banner'
+        except Exception as exc:
+            return key,None,'',False,False,str(exc)
+    current={}
+    with ThreadPoolExecutor(max_workers=3) as pool:
+        for key,row,image,cached,downloaded,error in pool.map(read,listing.items.items()):
+            title=listing.items[key]
+            if error:
+                stats['failed']+=1
+                print('NEVERLESS REVIEW',key,title,error)
+                if key in cache:current[key]=cache[key]
+            if not row:continue
+            stats['cached']+=cached
+            stats['downloads']+=downloaded
+            if image:current[key]=dict(row=row,title=title,image=image,checked=today.isoformat())
+            matches=[e for e in merged.values() if e['type']=='event' and
+                     re.sub(r'\s+','',e['title'])==re.sub(r'\s+','',title) and
+                     (e['start'][:10]==row['start'][:10] or e.get('neverlessId')==key or
+                      (e['start'][:10]<=row['end'][:10] and (e.get('end') or e['start'])[:10]>=row['start'][:10]))]
+            if len(matches)>1:
+                print('NEVERLESS REVIEW ambiguous',title)
+                continue
+            if matches:
+                e=matches[0]
+                if e.get('source')!='nte-official':continue
+                if e['url']==EVENT_INDEX and e.get('neverlessId')==key:
+                    e.update(start=row['start'],end=row['end'])
+                elif e['start'][:10]!=row['start'][:10]:
+                    print('NEVERLESS REVIEW start mismatch',title)
+                    continue
+                elif (e.get('end') and e['end']!=row['end']) or (len(row['start'])==16 and row['start']!=e['start']):
+                    print('NEVERLESS official dates retained',title,e['start'],e['end'])
+                elif not e.get('end'):e['end']=row['end']
+            else:
+                e=dict(row)
+                merged[e['id']]=e
+                stats['added']+=1
+            e['neverlessId']=key
+            if image:
+                e.update(image=image,imageSource=NV+'/notices/'+key)
+                stats['images']+=1
+                if not cached:print('NEVERLESS BANNER',title,image)
+    cache.clear()
+    cache.update(current)
+    print('NTE NEVERLESS',stats)
+    return stats
+
 def test():
  st.self_test()
+ links=NoticeLinks()
+ links.feed('<a href="/notices/12">한정 보드 「캐릭터」</a><a href="/notices/14">「테스트」 기간 한정 이벤트</a>')
+ assert links.items=={'14':'테스트'}
+ page='<article><h2 id="notice-title" lang="ko">「테스트」 기간 한정 이벤트</h2><img src="/img/1536/plist2-yhglo.perfectworld.com/notice_test5/117ko.jpg"><p>●이벤트 일정<br>12월 31일 05:00 ~ 1월 3일 05:59(서버 시간)</p></article>'
+ row,img=nv_detail(page,'테스트',datetime.date(2027,1,1))
+ assert row['start']=='2026-12-31T06:00' and row['end']=='2027-01-03T06:59' and img.endswith('/117ko.jpg')
  u=BASE+'/kr/article/news/gamebroad/20261130/265302.html'
  x=extract('● 기간 한정 이벤트 「기상천외 카드 뒤집기」\n이벤트 기간: 12월 10일 06:00 ~ 12월 23일 06:59(KST)\n● 기간 한정 이벤트 「불명」\n이벤트 기간: 12월 2일 점검 완료 후 ~ 12월 23일 06:59(KST)',u)
  assert len(x)==2 and x[0]['start']=='2026-12-10T06:00' and x[1]['start']=='2026-12-02'
@@ -211,12 +359,15 @@ def test():
 def main():
  old=json.loads(DATA.read_text()); urls=set()
  for category in ('gamenews','gamebroad','gameevent'):
-  h=get(BASE+'/kr/article/news/'+category+'/index.html')
+  try:h=get(BASE+'/kr/article/news/'+category+'/index.html')
+  except OSError as exc:
+   print('NTE index unavailable',category,exc)
+   continue
   for link in h.links:
    u=urllib.parse.urljoin(BASE+'/kr/article/news/'+category+'/index.html',link)
    if re.fullmatch(re.escape(BASE)+r'/kr/article/news/\w+/\d{8}/\d+\.html',u):urls.add(u)
   time.sleep(2)
- if not urls:raise SystemExit('No official article links found; existing data retained')
+
  found={}
  articles=sorted(urls,key=lambda u:u.rsplit('/',2)[-2:],reverse=True)[:30]
  # Backfill the affected official notice even if it rolled off the index.
@@ -230,16 +381,28 @@ def main():
     if e['type']=='event' and (e['title'],e['start'][:10]) in needed:merge(found,e)
   except OSError as exc:print('NTE backfill deferred:',exc)
  for u in articles:
-  h=get(u)
+  try:h=get(u)
+  except OSError as exc:
+   print('NTE article unavailable',u,exc)
+   continue
   for e in extract(''.join(h.text),u,h.images)+extract_announcements(''.join(h.text),u,h.links):merge(found,e)
   time.sleep(2)
- if not found:raise SystemExit('No supported date ranges found; existing data retained')
+ official_count=len(found)
  # Verified past broadcast, retained even if the rolling feed no longer contains it.
  seed=entry('broadcast','1.6 버전 특별 방송','2026-12-09T20:30','','https://www.youtube.com/watch?v=NVOMzgo9Bl4')
  found.setdefault(seed['id'],seed)
  seed=entry('update','1.6 버전 「인형의 아름다운 소원」','2026-12-23','','https://www.youtube.com/channel/'+CHANNEL,preview=True);seed['note']='공식 PV 출시 예정일 · 점검 시간 미확정';found.setdefault(seed['id'],seed)
  merged={e['id']:e for e in old['events']}
  for e in sorted(found.values(),key=lambda e: not e.get('preview',False)):merge(merged,e)
+ stats={}
+ try:
+  stats=neverless(merged,old.setdefault('neverlessCache',{}))
+ except Exception as exc:
+  print('NEVERLESS unavailable, keeping official data:',exc)
+ if not official_count:
+  if not (stats.get('images') or stats.get('added')):
+   raise SystemExit('No usable NTE sources; existing data retained')
+  print('NTE official feed unavailable; using Neverless events and retained schedules')
  old.update(mode='automatic',verified=datetime.datetime.now(datetime.timezone.utc).isoformat(),events=list(merged.values()))
  tmp=DATA.with_suffix('.tmp');tmp.write_text(json.dumps(old,ensure_ascii=False,indent=2)+'\n');tmp.replace(DATA)
  print('Parsed',len(found),'entries');print('Updates:',sum(e['type']=='update' for e in found.values()),'Broadcasts:',sum(e['type']=='broadcast' for e in found.values()))
@@ -248,4 +411,9 @@ def main():
 
 if __name__=='__main__':
  if '--test' in sys.argv:test()
+ elif '--neverless-test' in sys.argv:
+  old=json.loads(DATA.read_text())
+  merged={e['id']:e for e in old['events']}
+  stats=neverless(merged,{})
+  if not stats['images'] or stats['failed']:raise SystemExit(1)
  else:main()
