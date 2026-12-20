@@ -11,6 +11,16 @@
       "url": "./data/pickup-banners/nte/nte-58f9519635cdbb55-ac560626cd82.webp",
       "width": 1920
     },
+    "nte|카오스": {
+      "height": 1080,
+      "id": "nte-ba1497f71f1895a0",
+      "kind": "official-x",
+      "name": "카오스",
+      "sha256": "9d664f7a5368793fd48528b3633d82d9dff42495dd6adbe38ac2582f77aaccbd",
+      "source": "https://x.com/NTE_KO/status/2127251277717344321",
+      "url": "./data/pickup-banners/nte/nte-카오스-ba1497f71f1895a0-9d664f7a5368.webp",
+      "width": 1920
+    },
     "silver|신데렐라": {
       "height": 514,
       "id": "silver-f06e9edb5bb13da6",
