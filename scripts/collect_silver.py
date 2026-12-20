@@ -283,6 +283,65 @@ def card_banner(row,thumbnail,url):
   return {**row,'image':thumbnail,'imageSource':url,'imageKind':'official-card'}
  return row
 
+LIST_PAGES=(('events',1),('events',2),('news',1),('latest',1),('latest',2))
+
+def silver_list_page(category,page):
+ import subprocess
+ params={'lang':'ko-kr'}
+ if category!='latest':params['type']=category
+ params.update(page=page,size=6)
+ url=urllib.parse.urljoin(BASE,'/server/index.php/home/news_list')+'?'+urllib.parse.urlencode(params)
+ raw=subprocess.run(['curl','-fsS','--connect-timeout','12','--max-time','18',
+   '--max-filesize','2097152',url],capture_output=True,timeout=20,check=True).stdout
+ payload=json.loads(raw)
+ if payload.get('code')!=0:raise ValueError('unexpected news_list response')
+ return payload['data']
+
+def direct_discovery(cache):
+ from concurrent.futures import ThreadPoolExecutor
+ with ThreadPoolExecutor(max_workers=5) as pool:
+  pages=list(pool.map(lambda pair:silver_list_page(*pair),LIST_PAGES))
+ selected={}; totals={}; seen=set()
+ for (category,page),data in zip(LIST_PAGES,pages):
+  total=int(data['total_page'])
+  if total<1 or totals.setdefault(category,total)!=total:raise ValueError('page count changed')
+  if page>total:continue
+  rows=data['list']
+  if int(data['current_page'])!=page or not isinstance(rows,list) or not 1<=len(rows)<=6 or (page<total and len(rows)!=6):
+   raise ValueError(f'incomplete {category} page {page}')
+  for item in rows:
+   i=str(item['id']);title=item['title'].strip(); date=item['publish_date']
+   if not re.fullmatch('[0-9]+',i) or not title or (category,i) in seen or (category!='latest' and item['category']!=category):
+    raise ValueError('invalid or duplicate list card')
+   seen.add((category,i))
+   if str(item.get('is_draft','0'))=='1':continue
+   if category!='events' and not re.search(r'픽업|공연|이벤트|버전|방송|프리뷰|출시|점검|지령|독백',title):continue
+   if i in selected:continue
+   dt.date.fromisoformat(date)
+   thumb=image_url(item['banner_img'],BASE)
+   host=urllib.parse.urlparse(thumb).hostname or ''
+   if not thumb or not (host=='elementagames.com' or host.endswith('.elementagames.com')):
+    raise ValueError('missing official thumbnail '+i)
+   selected[i]=(title,date,thumb)
+ if not selected:raise ValueError('no matching notices')
+ # Commit only after all pages validate. Never extend the detail TTL on a list hit.
+ for i,(title,date,thumb) in selected.items():
+  key=card_key(title,date,thumb)
+  previous=cache['cards'].get(key,{})
+  if previous.get('id')!=i or not fresh(previous):
+   cache['details'].pop(i,None)
+   cache['cards'][key]={'id':i,'title':title,'checked':time.time()}
+  for old in [k for k,v in cache['cards'].items() if k!=key and v.get('id')==i]:
+   del cache['cards'][old]
+ print('Silver direct listing OK: notices=',len(selected),'ids=',sorted(selected,key=int),flush=True)
+ return set(selected),{i:v[2] for i,v in selected.items()}
+
+def silver_discovery(deadline,cache):
+ try:return direct_discovery(cache)
+ except Exception as exc:
+  print('Silver direct listing failed; browser fallback:',str(exc)[:180],flush=True)
+  return click_discovery(deadline,cache)
+
 def click_discovery(deadline=None,cache=None):
  from playwright.sync_api import sync_playwright
  found=set(); thumbnails={}; seen_titles=set(); deadline=deadline or time.monotonic()+150
@@ -515,7 +574,7 @@ def main():
    if prior:row['id']=prior['id']
    events[row['id']]=merge(prior,row);parsed+=1
  try:
-  new_ids, thumbnails=click_discovery(started+150,cache); discovered.update(new_ids)
+  new_ids, thumbnails=silver_discovery(started+150,cache); discovered.update(new_ids)
  except Exception as exc:
   print('Silver discovery unavailable:',str(exc).splitlines()[0][:200]);errors+=1
  stage('listing')
@@ -563,7 +622,7 @@ def main():
  for e in events.values():
   if e.get('type')=='broadcast' and e.get('title')=='정식 출시 프리뷰 특별 방송' and e.get('start','')[:10]=='2026-12-05':
    if not e.get('url'):e['url']=BASE+'newsDetail?id=230'
- print('Silver v1.20 official notice broadcast fallback enabled; OCR requires explicit matching rows',flush=True)
+ print('Silver v1.21 official notice broadcast fallback enabled; OCR requires explicit matching rows',flush=True)
  print('Silver card thumbnails:',len(thumbnails),flush=True)
  print('Silver stored official card banners:',sum(e.get('imageKind')=='official-card' for e in events.values()),flush=True)
  for e in events.values():
@@ -621,7 +680,7 @@ def test():
 if __name__=='__main__':
  if '--test' in sys.argv:test()
  else:
-  print('Silver v1.20: cached event-card discovery; 300-second safety limit',flush=True)
+  print('Silver v1.21: parallel direct listing with browser fallback; 300-second safety limit',flush=True)
   signal.alarm(300)
   try:main()
   finally:signal.alarm(0)
