@@ -80,7 +80,7 @@ jobs:
         continue-on-error: true
       - name: Save recent YouTube display data
         if: steps.youtube.outcome == 'success' && hashFiles('.youtube-cache/channels.json') != ''
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: gametracker-youtube-display-v1
           path: .youtube-cache/channels.json
@@ -128,7 +128,7 @@ jobs:
         continue-on-error: true
       - name: Banner review results
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: nte-banner-review
           path: banner-review/
