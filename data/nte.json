@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "game": "nte",
-  "verified": "2026-12-20T13:34:06.632152+00:00",
+  "verified": "2026-12-20T18:38:27.043830+00:00",
   "mode": "automatic",
   "events": [
     {
@@ -384,7 +384,7 @@
       },
       "title": "시티 오너",
       "image": "https://neverless.moe/img/1536/plist2-yhglo.perfectworld.com/notice_test5/129ko.jpg",
-      "checked": "2026-12-20"
+      "checked": "2026-12-21"
     },
     "512017": {
       "row": {
@@ -402,7 +402,7 @@
       },
       "title": "폰즈 러시",
       "image": "https://neverless.moe/img/1536/plist2-yhglo.perfectworld.com/notice_test5/130ko.jpg",
-      "checked": "2026-12-20"
+      "checked": "2026-12-21"
     },
     "512018": {
       "row": {
@@ -420,7 +420,7 @@
       },
       "title": "기상천외 카드 뒤집기",
       "image": "https://neverless.moe/img/1536/plist2-yhglo.perfectworld.com/notice_test5/131ko.jpg",
-      "checked": "2026-12-20"
+      "checked": "2026-12-21"
     },
     "511046": {
       "row": {
@@ -439,7 +439,7 @@
       },
       "title": "시티 익스프레스",
       "image": "https://neverless.moe/img/1536/plist2-yhglo.perfectworld.com/notice_test5/113ko.jpg",
-      "checked": "2026-12-20"
+      "checked": "2026-12-21"
     },
     "511047": {
       "row": {
@@ -458,7 +458,7 @@
       },
       "title": "시련의 연회·공략",
       "image": "https://neverless.moe/img/1536/plist2-yhglo.perfectworld.com/notice_test5/114ko.jpg",
-      "checked": "2026-12-20"
+      "checked": "2026-12-21"
     },
     "511048": {
       "row": {
@@ -476,7 +476,7 @@
       },
       "title": "탄탄대로",
       "image": "https://neverless.moe/img/1536/plist2-yhglo.perfectworld.com/notice_test5/115ko.jpg",
-      "checked": "2026-12-20"
+      "checked": "2026-12-21"
     },
     "511050": {
       "row": {
@@ -494,7 +494,7 @@
       },
       "title": "어획 대작전",
       "image": "https://neverless.moe/img/1536/plist2-yhglo.perfectworld.com/notice_test5/117ko.jpg",
-      "checked": "2026-12-20"
+      "checked": "2026-12-21"
     },
     "511051": {
       "row": {
@@ -512,7 +512,7 @@
       },
       "title": "골드러시 대작전",
       "image": "https://neverless.moe/img/1536/plist2-yhglo.perfectworld.com/notice_test5/118ko.jpg",
-      "checked": "2026-12-20"
+      "checked": "2026-12-21"
     },
     "511052": {
       "row": {
@@ -531,7 +531,7 @@
       },
       "title": "시즌 선물",
       "image": "https://neverless.moe/img/1536/plist2-yhglo.perfectworld.com/notice_test5/119ko.jpg",
-      "checked": "2026-12-20"
+      "checked": "2026-12-21"
     }
   }
 }
