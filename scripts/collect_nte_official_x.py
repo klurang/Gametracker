@@ -18,6 +18,7 @@ from pickup_banner_store import (
 
 HANDLE = 'NTE_KO'
 CHANNEL = '1583076109115986063'
+TWITTER_CHANNEL = '1584078085106696333'
 KST = dt.timezone(dt.timedelta(hours=9))
 POST_LINK = re.compile(r'https://(?:www\.)?(?:x\.com|twitter\.com)/NTE_KO/status/(\d{10,25})(?![\d\w/])', re.I)
 PID = re.compile(r'\d{10,25}')
@@ -49,8 +50,8 @@ def public_bytes(url,limit=5_000_000):
     parsed=urlsplit(url)
     if parsed.scheme!='https' or parsed.netloc not in ('search.yahoo.co.jp','api.fxtwitter.com','pbs.twimg.com'):
         raise ValueError('Unexpected public host')
-    r=subprocess.run(['curl','-q','-fsS','--proto','=https','--connect-timeout','10','--max-time','20',
-                      '--max-filesize',str(limit),'--',url],capture_output=True,timeout=23)
+    r=subprocess.run(['curl','-q','-fsS','--retry','1','--retry-delay','2','--retry-max-time','8','--proto','=https','--connect-timeout','10','--max-time','20',
+                      '--max-filesize',str(limit),'--',url],capture_output=True,timeout=32)
     if r.returncode or not 0<len(r.stdout)<=limit:
         raise OSError('public request failed '+str(r.returncode)+' '+r.stderr.decode(errors='replace')[:110])
     return r.stdout
@@ -187,20 +188,56 @@ def dates_on_art(data):
         raise ValueError('OCR could not verify image text')
     return bool(IMAGE_DATE.search(result.stdout))
 
-def collect_links_from_discord(token):
-    if not token:return set()
-    ids=set();before=''
+DISCORD_LINK = re.compile(r'https://(?:www\.)?(?:x\.com|twitter\.com)/(?:NTE_KO|i(?:/web)?)/status/(\d{10,25})(?!\w)', re.I)
+STATE=DATA/'nte-x-discovery.json'
+
+def discord_ids(m,channel):
+    if not (m.get('webhook_id') and int(m.get('flags') or 0)&2 and m.get('type')==0 and str(m.get('channel_id'))==channel):
+        return set()
+    texts=[m.get('content')]
+    for embed in m.get('embeds') or []:
+        texts.extend([embed.get('url'),embed.get('description'),embed.get('title')])
+        texts.extend(f.get('value') for f in embed.get('fields') or [])
+    return set(DISCORD_LINK.findall(' '.join(str(t or '') for t in texts)))
+
+def collect_links_from_discord(token,channel):
+    if not token:raise ValueError('DISCORD_BOT_TOKEN missing')
+    ids=set();before='';count=0;crossposts=0
     for _ in range(2):
-        rows=get_json('discord.com',f'/api/v10/channels/{CHANNEL}/messages?limit=100{before}',{'Authorization':'Bot '+token})
-        if not isinstance(rows,list):raise ValueError('Bad Discord response')
-        for m in rows:
-            if not (m.get('webhook_id') and int(m.get('flags',0))&2 and m.get('type')==0 and str(m.get('channel_id'))==CHANNEL):continue
-            texts=[m.get('content','')]
-            for e in m.get('embeds',[]):texts.extend([e.get('url',''),e.get('description','')])
-            ids.update(POST_LINK.findall(' '.join(str(t or '') for t in texts)))
-        if len(rows)<100:break
-        before='&before='+str(rows[-1]['id'])
+        batch=get_json('discord.com',f'/api/v10/channels/{channel}/messages?limit=100{before}',{'Authorization':'Bot '+token})
+        if not isinstance(batch,list):raise ValueError('Bad Discord response')
+        count+=len(batch)
+        for m in batch:
+            if int(m.get('flags') or 0)&2:crossposts+=1
+            ids.update(discord_ids(m,channel))
+        if len(batch)<100:break
+        before='&before='+str(batch[-1]['id'])
+    print(f'NTE X Discord {channel}: messages={count} crossposts={crossposts} links={len(ids)}',flush=True)
     return ids
+
+def in_window(pid,rows):
+    try:day=dt.datetime.fromtimestamp(((int(pid)>>22)+1288834974657)/1000,KST).date()
+    except (OverflowError,OSError,ValueError):return False
+    return any(dt.date.fromisoformat(e['start'][:10])-dt.timedelta(days=7)<=day<=dt.date.fromisoformat(e['end'][:10]) for e in rows)
+
+def scope(rows):
+    return sorted([e['title'],e['start'][:10],e['end'][:10]] for e in rows)
+
+def read_queue(rows):
+    if STATE.exists():
+        try:
+            d=read_json(STATE)
+            if d.get('schema')==1:
+                return ([i for i in d['pending'] if PID.fullmatch(i) and in_window(i,rows)],
+                        set(d['checked']) if d['scope']==scope(rows) else set())
+        except (ValueError,KeyError,TypeError,AttributeError):
+            print('::warning::NTE X queue invalid; rediscovering')
+    return [],set()
+
+def write_queue(rows,pending,checked):
+    if rows or STATE.exists():
+        save_json(STATE,dict(schema=1,scope=scope(rows),pending=pending if rows else [],
+                            checked=sorted(checked,key=int,reverse=True)[:500] if rows else []))
 
 def collect_public_profile():
     doc=get_json('api.fxtwitter.com',f'/2/profile/{HANDLE}/statuses?count=40')
@@ -218,49 +255,61 @@ def collect_paid_search(token):
 def main():
     index=load_index(); rows=eligible(read_json(DATA/'nte.json')['events'],index,dt.datetime.now(KST).date())
     print('NTE X pending:', ', '.join(e['title'] for e in rows) or 'none',flush=True)
-    if not rows:return
-    ids=set();sources=0
-    for label,fn in [('public timeline',collect_public_profile),('official Discord X links',lambda:collect_links_from_discord(os.getenv('DISCORD_BOT_TOKEN','').strip()))]:
-        try:
-            found=fn();ids.update(found);sources+=1;print(f'NTE X {label}: {len(found)} links',flush=True)
-        except Exception as exc:print(f'NTE X {label} unavailable: {type(exc).__name__}: {str(exc)[:100]}',flush=True)
-    if os.getenv('X_API_ENABLED','').lower()=='true':
-        token=os.getenv('X_API_BEARER_TOKEN','').strip()
-        if token:
+    if not rows:
+        write_queue([],[],set())
+        return
+    pending,checked=read_queue(rows)
+    token=os.getenv('DISCORD_BOT_TOKEN','').strip()
+    sources=[('Discord 이환-트위터',lambda:collect_links_from_discord(token,TWITTER_CHANNEL)),
+             ('Discord 이환-공지',lambda:collect_links_from_discord(token,CHANNEL)),
+             ('public timeline',collect_public_profile)]
+    api=os.getenv('X_API_BEARER_TOKEN','').strip()
+    if os.getenv('X_API_ENABLED','').lower()=='true' and api:
+        sources.append(('official API',lambda:collect_paid_search(api)))
+    else:print('NTE X paid API disabled or no token.')
+    sources.extend(('search '+row['title'],lambda row=row:search_posts(row)) for row in rows)
+    failed=[]; candidates=[]
+    with ThreadPoolExecutor(max_workers=5) as pool:
+        futures=[(label,pool.submit(fn)) for label,fn in sources]
+        for label,future in futures:
             try:
-                found=collect_paid_search(token);ids.update(found);sources+=1;print('NTE X official API:',len(found),flush=True)
-            except Exception as exc:print('NTE X official API unavailable:',type(exc).__name__,flush=True)
-        else:print('NTE X official API enabled but secret missing',flush=True)
-    else:print('NTE X paid API disabled; no charges requested.',flush=True)
-    # Text search is discovery only. Verify every candidate against the original account.
-    with ThreadPoolExecutor(max_workers=2) as pool:
-        pending=[(row,pool.submit(search_posts,row)) for row in rows]
-    for row,future in pending:
-        try:
-            results=future.result()
-            sources+=1
-            print('NTE X search:',row['title'],len(results),'links',flush=True)
-            ids.update(results)
-        except Exception as exc:
-            print('NTE X search unavailable:',row['title'],str(exc)[:150],flush=True)
-    prior_sources={v.get('source') for v in index['entries'].values() if isinstance(v.get('source'),str)}
-    added=0
-    targets=[pid for pid in sorted(ids,key=int,reverse=True) if f'https://x.com/{HANDLE}/status/{pid}' not in prior_sources][:20]
+                found=future.result()
+                print(f'NTE X {label}: {len(found)} links',flush=True)
+                candidates.extend(sorted(found,key=int,reverse=True))
+            except Exception as exc:
+                failed.append(label)
+                print('NTE X unavailable:',label,type(exc).__name__,str(exc)[:120],flush=True)
+    prior={v.get('source') for v in index['entries'].values()}
+    candidates=list(dict.fromkeys(i for i in candidates if in_window(i,rows) and i not in checked
+                    and f'https://x.com/{HANDLE}/status/{i}' not in prior))
+    # Reserve space for new posts even during a prolonged service outage.
+    queue=list(dict.fromkeys(pending[:10]+[i for i in candidates if i not in pending]+pending[10:]))
+    targets=queue[:20];retry=[];added=0
+    print('NTE X review targets:',len(targets),'previously pending:',len(pending),flush=True)
     with ThreadPoolExecutor(max_workers=3) as pool:
         posts=[(pid,pool.submit(fx_detail,pid)) for pid in targets]
-    for pid,future in posts:
-        try:
-            matched=match(future.result(),rows)
-            if not matched:continue
-            e,source,urls=matched
-            if stored(index,'nte',e['title']):continue
-            data=select_art(urls,e['title'])
-            if register(index,'nte',e['title'],'official-x',source,data):
-                save_json(INDEX,index);added+=1;print('NTE X registered:',e['title'],source,flush=True)
-        except Exception as exc:print('NTE X review:',pid,type(exc).__name__,str(exc)[:100],flush=True)
+        for pid,future in posts:
+            try:
+                matched=match(future.result(),rows)
+                if matched:
+                    e,source,urls=matched
+                    if not stored(index,'nte',e['title']):
+                        data=select_art(urls,e['title'])
+                        if register(index,'nte',e['title'],'official-x',source,data):
+                            save_json(INDEX,index);added+=1
+                            print('NTE X registered:',e['title'],source,flush=True)
+                checked.add(pid)
+            except Exception as exc:
+                retry.append(pid)
+                print('NTE X retry pending:',pid,type(exc).__name__,str(exc)[:100],flush=True)
+    remaining=[e for e in rows if not stored(index,'nte',e['title'])]
+    waiting=[i for i in queue[20:]+retry if in_window(i,remaining)]
+    write_queue(remaining,waiting,checked if scope(rows)==scope(remaining) else set())
     print('NTE X OFFICIAL BANNERS ADDED:',added,flush=True)
-    if not added:print('NTE X: No new verified art; retaining existing banners.',flush=True)
-    if not sources:print('::warning::NTE X discovery unavailable; existing banners preserved.')
+    if failed:
+        print('::warning::NTE X '+('all sources failed' if len(failed)==len(sources) else 'partial failure')+' - '+', '.join(failed))
+    if waiting:print('NTE X queued for next run:',len(waiting))
+    if remaining:print('NTE X retaining existing banners:',', '.join(e['title'] for e in remaining))
 
 def test(real=None):
     e={'title':'Exe','start':'2026-12-02T12:00','end':'2026-12-23T06:59'}
@@ -280,6 +329,12 @@ def test(real=None):
     assert len(match(rerun,[e])[2])==3
     assert not match({**rerun,'text':rerun['text'].replace('한정 보드','패키지')},[e])
     assert not match({**rerun,'media':{'photos':[{'url':'https://example.org/other.jpg'}]}},[e])
+    msg=dict(channel_id=TWITTER_CHANNEL,webhook_id='1',flags=2,type=0,
+             content='https://x.com/NTE_KO/status/'+p['id']+'?s=20')
+    assert discord_ids(msg,TWITTER_CHANNEL)=={p['id']}
+    assert not discord_ids(msg,CHANNEL)
+    assert not discord_ids(dict(msg,flags=0),TWITTER_CHANNEL)
+    assert discord_ids(dict(msg,content='',embeds=[{'url':msg['content']}]),TWITTER_CHANNEL)=={p['id']}
     if real:
         result=match(json.loads(Path(real).read_text())['tweet'],[e]);assert result and result[0]==e
         print('Real official Exe announcement matched:',result[1],result[2])
