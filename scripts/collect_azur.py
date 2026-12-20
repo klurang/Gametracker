@@ -317,7 +317,7 @@ def main():
                 if e['end'] and previous.get('end')!=e['end']:
                     print('Azur event end updated:',e['title'],e['end'],'KST')
             if not e.get('image') and previous.get('image'):e['image']=previous['image']
-            if not e.get('image') and previous.get('previewImage'):
+            if previous.get('previewImage'):
                 e['previewImage']=previous['previewImage']
             rows[e['id']]=e
     if not rows:raise ValueError('No verified Azur schedule rows')
