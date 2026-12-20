@@ -200,19 +200,81 @@ def discord_ids(m,channel):
         texts.extend(f.get('value') for f in embed.get('fields') or [])
     return set(DISCORD_LINK.findall(' '.join(str(t or '') for t in texts)))
 
+def diagnostic_run():
+    return os.getenv('GITHUB_EVENT_NAME')=='workflow_dispatch'
+
+def preview_text(value):
+    text=' '.join(str(value or '').split())
+    return re.sub(r'https?://\S+', '[link]', text, flags=re.I)[:100].replace('::','∶∶').replace('##[','# [')
+
+def embed_report(message):
+    reports=[]; originals=[]
+    for item in (message.get('embeds') or [])[:10]:
+        desc=item.get('description') or ''
+        title=item.get('title') or ''
+        body=title+' '+desc
+        report={'type':preview_text(item.get('type')), 'title':preview_text(title),
+                'description_chars':len(desc),'preview':preview_text(desc),
+                'keywords':[w for w in ('한정 보드','복각','오픈 기간','캐릭터 PV') if w in body]}
+        for key in ('image','thumbnail','video'):
+            media=item.get(key) or {}
+            url=media.get('url') or ''
+            host=urlsplit(url).hostname or ''
+            if url or media.get('proxy_url'):
+                report[key]={'url':bool(url),'proxy':bool(media.get('proxy_url')),
+                    'host':host if host in ('pbs.twimg.com','video.twimg.com','media.discordapp.net','cdn.discordapp.com') else 'other',
+                    'size':f"{int(media.get('width') or 0)}x{int(media.get('height') or 0)}"}
+            if key!='video' and not item.get('video') and host=='pbs.twimg.com':
+                parts=urlsplit(url)
+                fmt=dict(parse_qsl(parts.query)).get('format','')
+                query={'name':'orig'}
+                if fmt in ('jpg','jpeg','png','webp'):query['format']=fmt
+                if parts.scheme=='https' and parts.netloc==host and re.fullmatch(r'/media/[\w-]+(?:\.(?:jpg|jpeg|png|webp))?',parts.path):
+                    originals.append(urlunsplit(('https',host,parts.path,urlencode(query),'')))
+        reports.append(report)
+    return reports,originals
+
+def diagnose_discord(samples):
+    # Read-only. Do not cache or register previews as official banners.
+    print('NTE EMBED samples:',len(samples),flush=True)
+    tried=set()
+    for m,ids in samples:
+        try:
+            reports,urls=embed_report(m)
+            info={'ids':sorted(ids),'embeds':len(reports),'attachments':len(m.get('attachments') or []),
+                  'details':reports,'photo_candidates':len(set(urls))}
+            print('NTE EMBED',json.dumps(info,ensure_ascii=False),flush=True)
+            for url in urls:
+                if url in tried or len(tried)>=2:continue
+                tried.add(url)
+                try:
+                    data=public_bytes(url,25*1024*1024)
+                    with Image.open(io.BytesIO(data)) as im:
+                        size=im.size
+                        im.verify()
+                    print('NTE EMBED orig request OK',sorted(ids),f'{size[0]}x{size[1]}',flush=True)
+                except Exception as exc:
+                    print('NTE EMBED orig request failed',sorted(ids),type(exc).__name__,flush=True)
+        except Exception as exc:
+            print('NTE EMBED diagnostic skipped',sorted(ids),type(exc).__name__,flush=True)
+
 def collect_links_from_discord(token,channel):
     if not token:raise ValueError('DISCORD_BOT_TOKEN missing')
-    ids=set();before='';count=0;crossposts=0
+    ids=set();before='';count=0;crossposts=0; samples=[]
+    diagnose=channel==TWITTER_CHANNEL and diagnostic_run()
     for _ in range(2):
         batch=get_json('discord.com',f'/api/v10/channels/{channel}/messages?limit=100{before}',{'Authorization':'Bot '+token})
         if not isinstance(batch,list):raise ValueError('Bad Discord response')
         count+=len(batch)
         for m in batch:
             if int(m.get('flags') or 0)&2:crossposts+=1
-            ids.update(discord_ids(m,channel))
+            links=discord_ids(m,channel)
+            ids.update(links)
+            if diagnose and links and len(samples)<5:samples.append((m,links))
         if len(batch)<100:break
         before='&before='+str(batch[-1]['id'])
     print(f'NTE X Discord {channel}: messages={count} crossposts={crossposts} links={len(ids)}',flush=True)
+    if diagnose:diagnose_discord(samples)
     return ids
 
 def in_window(pid,rows):
@@ -256,6 +318,9 @@ def main():
     index=load_index(); rows=eligible(read_json(DATA/'nte.json')['events'],index,dt.datetime.now(KST).date())
     print('NTE X pending:', ', '.join(e['title'] for e in rows) or 'none',flush=True)
     if not rows:
+        if diagnostic_run():
+            try:collect_links_from_discord(os.getenv('DISCORD_BOT_TOKEN','').strip(),TWITTER_CHANNEL)
+            except Exception as exc:print('NTE EMBED channel unavailable:',type(exc).__name__,getattr(exc,'code',''))
         write_queue([],[],set())
         return
     pending,checked=read_queue(rows)
@@ -335,6 +400,13 @@ def test(real=None):
     assert not discord_ids(msg,CHANNEL)
     assert not discord_ids(dict(msg,flags=0),TWITTER_CHANNEL)
     assert discord_ids(dict(msg,content='',embeds=[{'url':msg['content']}]),TWITTER_CHANNEL)=={p['id']}
+    image={'url':'https://pbs.twimg.com/media/example?format=jpg&name=small','width':914,'height':514}
+    report,urls=embed_report({'embeds':[{'description':'니샤 캐릭터 PV','thumbnail':image,'video':{'url':'https://video.twimg.com/clip'}}]})
+    assert report[0]['description_chars']==len('니샤 캐릭터 PV') and not urls
+    report,urls=embed_report({'embeds':[{'image':image,'description':'한정 보드'}]})
+    assert report[0]['image']['size']=='914x514' and len(urls)==1 and 'name=orig' in urls[0]
+    assert not embed_report({'embeds':[{'image':{'url':'https://example.org/media/example.jpg'}}]})[1]
+    assert embed_report({})==([],[])
     if real:
         result=match(json.loads(Path(real).read_text())['tweet'],[e]);assert result and result[0]==e
         print('Real official Exe announcement matched:',result[1],result[2])
