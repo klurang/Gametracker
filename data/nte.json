@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "game": "nte",
-  "verified": "2026-12-20T01:11:22.039455+00:00",
+  "verified": "2026-12-20T04:15:52.427552+00:00",
   "mode": "automatic",
   "events": [
     {
@@ -48,7 +48,9 @@
       "note": "",
       "source": "nte-official",
       "done": false,
-      "image": "https://neverless.moe/img/1536/plist2-yhglo.perfectworld.com/notice_test5/129ko.jpg"
+      "image": "https://neverless.moe/img/1536/plist2-yhglo.perfectworld.com/notice_test5/129ko.jpg",
+      "neverlessId": "512016",
+      "imageSource": "https://neverless.moe/notices/512016"
     },
     {
       "id": "nte-5abb4f8dca08faaba3df",
@@ -62,7 +64,9 @@
       "note": "",
       "source": "nte-official",
       "done": false,
-      "image": "https://neverless.moe/img/1536/plist2-yhglo.perfectworld.com/notice_test5/131ko.jpg"
+      "image": "https://neverless.moe/img/1536/plist2-yhglo.perfectworld.com/notice_test5/131ko.jpg",
+      "neverlessId": "512018",
+      "imageSource": "https://neverless.moe/notices/512018"
     },
     {
       "id": "nte-40151dc32edff57323bb",
@@ -77,7 +81,8 @@
       "source": "nte-official",
       "done": false,
       "image": "https://neverless.moe/img/1536/plist2-yhglo.perfectworld.com/notice_test5/130ko.jpg",
-      "imageSource": "https://neverless.moe/notices/512017"
+      "imageSource": "https://neverless.moe/notices/512017",
+      "neverlessId": "512017"
     },
     {
       "id": "nte-b79c786d095a5362420e",
@@ -106,7 +111,8 @@
       "source": "nte-official",
       "done": false,
       "image": "https://neverless.moe/img/1536/plist2-yhglo.perfectworld.com/notice_test5/119ko.jpg",
-      "imageSource": "https://neverless.moe/notices/511052"
+      "imageSource": "https://neverless.moe/notices/511052",
+      "neverlessId": "511052"
     },
     {
       "id": "nte-24909f2ba8e623244b37",
@@ -121,7 +127,8 @@
       "source": "nte-official",
       "done": false,
       "image": "https://neverless.moe/img/1536/plist2-yhglo.perfectworld.com/notice_test5/113ko.jpg",
-      "imageSource": "https://neverless.moe/notices/511046"
+      "imageSource": "https://neverless.moe/notices/511046",
+      "neverlessId": "511046"
     },
     {
       "id": "nte-a5d8d0ce45d35d7aa908",
@@ -136,7 +143,8 @@
       "source": "nte-official",
       "done": false,
       "image": "https://neverless.moe/img/1536/plist2-yhglo.perfectworld.com/notice_test5/114ko.jpg",
-      "imageSource": "https://neverless.moe/notices/511047"
+      "imageSource": "https://neverless.moe/notices/511047",
+      "neverlessId": "511047"
     },
     {
       "id": "nte-934b76794b25c8d4ca19",
@@ -151,7 +159,8 @@
       "source": "nte-official",
       "done": false,
       "image": "https://neverless.moe/img/1536/plist2-yhglo.perfectworld.com/notice_test5/115ko.jpg",
-      "imageSource": "https://neverless.moe/notices/511048"
+      "imageSource": "https://neverless.moe/notices/511048",
+      "neverlessId": "511048"
     },
     {
       "id": "nte-e2929c70056dbe45f1b2",
@@ -309,7 +318,10 @@
       "code": "",
       "note": "",
       "source": "nte-official",
-      "done": false
+      "done": false,
+      "neverlessId": "511050",
+      "image": "https://neverless.moe/img/1536/plist2-yhglo.perfectworld.com/notice_test5/117ko.jpg",
+      "imageSource": "https://neverless.moe/notices/511050"
     },
     {
       "id": "nte-18d6f1520c158883b1e4",
@@ -335,7 +347,10 @@
       "code": "",
       "note": "",
       "source": "nte-official",
-      "done": false
+      "done": false,
+      "neverlessId": "511051",
+      "image": "https://neverless.moe/img/1536/plist2-yhglo.perfectworld.com/notice_test5/118ko.jpg",
+      "imageSource": "https://neverless.moe/notices/511051"
     },
     {
       "id": "nte-e0b48c706abad9537bd8",
@@ -350,5 +365,173 @@
       "source": "nte-official",
       "done": false
     }
-  ]
+  ],
+  "neverlessCache": {
+    "512016": {
+      "row": {
+        "id": "nte-25a7e69b6aba4b2e1d22",
+        "game": "nte",
+        "type": "event",
+        "title": "시티 오너",
+        "start": "2026-12-02",
+        "end": "2026-12-23T06:59",
+        "url": "https://nte.perfectworld.com/kr/article/news/gameevent/index.html",
+        "code": "",
+        "note": "",
+        "source": "nte-official",
+        "done": false,
+        "startLabel": "버전 업데이트 후"
+      },
+      "title": "시티 오너",
+      "image": "https://neverless.moe/img/1536/plist2-yhglo.perfectworld.com/notice_test5/129ko.jpg",
+      "checked": "2026-12-20"
+    },
+    "512017": {
+      "row": {
+        "id": "nte-40151dc32edff57323bb",
+        "game": "nte",
+        "type": "event",
+        "title": "폰즈 러시",
+        "start": "2026-12-07T06:00",
+        "end": "2026-12-14T05:59",
+        "url": "https://nte.perfectworld.com/kr/article/news/gameevent/index.html",
+        "code": "",
+        "note": "",
+        "source": "nte-official",
+        "done": false
+      },
+      "title": "폰즈 러시",
+      "image": "https://neverless.moe/img/1536/plist2-yhglo.perfectworld.com/notice_test5/130ko.jpg",
+      "checked": "2026-12-20"
+    },
+    "512018": {
+      "row": {
+        "id": "nte-5abb4f8dca08faaba3df",
+        "game": "nte",
+        "type": "event",
+        "title": "기상천외 카드 뒤집기",
+        "start": "2026-12-10T06:00",
+        "end": "2026-12-23T06:59",
+        "url": "https://nte.perfectworld.com/kr/article/news/gameevent/index.html",
+        "code": "",
+        "note": "",
+        "source": "nte-official",
+        "done": false
+      },
+      "title": "기상천외 카드 뒤집기",
+      "image": "https://neverless.moe/img/1536/plist2-yhglo.perfectworld.com/notice_test5/131ko.jpg",
+      "checked": "2026-12-20"
+    },
+    "511046": {
+      "row": {
+        "id": "nte-24909f2ba8e623244b37",
+        "game": "nte",
+        "type": "event",
+        "title": "시티 익스프레스",
+        "start": "2026-11-11",
+        "end": "2026-12-23T06:59",
+        "url": "https://nte.perfectworld.com/kr/article/news/gameevent/index.html",
+        "code": "",
+        "note": "",
+        "source": "nte-official",
+        "done": false,
+        "startLabel": "버전 업데이트 후"
+      },
+      "title": "시티 익스프레스",
+      "image": "https://neverless.moe/img/1536/plist2-yhglo.perfectworld.com/notice_test5/113ko.jpg",
+      "checked": "2026-12-20"
+    },
+    "511047": {
+      "row": {
+        "id": "nte-a5d8d0ce45d35d7aa908",
+        "game": "nte",
+        "type": "event",
+        "title": "시련의 연회·공략",
+        "start": "2026-11-11",
+        "end": "2026-12-23T06:59",
+        "url": "https://nte.perfectworld.com/kr/article/news/gameevent/index.html",
+        "code": "",
+        "note": "",
+        "source": "nte-official",
+        "done": false,
+        "startLabel": "버전 업데이트 후"
+      },
+      "title": "시련의 연회·공략",
+      "image": "https://neverless.moe/img/1536/plist2-yhglo.perfectworld.com/notice_test5/114ko.jpg",
+      "checked": "2026-12-20"
+    },
+    "511048": {
+      "row": {
+        "id": "nte-934b76794b25c8d4ca19",
+        "game": "nte",
+        "type": "event",
+        "title": "탄탄대로",
+        "start": "2026-11-19T11:00",
+        "end": "2026-12-23T06:59",
+        "url": "https://nte.perfectworld.com/kr/article/news/gameevent/index.html",
+        "code": "",
+        "note": "",
+        "source": "nte-official",
+        "done": false
+      },
+      "title": "탄탄대로",
+      "image": "https://neverless.moe/img/1536/plist2-yhglo.perfectworld.com/notice_test5/115ko.jpg",
+      "checked": "2026-12-20"
+    },
+    "511050": {
+      "row": {
+        "id": "nte-b584dd008ceca64d1d83",
+        "game": "nte",
+        "type": "event",
+        "title": "어획 대작전",
+        "start": "2026-11-23T06:00",
+        "end": "2026-12-23T06:59",
+        "url": "https://nte.perfectworld.com/kr/article/news/gameevent/index.html",
+        "code": "",
+        "note": "",
+        "source": "nte-official",
+        "done": false
+      },
+      "title": "어획 대작전",
+      "image": "https://neverless.moe/img/1536/plist2-yhglo.perfectworld.com/notice_test5/117ko.jpg",
+      "checked": "2026-12-20"
+    },
+    "511051": {
+      "row": {
+        "id": "nte-0adcfe0ed991aaa8dc6a",
+        "game": "nte",
+        "type": "event",
+        "title": "골드러시 대작전",
+        "start": "2026-11-23T06:00",
+        "end": "2026-12-07T05:59",
+        "url": "https://nte.perfectworld.com/kr/article/news/gameevent/index.html",
+        "code": "",
+        "note": "",
+        "source": "nte-official",
+        "done": false
+      },
+      "title": "골드러시 대작전",
+      "image": "https://neverless.moe/img/1536/plist2-yhglo.perfectworld.com/notice_test5/118ko.jpg",
+      "checked": "2026-12-20"
+    },
+    "511052": {
+      "row": {
+        "id": "nte-f49f027d473b3690d3ef",
+        "game": "nte",
+        "type": "event",
+        "title": "시즌 선물",
+        "start": "2026-11-11",
+        "end": "2026-12-23T06:59",
+        "url": "https://nte.perfectworld.com/kr/article/news/gameevent/index.html",
+        "code": "",
+        "note": "",
+        "source": "nte-official",
+        "done": false,
+        "startLabel": "버전 업데이트 후"
+      },
+      "title": "시즌 선물",
+      "image": "https://neverless.moe/img/1536/plist2-yhglo.perfectworld.com/notice_test5/119ko.jpg",
+      "checked": "2026-12-20"
+    }
+  }
 }
