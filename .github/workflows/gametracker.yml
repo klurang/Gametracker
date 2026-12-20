@@ -148,6 +148,7 @@ jobs:
           if [ -f data/silver-collector-cache.json ]; then git add data/silver-collector-cache.json; fi
           if [ -d data/silver-banners ]; then git add data/silver-banners; fi
           if [ -f data/nte-banner-index.json ]; then git add data/nte-banner-index.json; fi
+          if [ -f data/nte-x-discovery.json ]; then git add data/nte-x-discovery.json; fi
           if [ -d data/nte-banners ]; then git add data/nte-banners; fi
           if [ -f data/pickup-banner-index.json ]; then git add data/pickup-banner-index.json; fi
           if [ -f data/azur-preview-cache.json ]; then git add data/azur-preview-cache.json; fi
