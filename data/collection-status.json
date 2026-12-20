@@ -2,62 +2,66 @@
   "schema": 1,
   "collectors": {
     "nte": {
-      "lastStarted": "2026-12-20T06:38:17.412288+00:00",
-      "lastAttempt": "2026-12-20T06:38:42.666710+00:00",
+      "lastStarted": "2026-12-20T12:37:21.402081+00:00",
+      "lastAttempt": "2026-12-20T12:37:48.070975+00:00",
       "status": "ok",
       "exitCode": 0,
       "changed": false,
-      "lastSuccess": "2026-12-20T06:38:42.666710+00:00",
+      "lastSuccess": "2026-12-20T12:37:48.070975+00:00",
       "lastChanged": "2026-12-20T04:15:52.444382+00:00"
     },
     "silver": {
-      "lastStarted": "2026-12-20T06:38:17.412446+00:00",
-      "lastAttempt": "2026-12-20T06:38:23.340446+00:00",
+      "lastStarted": "2026-12-20T12:37:21.400532+00:00",
+      "lastAttempt": "2026-12-20T12:37:41.610463+00:00",
       "status": "ok",
       "exitCode": 0,
       "changed": false,
-      "lastSuccess": "2026-12-20T06:38:23.340446+00:00",
+      "lastSuccess": "2026-12-20T12:37:41.610463+00:00",
       "lastChanged": "2026-12-19T17:59:31.594008+00:00"
     },
     "codes": {
-      "lastStarted": "2026-12-20T10:27:46.474630+00:00",
-      "lastAttempt": "2026-12-20T10:27:46.673026+00:00",
+      "lastStarted": "2026-12-20T12:37:21.401351+00:00",
+      "lastAttempt": "2026-12-20T12:37:21.953297+00:00",
       "status": "ok",
       "exitCode": 0,
       "changed": false,
       "lastChanged": "2026-12-16T12:47:42.031017+00:00",
-      "lastSuccess": "2026-12-20T10:27:46.673026+00:00"
+      "lastSuccess": "2026-12-20T12:37:21.953297+00:00"
     },
     "news": {
-      "lastStarted": "2026-12-20T06:13:15.448591+00:00",
-      "lastAttempt": "2026-12-20T06:14:09.692399+00:00",
-      "status": "error",
-      "exitCode": 1,
-      "changed": false,
-      "summary": null,
-      "lastSuccess": "2026-12-20T06:07:28.122524+00:00",
-      "lastChanged": "2026-12-18T05:40:34.284839+00:00"
-    },
-    "videos": {
-      "lastStarted": "2026-12-20T06:38:44.712673+00:00",
-      "lastAttempt": "2026-12-20T06:38:47.215133+00:00",
+      "lastStarted": "2026-12-20T12:37:21.954568+00:00",
+      "lastAttempt": "2026-12-20T12:37:34.283388+00:00",
       "status": "ok",
       "exitCode": 0,
       "changed": false,
       "summary": {
-        "message": "Official videos nte OK: 316 archived entries; Official videos silver OK: 56 archived entries; Official videos azur OK: 70 archived entries"
+        "stored": 15,
+        "recognized": 103,
+        "failedMonths": 0
       },
-      "lastChanged": "2026-12-20T04:17:20.880255+00:00",
-      "lastSuccess": "2026-12-20T06:38:47.215133+00:00"
+      "lastSuccess": "2026-12-20T12:37:34.283388+00:00",
+      "lastChanged": "2026-12-18T05:40:34.284839+00:00"
     },
-    "azur": {
-      "lastStarted": "2026-12-20T06:38:17.413390+00:00",
-      "lastAttempt": "2026-12-20T06:38:30.397971+00:00",
+    "videos": {
+      "lastStarted": "2026-12-20T12:37:49.138603+00:00",
+      "lastAttempt": "2026-12-20T12:37:51.386473+00:00",
       "status": "ok",
       "exitCode": 0,
       "changed": true,
-      "lastSuccess": "2026-12-20T06:38:30.397971+00:00",
-      "lastChanged": "2026-12-20T06:38:30.397971+00:00"
+      "summary": {
+        "message": "Official videos nte OK: 319 archived entries; Official videos silver OK: 56 archived entries; Official videos azur OK: 70 archived entries"
+      },
+      "lastChanged": "2026-12-20T12:37:51.386473+00:00",
+      "lastSuccess": "2026-12-20T12:37:51.386473+00:00"
+    },
+    "azur": {
+      "lastStarted": "2026-12-20T12:37:21.401142+00:00",
+      "lastAttempt": "2026-12-20T12:37:40.721954+00:00",
+      "status": "ok",
+      "exitCode": 0,
+      "changed": true,
+      "lastSuccess": "2026-12-20T12:37:40.721954+00:00",
+      "lastChanged": "2026-12-20T12:37:40.721954+00:00"
     }
   },
   "youtubeUsage": {
@@ -65,10 +69,11 @@
     "since": "2026-12-18T09:02:24.646788+00:00",
     "days": {
       "2026-12-18": 56,
-      "2026-12-19": 196
+      "2026-12-19": 196,
+      "2026-12-20": 11
     },
-    "lastRunUnits": 10,
-    "lastRunAt": "2026-12-20T06:38:47.215133+00:00",
+    "lastRunUnits": 11,
+    "lastRunAt": "2026-12-20T12:37:51.386473+00:00",
     "limit": 10000
   }
 }
