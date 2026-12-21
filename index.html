@@ -785,10 +785,31 @@ function bannerDraft(){return state.bannerOverrides&&typeof state.bannerOverride
 function bannerOverride(e){let k=bannerKey(e),d=bannerDraft();return Object.hasOwn(d,k)?d[k]:sharedBannerOverrides[k]}
 let nteAutoBanners={},pickupBannerLibrary={entries:{},aliases:{},manualEntries:{}};
 function pickupCharacterKey(e){return String(e.game||'')+'|'+String(e.title||'').normalize('NFKC').trim().replace(/\s+/g,' ').toLowerCase()}
+// Keep exact IDs stable. Mirror pickup_banner_store.art_name for lookup only.
+function pickupArtName(name){
+ return name.normalize('NFKC').toLowerCase().replace(/[\s\u200b\ufeff·・•._‐‑–—「」『』‘’“”'-]/gu,'');
+}
+const pickupArtMaps=new WeakMap();
+function pickupResolvedKey(e){
+ const key=pickupCharacterKey(e),lib=pickupBannerLibrary,{aliases,entries,manualEntries}=lib;
+ if(Object.hasOwn(aliases,key))return aliases[key];
+ if(Object.hasOwn(entries,key)||Object.hasOwn(manualEntries,key))return key;
+ let lookup=pickupArtMaps.get(lib);
+ if(!lookup){
+  lookup=new Map();
+  for(const group of [entries,manualEntries,aliases])for(const k of Object.keys(group)){
+   const [game,name]=k.split('|'),token=pickupArtName(name);
+   if(!token)continue;
+   const id=game+'|'+token,target=aliases[k]||k;
+   lookup.set(id,lookup.has(id)&&lookup.get(id)!==target?null:target);
+  }
+  pickupArtMaps.set(lib,lookup);
+ }
+ return lookup.get(e.game+'|'+pickupArtName(key.slice(key.indexOf('|')+1)))||key;
+}
 function pickupLibraryEntry(e,field='entries'){
  if(e.type!=='pickup')return null;
- const k=pickupCharacterKey(e),aliases=pickupBannerLibrary.aliases,entries=pickupBannerLibrary[field]||{};
- return entries[Object.hasOwn(aliases,k)?aliases[k]:k]||null;
+ return pickupBannerLibrary[field]?.[pickupResolvedKey(e)]||null;
 }
 function cachedOfficialPickup(e){return pickupLibraryEntry(e)?.url||''}
 function cachedManualPickup(e){return pickupLibraryEntry(e,'manualEntries')?.url||''}
@@ -1312,7 +1333,7 @@ async function pickupUploadIdentity(f){
   const uid=(await pickupHash(new TextEncoder().encode(f.dataset.key))).slice(0,16);
   return {gid:e.game,name:e.id,uid,token:e.id};
  }
- const k=pickupCharacterKey(e),key=Object.hasOwn(pickupBannerLibrary.aliases,k)?pickupBannerLibrary.aliases[k]:k;
+ const key=pickupResolvedKey(e);
  const split=key.indexOf('|'),gid=key.slice(0,split),name=key.slice(split+1);
  if(!/^[a-z0-9_-]+$/.test(gid)||!name||name.includes('|'))throw Error('캐릭터 이름 또는 게임 ID를 확인하세요.');
  const uid=(await pickupHash(new TextEncoder().encode(key))).slice(0,16),token=pickupUploadNameToken(name);
