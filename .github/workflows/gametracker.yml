@@ -62,6 +62,15 @@ jobs:
       - run: python scripts/collect_silver.py --test
       - run: python scripts/collect_azur.py --test
       - run: python scripts/collect_codes.py --test
+      - run: python scripts/collect_ww.py --test
+      - name: Initialize missing WW feed
+        run: |
+          if [ ! -f data/ww.json ]; then echo '{"schema":1,"game":"ww","events":[]}' > data/ww.json; fi
+      - name: Preserve original version days
+        run: |
+          python scripts/version_calendar.py test
+          python scripts/version_calendar.py prepare
+          echo "GT_VERSIONS=1" >> "$GITHUB_ENV"
       - name: Select scheduled and due collectors
         id: plan
         env:
@@ -130,6 +139,13 @@ jobs:
           GT_CRON: ${{ github.event.schedule }}
           GT_AUTO: ${{ vars.PICKUPGG_AUTO }}
         run: python scripts/pickup_schedule.py
+      - run: python scripts/collect_ww.py --restore
+      - name: Match WW event images from Discord
+        if: contains(steps.plan.outputs.feeds, 'ww')
+        env:
+          DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
+        run: python scripts/collect_ww.py --discord
+        continue-on-error: true
       - name: Import administrator image uploads
         if: steps.plan.outputs.uploads == 'true'
         run: python scripts/update_plan.py uploads
@@ -169,11 +185,20 @@ jobs:
           if ! python scripts/cleanup_pickup_previews.py --apply; then
             echo "::warning::Pickup preview cleanup incomplete. Check the cleanup log."
           fi
+      - name: Resolve version dates and patch links
+        run: python scripts/version_calendar.py finish
       - name: Save data changes
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add data/pickup-schedule-state.json
+          git add data/version-calendar.json
+          git add data/pickup-schedule-state.json data/ww.json
+          if [ -f data/ww-cache.json ]; then git add data/ww-cache.json; fi
+          if [ -d data/ww-banners ]; then git add data/ww-banners; fi
+          if [ -f .youtube-cache/channels.json ] && python -c 'import json,sys; sys.exit("ww" not in json.load(open(".youtube-cache/channels.json"))["channels"])'; then
+            touch data/ww-youtube-ready
+            git add data/ww-youtube-ready
+          fi
           git add data/nte.json data/news.json data/codes.json data/silver.json data/azur.json
           if [ -f data/collection-status.json ]; then git add data/collection-status.json; fi
           if [ -f data/silver-collector-cache.json ]; then git add data/silver-collector-cache.json; fi
@@ -224,6 +249,8 @@ jobs:
       - run: |
           mkdir -p _site/data
           cp index.html _site/
+          cp data/ww.json _site/data/
+          if [ -d data/ww-banners ]; then cp -r data/ww-banners _site/data/; fi
           cp data/nte.json data/news.json data/codes.json data/silver.json data/azur.json _site/data/
           if [ -f data/videos.json ]; then cp data/videos.json _site/data/; fi
           if [ -f data/collection-status.json ]; then cp data/collection-status.json _site/data/; fi
