@@ -23,9 +23,9 @@ KST = dt.timezone(dt.timedelta(hours=9))
 POST_LINK = re.compile(r'https://(?:www\.)?(?:x\.com|twitter\.com)/NTE_KO/status/(\d{10,25})(?![\d\w/])', re.I)
 PID = re.compile(r'\d{10,25}')
 HEAD = re.compile(r'^\s*(?:「[^」]+」|『[^』]+』)\s*(?:복각\s*)?한정\s*보드\s*(?:복각\s*)?오픈\s*(?:예정|안내|공지|!)?', re.I)
-RERUN = re.compile(r'^\s*(?:한정\s*)?S\s*급\s*캐릭터\s*[「『][^」』]+[」』]\s*복각\s*(?:예정|안내|공지|오픈)',re.I)
+RERUN = re.compile(r'^\s*(?:한정\s*)?S\s*급\s*캐릭터\s*[「『][^」』]+[」』][ \t]*(?:기간\s*한정\s*)?복각(?:[ \t]*(?:예정|안내|공지|오픈)|[ \t]*(?:[!！.]|$))',re.I)
 def announcement(body):
-    return bool(HEAD.match(body) or (RERUN.match(body) and re.search(r'한정\s*보드',body)))
+    return bool(HEAD.match(body) or (RERUN.match(body.strip().split("\n",1)[0].strip()) and re.search(r'한정\s*보드',body)))
 NAME = re.compile(r'(?:한정\s*)?S\s*급\s*캐릭터\s*[「『]([^」』]+)[」』]', re.I)
 DATE = re.compile(r'(20\d{2})\s*[/.-]\s*(\d{1,2})\s*[/.-]\s*(\d{1,2})|(?:(20\d{2})\s*년\s*)?(\d{1,2})\s*월\s*(\d{1,2})\s*일')
 IMAGE_DATE = re.compile(r'20\d{2}\s*[/.-]\s*\d{1,2}\s*[/.-]\s*\d{1,2}|(?:\d{1,2}\s*월\s*\d{1,2}\s*일)|\d{1,2}\s*[/.-]\s*\d{1,2}\s*(?:~|～|–|—|부터)|\d{1,2}:\d{2}\s*\(?KST', re.I)
@@ -58,7 +58,7 @@ def public_bytes(url,limit=5_000_000):
 
 def search_posts(row):
     name=row['title'].replace('"','').strip()
-    phrase='복각 예정' if row.get('pickupKind')=='rerun' else '한정 보드'
+    phrase='복각' if row.get('pickupKind')=='rerun' else '한정 보드'
     query=f'site:x.com/{HANDLE}/status "{name}" "{phrase}"'
     data=public_bytes('https://search.yahoo.co.jp/search?p='+quote_plus(query))
     links=SearchLinks()
@@ -80,15 +80,40 @@ def ocr_label(im,box,threshold):
                      capture_output=True,check=True,timeout=10)
     return re.sub(r'\s+','',normalize(r.stdout.decode()))
 
+def board_labels(im):
+    # Locate the gold S next to the board caption, independent of its vertical position.
+    import numpy as np
+    r,g,b=np.asarray(im.crop((0,200,650,960))).transpose(2,0,1)
+    gold=(r>225)&(g>175)&(b<115)
+    def runs(mask):
+        edges=np.flatnonzero(np.diff(np.r_[False,mask,False]))
+        return zip(edges[::2],edges[1::2])
+    for y,end in runs(gold.sum(axis=1)>=4):
+        if not 24<=end-y<=48:continue
+        for x,right in runs(gold[y:end].sum(axis=0)>=3):
+            if not 28<=right-x<=53:continue
+            top=int(y)+200
+            left=int(x)
+            yield (left+41,top-8,left+221,top+48)
+            yield (left+40,top-8,left+210,top+44)
+
 def board_image(data,title):
     with Image.open(io.BytesIO(data)) as original:
         if original.width<900 or original.height<480 or abs(original.width/original.height-16/9)>.06 or getattr(original,'is_animated',False):
             return False
         im=original.convert('RGB').resize((1920,1080))
-    if ocr_label(im,(240,445,410,497),130)!='한정보드':return False
+    from itertools import islice
+    labels=[(240,445,410,497),*islice(board_labels(im),6),(145,692,325,748)]
+    if not any(ocr_label(im,box,130)=='한정보드' for box in dict.fromkeys(labels)):
+        return False
     name=re.sub(r'\s+','',normalize(title))
-    return bool(name) and any(ocr_label(im,box,245)==name for box in
-        [(1485,874,1780,973),(1390,874,1810,973),(1280,870,1830,977)])
+    # Require a full name even if an alternative contrast or crop is needed.
+    regions=[((1485,874,1780,973),245),((1390,874,1810,973),245),
+             ((1280,870,1830,977),245)]
+    left=max(970,1812-88*len(name))
+    for right,level in ((1818,234),(1810,242),(1830,234),(1838,234)):
+        regions.append(((left,806,right,900),level))
+    return bool(name) and any(ocr_label(im,box,level)==name for box,level in regions)
 
 def select_art(urls,title,fetch=None):
     fetch=fetch or (lambda url:public_bytes(url,25*1024*1024))
@@ -290,15 +315,21 @@ def read_queue(rows):
         try:
             d=read_json(STATE)
             if d.get('schema')==1:
+                # Recheck old negatives once even when Discord no longer lists them.
+                old=[i for i in d['pending']+d['checked'] if PID.fullmatch(i) and in_window(i,rows)]
+                print('NTE X migrating previous reviews:',len(old))
+                return list(dict.fromkeys(old)),set(),{}
+            if d.get('schema')==2:
                 return ([i for i in d['pending'] if PID.fullmatch(i) and in_window(i,rows)],
-                        set(d['checked']) if d['scope']==scope(rows) else set())
+                        set(d['checked']) if d['scope']==scope(rows) else set(),
+                        d.get('attempts',{}) if d['scope']==scope(rows) else {})
         except (ValueError,KeyError,TypeError,AttributeError):
             print('::warning::NTE X queue invalid; rediscovering')
-    return [],set()
+    return [],set(),{}
 
-def write_queue(rows,pending,checked):
+def write_queue(rows,pending,checked,attempts=None):
     if rows or STATE.exists():
-        save_json(STATE,dict(schema=1,scope=scope(rows),pending=pending if rows else [],
+        save_json(STATE,dict(schema=2,attempts=attempts or {},scope=scope(rows),pending=pending if rows else [],
                             checked=sorted(checked,key=int,reverse=True)[:500] if rows else []))
 
 def collect_public_profile():
@@ -323,7 +354,7 @@ def main():
             except Exception as exc:print('NTE EMBED channel unavailable:',type(exc).__name__,getattr(exc,'code',''))
         write_queue([],[],set())
         return
-    pending,checked=read_queue(rows)
+    pending,checked,attempts=read_queue(rows)
     token=os.getenv('DISCORD_BOT_TOKEN','').strip()
     sources=[('Discord 이환-트위터',lambda:collect_links_from_discord(token,TWITTER_CHANNEL)),
              ('Discord 이환-공지',lambda:collect_links_from_discord(token,CHANNEL)),
@@ -345,6 +376,7 @@ def main():
                 failed.append(label)
                 print('NTE X unavailable:',label,type(exc).__name__,str(exc)[:120],flush=True)
     prior={v.get('source') for v in index['entries'].values()}
+    pending=[i for i in pending if f'https://x.com/{HANDLE}/status/{i}' not in prior]
     candidates=list(dict.fromkeys(i for i in candidates if in_window(i,rows) and i not in checked
                     and f'https://x.com/{HANDLE}/status/{i}' not in prior))
     # Reserve space for new posts even during a prolonged service outage.
@@ -355,7 +387,19 @@ def main():
         posts=[(pid,pool.submit(fx_detail,pid)) for pid in targets]
         for pid,future in posts:
             try:
-                matched=match(future.result(),rows)
+                post=future.result()
+                matched=match(post,rows)
+                if not matched:
+                    body=post.get('text') or ''
+                    possible=any(normalize(e['title']) in normalize(body) for e in rows)
+                    if possible and re.search(r'한정\s*보드|복각',body):
+                        attempts[pid]=attempts.get(pid,0)+1
+                        print('NTE X unmatched pickup:',pid,'attempt',attempts[pid],
+                              'announcement recognized:',announcement(body),flush=True)
+                        if attempts[pid]<3:
+                            retry.append(pid)
+                            continue
+                        print('::warning::NTE X unmatched after 3 attempts: '+pid)
                 if matched:
                     e,source,urls=matched
                     if not stored(index,'nte',e['title']):
@@ -369,7 +413,9 @@ def main():
                 print('NTE X retry pending:',pid,type(exc).__name__,str(exc)[:100],flush=True)
     remaining=[e for e in rows if not stored(index,'nte',e['title'])]
     waiting=[i for i in queue[20:]+retry if in_window(i,remaining)]
-    write_queue(remaining,waiting,checked if scope(rows)==scope(remaining) else set())
+    same_scope=scope(rows)==scope(remaining)
+    write_queue(remaining,waiting,checked if same_scope else set(),
+                {i:attempts[i] for i in waiting if same_scope and i in attempts})
     print('NTE X OFFICIAL BANNERS ADDED:',added,flush=True)
     if failed:
         print('::warning::NTE X '+('all sources failed' if len(failed)==len(sources) else 'partial failure')+' - '+', '.join(failed))
@@ -392,6 +438,9 @@ def test(real=None):
     rerun={**p,'text':p['text'].replace('「오프라인 알고리즘」 한정 보드 오픈 예정','한정 S급 캐릭터 「Exe」 복각 예정\n한정 보드').replace('보드 오픈 기간','오픈 기간'),
            'media':{'photos':[{'url':f'https://pbs.twimg.com/media/image{i}.jpg'} for i in range(3)]}}
     assert len(match(rerun,[e])[2])==3
+    for wording in ('기간 한정 복각!', '기간 한정 복각！','복각 안내','복각!','복각'):
+        assert match({**rerun,'text':rerun['text'].replace('복각 예정',wording)},[e])
+    assert not announcement('한정 S급 캐릭터 「Exe」 복각 기념 PV\n한정 보드')
     assert not match({**rerun,'text':rerun['text'].replace('한정 보드','패키지')},[e])
     assert not match({**rerun,'media':{'photos':[{'url':'https://example.org/other.jpg'}]}},[e])
     msg=dict(channel_id=TWITTER_CHANNEL,webhook_id='1',flags=2,type=0,
