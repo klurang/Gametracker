@@ -42,7 +42,7 @@
       "image_hosts": [
         "dszw1qtcnsa5e.cloudfront.net"
       ],
-      "formal_card_feed": false
+      "formal_card_feed": true
     }
   }
 }
