@@ -20,22 +20,26 @@
       "lastChanged": "2026-12-19T17:59:31.594008+00:00"
     },
     "codes": {
-      "lastStarted": "2026-12-21T09:53:39.638172+00:00",
-      "lastAttempt": "2026-12-21T09:53:39.954926+00:00",
+      "lastStarted": "2026-12-21T10:09:02.351167+00:00",
+      "lastAttempt": "2026-12-21T10:09:02.911232+00:00",
       "status": "ok",
       "exitCode": 0,
       "changed": false,
       "lastChanged": "2026-12-16T12:47:42.031017+00:00",
-      "lastSuccess": "2026-12-21T09:53:39.954926+00:00"
+      "lastSuccess": "2026-12-21T10:09:02.911232+00:00"
     },
     "news": {
-      "lastStarted": "2026-12-21T09:49:54.829654+00:00",
-      "lastAttempt": "2026-12-21T09:50:49.670054+00:00",
-      "status": "error",
-      "exitCode": 1,
+      "lastStarted": "2026-12-21T10:09:02.351841+00:00",
+      "lastAttempt": "2026-12-21T10:09:13.356796+00:00",
+      "status": "ok",
+      "exitCode": 0,
       "changed": false,
-      "summary": null,
-      "lastSuccess": "2026-12-21T07:57:35.013526+00:00",
+      "summary": {
+        "stored": 15,
+        "recognized": 106,
+        "failedMonths": 0
+      },
+      "lastSuccess": "2026-12-21T10:09:13.356796+00:00",
       "lastChanged": "2026-12-21T04:18:49.035654+00:00"
     },
     "videos": {
@@ -74,10 +78,5 @@
     "lastRunAt": "2026-12-21T09:50:54.886393+00:00",
     "limit": 10000
   },
-  "retry": {
-    "news": {
-      "failures": 1,
-      "next": "2026-12-21T10:04:00+00:00"
-    }
-  }
+  "retry": {}
 }
