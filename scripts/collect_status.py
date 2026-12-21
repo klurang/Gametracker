@@ -14,7 +14,7 @@ from zoneinfo import ZoneInfo
 
 STATUS = Path('data/collection-status.json')
 STATUS_LOCK = Lock()
-TARGETS = {'nte': ('collect_nte.py', 720), 'silver': ('collect_silver.py', 330), 'azur': ('collect_azur.py', 180), 'codes': ('collect_codes.py', 240), 'news': ('collect_news.py', 720), 'videos': ('collect_videos.py', 540)}
+TARGETS = {'ww': ('collect_ww.py', 340), 'nte': ('collect_nte.py', 720), 'silver': ('collect_silver.py', 330), 'azur': ('collect_azur.py', 180), 'codes': ('collect_codes.py', 240), 'news': ('collect_news.py', 720), 'videos': ('collect_videos.py', 540)}
 
 def now():
     return dt.datetime.now(dt.timezone.utc).isoformat()
@@ -48,6 +48,9 @@ def classify(key, rc, output, valid):
     if key == 'nte':
         if not re.search(r'^Parsed [1-9]\d* entries', output, re.M): return 'error'
         if re.search(r"YouTube unavailable:|NTE (?:index|article|official feed) unavailable|NEVERLESS unavailable|'failed': [1-9]",output):return 'partial'
+    elif key=='ww':
+        if not re.search(r'WW Lounge notices [1-9]',output):return 'error'
+        if re.search(r'WW Lounge notices .*errors [1-9]',output):return 'partial'
     elif key=='azur':
         if 'Azur thumbnail listing unavailable:' in output or 'Azur unresolved notice unavailable:' in output:return 'partial'
     elif key == 'silver':
@@ -157,9 +160,13 @@ if __name__ == '__main__':
     args=sys.argv[1:]
     if args and args[0]=='--parallel':
         keys=list(dict.fromkeys(args[1:]))
-        if not keys or any(key not in TARGETS for key in keys):sys.exit('Invalid parallel collection targets')
+        unknown=[key for key in keys if key not in TARGETS]
+        if not keys:sys.exit('No parallel collection targets')
+        if unknown:
+            print('::error::Unregistered collectors: '+', '.join(unknown)+'; check collect_status.py and update_plan.py')
+            keys=[key for key in keys if key in TARGETS]
         print('Parallel collectors:', ', '.join(keys),flush=True)
         with ThreadPoolExecutor(max_workers=min(4,len(keys))) as pool:
             results=list(pool.map(main,keys))
-        sys.exit(int(any(results)))
+        sys.exit(int(bool(unknown) or any(results)))
     sys.exit(main(args[0]))
