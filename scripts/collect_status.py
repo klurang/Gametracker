@@ -2,6 +2,7 @@
 from concurrent.futures import ThreadPoolExecutor
 from threading import Lock
 import datetime as dt
+from update_plan import record
 import json
 import re
 import subprocess
@@ -46,7 +47,9 @@ def classify(key, rc, output, valid):
         return 'error'
     if key == 'nte':
         if not re.search(r'^Parsed [1-9]\d* entries', output, re.M): return 'error'
-        if 'YouTube unavailable:' in output: return 'partial'
+        if re.search(r"YouTube unavailable:|NTE (?:index|article|official feed) unavailable|NEVERLESS unavailable|'failed': [1-9]",output):return 'partial'
+    elif key=='azur':
+        if 'Azur thumbnail listing unavailable:' in output or 'Azur unresolved notice unavailable:' in output:return 'partial'
     elif key == 'silver':
         m = re.search(r'Silver official discovery=(\d+) parsed=(\d+) errors=(\d+);', output)
         if not m or not int(m[2]): return 'error'
@@ -88,6 +91,8 @@ def update_youtube_usage(prior, output, finished):
 
 def main(key):
     script, timeout = TARGETS[key]
+    target=Path('.youtube-cache/channels.json') if key=='videos' else Path('data')/(key+'.json')
+    original=target.read_bytes() if target.exists() else None
     before = snapshot(key)
     started = now()
     clock = time.monotonic()
@@ -111,6 +116,13 @@ def main(key):
     finished = now()
     after = snapshot(key)
     status = classify(key, rc, output, after is not None)
+    # A broken feed must not replace good data. Preserve a complete prior news list on partial month failure.
+    if status=='error' or (status=='partial' and key=='news' and before):
+        if original is not None:target.write_bytes(original)
+        elif status=='error':target.unlink(missing_ok=True)
+        after=before
+    if key=='videos' and status=='ok' and re.search(r'^YouTube format [^:]+: unavailable',output,re.M):
+        status='partial'
     with STATUS_LOCK:
         doc = read(STATUS)
         if not isinstance(doc, dict) or doc.get('schema') != 1 or not isinstance(doc.get('collectors'), dict):
@@ -123,6 +135,14 @@ def main(key):
         if key == 'videos':
             doc['youtubeUsage'] = update_youtube_usage(doc.get('youtubeUsage'), output, finished)
             row['summary'] = {'message': '; '.join(x for x in output.splitlines() if x.startswith('Official videos ') and (' OK:' in x or ' unavailable:' in x))[:500]}
+            failed=set(re.findall(r'^Official videos ([a-z0-9_-]+) unavailable:',output,re.M))
+            failed.update(re.findall(r'^YouTube format ([a-z0-9_-]+): unavailable',output,re.M))
+            if not failed and status=='error':
+                import os
+                failed=set(filter(None,os.getenv('GT_VIDEO_ONLY','').split(',')))
+            row['failedChannels']=sorted(failed)
+        record(doc,key,status,dt.datetime.fromisoformat(finished),
+               key=='videos' and bool(re.search('quotaExceeded|dailyLimitExceeded',output,re.I)))
         if changed: row['lastChanged'] = finished
         if status == 'ok': row['lastSuccess'] = finished
         doc['collectors'][key] = row

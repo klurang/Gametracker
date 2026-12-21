@@ -326,12 +326,16 @@ def classify_playlists(game,channel,state):
 def main():
     previous=cache_read(); legacy=read(LEGACY,{}).get('events',[])
     success=0; result={g:prune(r) for g,r in previous.items() if g in CHANNEL_IDS}
+    only=set(filter(None,os.getenv('GT_VIDEO_ONLY','').split(',')))
+    selected={g:v for g,v in CHANNEL_IDS.items() if not only or g in only}
+    if not selected or not previous:selected=CHANNEL_IDS
+    print('YouTube target channels:', sorted(selected))
     try:
-        channels=request('channels',part='contentDetails',id=','.join(CHANNEL_IDS.values()))
+        channels=request('channels',part='contentDetails',id=','.join(selected.values()))
         playlists={x['id']:x.get('contentDetails',{}).get('relatedPlaylists',{}).get('uploads') for x in channels}
     except Exception as exc:
-        print('YouTube API unavailable:',str(exc)[:150],flush=True);print(f'Official videos success=0/{len(CHANNEL_IDS)}');return 1
-    for game,channel in CHANNEL_IDS.items():
+        print('YouTube API unavailable:',str(exc)[:150],flush=True);print(f'Official videos success=0/{len(selected)}');return 1
+    for game,channel in selected.items():
         try:
             playlist=playlists.get(channel)
             if not playlist:raise ValueError('Official channel uploads playlist unavailable')
@@ -343,8 +347,8 @@ def main():
             write(CACHE,{'schema':2,'channels':result})
         except Exception as exc:print(f'Official videos {game} unavailable: {str(exc)[:150]}',flush=True)
     print(f'YouTube API requests: {REQUEST_COUNT} (excludes transport retries)',flush=True)
-    print(f'Official videos success={success}/{len(CHANNEL_IDS)}')
-    return 0 if success==len(CHANNEL_IDS) else 1
+    print(f'Official videos success={success}/{len(selected)}')
+    return 0 if success==len(selected) else 1
 
 def publish(dest):
     import collect_nte as nte
