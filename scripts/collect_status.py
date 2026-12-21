@@ -2,7 +2,7 @@
 from concurrent.futures import ThreadPoolExecutor
 from threading import Lock
 import datetime as dt
-from update_plan import record
+from update_plan import record, visible_rows
 import json
 import re
 import subprocess
@@ -36,7 +36,7 @@ def snapshot(key):
     field = 'items' if key == 'news' else 'events'
     if not isinstance(obj, dict) or obj.get('schema') != 1 or not isinstance(obj.get(field), list):
         return None
-    return sorted(json.dumps(e, sort_keys=True, ensure_ascii=False) for e in obj[field])
+    return sorted(json.dumps(e, sort_keys=True, ensure_ascii=False) for e in visible_rows(key,obj[field]))
 
 def classify(key, rc, output, valid):
     if key == 'videos':

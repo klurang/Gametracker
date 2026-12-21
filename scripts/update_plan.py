@@ -119,6 +119,13 @@ def auxiliary(key):
     tmp.replace(STATUS)
     return int(failed)
 
+def visible_rows(key, rows):
+    """Board timestamps are cache hints. Keep actual thumbnail URLs in the comparison."""
+    if key != 'azur':
+        return rows
+    return [{k:v for k,v in row.items() if k!='thumbnailStamp'}
+            if isinstance(row,dict) else row for row in rows]
+
 def digest(site):
     # Hash the assembled site including API display rows, expiry dates and all assets.
     # Status is fetched separately by adminRefresh. Ignore only transport metadata.
@@ -132,6 +139,8 @@ def digest(site):
         if p.suffix=='.json':
             obj=json.loads(raw)
             for key in ignored.get(name,()):obj.pop(key,None)
+            if name=='data/azur.json':
+                obj['events']=visible_rows('azur',obj['events'])
             raw=json.dumps(obj,sort_keys=True,separators=(',',':')).encode()
         files[name]=hashlib.sha256(raw).hexdigest()
     if not {'index.html','data/videos.json','data/nte.json'}<=files.keys():
