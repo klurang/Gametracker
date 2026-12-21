@@ -82,7 +82,7 @@ jobs:
         run: python -m pip install Pillow
         continue-on-error: true
       - name: Prepare browser dependencies
-        if: steps.plan.outputs.browser == 'true'
+        if: steps.plan.outputs.browser == 'true' || (vars.PICKUPGG_PAGE_ALLOWED == 'true' && (inputs.task == 'pickup_init' || github.event.schedule == '33 15-21 * * *'))
         run: |
           python -m pip install playwright==1.51.0 beautifulsoup4 Pillow
           python -m playwright install --with-deps --only-shell chromium
@@ -137,8 +137,16 @@ jobs:
           GT_TASK: ${{ inputs.task }}
           GT_INIT: ${{ inputs.init_games }}
           GT_CRON: ${{ github.event.schedule }}
+          GT_PAGE_ALLOWED: ${{ vars.PICKUPGG_PAGE_ALLOWED }}
           GT_AUTO: ${{ vars.PICKUPGG_AUTO }}
         run: python scripts/pickup_schedule.py
+      - name: Save pickup observations
+        if: always() && hashFiles('pickup-view.json') != ''
+        uses: actions/upload-artifact@v7
+        with:
+          name: pickup-observations-${{ github.run_id }}-${{ github.run_attempt }}
+          path: pickup-view.json
+          retention-days: 3
       - run: python scripts/collect_ww.py --restore
       - name: Match WW event images from Discord
         if: contains(steps.plan.outputs.feeds, 'ww')
