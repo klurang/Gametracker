@@ -9,6 +9,7 @@ on:
         type: choice
         options:
           - all
+          - pickup_init
           - uploads
           - deploy
           - news
@@ -16,7 +17,12 @@ on:
           - cf_codes
           - cf_hour
           - cf_full
+      init_games:
+        description: 'pickup_init 전용 · 허용된 최초 조회 대상 ID (예 nte,silver,azur)'
+        type: string
+        required: false
   schedule:
+    - cron: '33 15-21 * * *'
     - cron: '8,38,53 * * * *'
     - cron: '23 0,6,12,18 * * *'
     - cron: '23 1-5,7-11,13-17,19-23 * * *'
@@ -28,7 +34,7 @@ permissions:
   pages: write
   id-token: write
 concurrency:
-  group: ${{ ((github.event_name == 'schedule' && vars.CF_SCHEDULER == 'true') || (startsWith(inputs.task, 'cf_') && vars.CF_SCHEDULER != 'true')) && 'gt-scheduler-check' || 'gametracker-pages' }}
+  group: ${{ ((github.event_name == 'schedule' && github.event.schedule != '33 15-21 * * *' && vars.CF_SCHEDULER == 'true') || (startsWith(inputs.task, 'cf_') && vars.CF_SCHEDULER != 'true')) && 'gt-scheduler-check' || 'gametracker-pages' }}
   cancel-in-progress: false
 run-name: ${{ startsWith(inputs.task, 'cf_') && format('Cloudflare {0}', inputs.task) || github.event_name }}
 jobs:
@@ -43,7 +49,7 @@ jobs:
     outputs:
       publish: ${{ steps.compare.outputs.publish }}
       digest: ${{ steps.compare.outputs.digest }}
-    if: (github.event_name == 'schedule' && vars.CF_SCHEDULER != 'true') || (github.event_name != 'schedule' && (!startsWith(inputs.task, 'cf_') || vars.CF_SCHEDULER == 'true'))
+    if: (github.event.schedule == '33 15-21 * * *' && vars.PICKUPGG_AUTO == 'true') || (github.event_name == 'schedule' && github.event.schedule != '33 15-21 * * *' && vars.CF_SCHEDULER != 'true') || (github.event_name != 'schedule' && (!startsWith(inputs.task, 'cf_') || vars.CF_SCHEDULER == 'true'))
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v6
@@ -117,6 +123,13 @@ jobs:
           overwrite: true
           if-no-files-found: error
         continue-on-error: true
+      - name: Reconcile pickup history and eligible batches
+        env:
+          GT_TASK: ${{ inputs.task }}
+          GT_INIT: ${{ inputs.init_games }}
+          GT_CRON: ${{ github.event.schedule }}
+          GT_AUTO: ${{ vars.PICKUPGG_AUTO }}
+        run: python scripts/pickup_schedule.py
       - name: Import administrator image uploads
         if: steps.plan.outputs.uploads == 'true'
         run: python scripts/update_plan.py uploads
@@ -160,6 +173,7 @@ jobs:
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add data/pickup-schedule-state.json
           git add data/nte.json data/news.json data/codes.json data/silver.json data/azur.json
           if [ -f data/collection-status.json ]; then git add data/collection-status.json; fi
           if [ -f data/silver-collector-cache.json ]; then git add data/silver-collector-cache.json; fi
