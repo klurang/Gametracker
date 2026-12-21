@@ -1,57 +1,46 @@
 {
-  "schema": 1,
   "entries": {
-    "니샤|2026-12-23": {
-      "kind": "preview",
-      "url": "./data/nte-banners/9595bfcff24f20e6a3c01865.png",
-      "width": 968,
-      "height": 544,
-      "source": {
-        "message_id": "1583168963435700254",
-        "attachment_id": "1583168963083509830"
-      },
-      "end": "2027-01-13"
-    },
-    "일로이|2026-12-23": {
-      "kind": "preview",
-      "url": "./data/nte-banners/4d9fd39aee38f61ff756bac0.png",
-      "width": 968,
-      "height": 544,
-      "source": {
-        "message_id": "1583168963435700254",
-        "attachment_id": "1583168963083509830"
-      },
-      "end": "2027-01-13"
+    "exe|2026-12-02": {
+      "end": "2026-12-23",
+      "height": 1080,
+      "kind": "official",
+      "source": "https://x.com/NTE_KO/status/2127221079290913087",
+      "url": "./data/nte-banners/da2ad3f3cb28bfbaae5a5ff2.jpg",
+      "width": 1920
     },
     "앨리|2027-01-13": {
-      "kind": "preview",
-      "url": "./data/nte-banners/f85de3576268bad536349d12.png",
-      "width": 968,
+      "end": "2027-02-03",
       "height": 544,
+      "kind": "preview",
       "source": {
-        "message_id": "1583168963435700254",
-        "attachment_id": "1583168963083509830"
+        "attachment_id": "1583168963083509830",
+        "message_id": "1583168963435700254"
       },
-      "end": "2027-02-03"
+      "url": "./data/nte-banners/f85de3576268bad536349d12.png",
+      "width": 968
+    },
+    "일로이|2026-12-23": {
+      "end": "2027-01-13",
+      "height": 544,
+      "kind": "preview",
+      "source": {
+        "attachment_id": "1583168963083509830",
+        "message_id": "1583168963435700254"
+      },
+      "url": "./data/nte-banners/4d9fd39aee38f61ff756bac0.png",
+      "width": 968
     },
     "잔홍|2027-01-13": {
-      "kind": "preview",
-      "url": "./data/nte-banners/f8c3db9fe932213b00d20bb7.png",
-      "width": 968,
+      "end": "2027-02-03",
       "height": 544,
+      "kind": "preview",
       "source": {
-        "message_id": "1583168963435700254",
-        "attachment_id": "1583168963083509830"
+        "attachment_id": "1583168963083509830",
+        "message_id": "1583168963435700254"
       },
-      "end": "2027-02-03"
-    },
-    "exe|2026-12-02": {
-      "kind": "official",
-      "url": "./data/nte-banners/da2ad3f3cb28bfbaae5a5ff2.jpg",
-      "width": 1920,
-      "height": 1080,
-      "source": "https://x.com/NTE_KO/status/2127221079290913087",
-      "end": "2026-12-23"
+      "url": "./data/nte-banners/f8c3db9fe932213b00d20bb7.png",
+      "width": 968
     }
-  }
+  },
+  "schema": 1
 }

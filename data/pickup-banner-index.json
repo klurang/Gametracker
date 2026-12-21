@@ -11,6 +11,16 @@
       "url": "./data/pickup-banners/nte/nte-58f9519635cdbb55-ac560626cd82.webp",
       "width": 1920
     },
+    "nte|니샤": {
+      "height": 1080,
+      "id": "nte-074f270e4a310e42",
+      "kind": "official-x",
+      "name": "니샤",
+      "sha256": "eb3caf72341733c6af5122ea7541d47f3dfc70c29e70505b4d34f9e0cda6fedd",
+      "source": "https://x.com/NTE_KO/status/2134831225525116984",
+      "url": "./data/pickup-banners/nte/nte-니샤-074f270e4a310e42-eb3caf723417.webp",
+      "width": 1920
+    },
     "nte|카오스": {
       "height": 1080,
       "id": "nte-ba1497f71f1895a0",
