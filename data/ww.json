@@ -155,22 +155,6 @@
     },
     {
       "game": "ww",
-      "title": "루시엘",
-      "type": "pickup",
-      "start": "2027-01-14T11:00",
-      "end": "",
-      "preview": true,
-      "source": "pickupgg",
-      "code": "",
-      "note": "",
-      "done": false,
-      "url": "https://pickupgg.com/game/wuwa",
-      "pickupKind": "new",
-      "pickupKindSource": "pickupgg",
-      "id": "ww-eb89f31a9a6ba2ae01a2"
-    },
-    {
-      "game": "ww",
       "title": "데니아",
       "type": "pickup",
       "start": "2027-01-14T11:00",
@@ -183,7 +167,9 @@
       "url": "https://pickupgg.com/game/wuwa",
       "pickupKind": "rerun",
       "pickupKindSource": "pickupgg",
-      "id": "ww-3fa37f616004f64fa8e6"
+      "id": "ww-3fa37f616004f64fa8e6",
+      "image": "./data/ww-banners/intro-d8768f56dceea9fe51be.webp",
+      "imageKind": "preview"
     },
     {
       "game": "ww",
@@ -199,7 +185,27 @@
       "url": "https://pickupgg.com/game/wuwa",
       "pickupKind": "rerun",
       "pickupKindSource": "pickupgg",
-      "id": "ww-a29e71798ad19fe596a6"
+      "id": "ww-a29e71798ad19fe596a6",
+      "image": "./data/ww-banners/intro-441a7e4af8725195bfd1.webp",
+      "imageKind": "preview"
+    },
+    {
+      "game": "ww",
+      "title": "루시엘",
+      "type": "pickup",
+      "start": "2027-01-14T11:00",
+      "end": "",
+      "preview": true,
+      "source": "pickupgg",
+      "code": "",
+      "note": "",
+      "done": false,
+      "url": "https://pickupgg.com/game/wuwa",
+      "pickupKind": "new",
+      "pickupKindSource": "pickupgg",
+      "id": "ww-eb89f31a9a6ba2ae01a2",
+      "image": "./data/ww-banners/intro-ad64c4aba178d30d9bbd.webp",
+      "imageKind": "preview"
     }
   ]
 }
