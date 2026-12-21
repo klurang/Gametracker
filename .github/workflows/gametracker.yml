@@ -12,6 +12,9 @@ on:
           - uploads
           - news
           - videos
+          - cf_codes
+          - cf_hour
+          - cf_full
   schedule:
     - cron: '8,38,53 * * * *'
     - cron: '23 0,6,12,18 * * *'
@@ -24,10 +27,19 @@ permissions:
   pages: write
   id-token: write
 concurrency:
-  group: gametracker-pages
+  group: ${{ ((github.event_name == 'schedule' && vars.CF_SCHEDULER == 'true') || (startsWith(inputs.task, 'cf_') && vars.CF_SCHEDULER != 'true')) && 'gt-scheduler-check' || 'gametracker-pages' }}
   cancel-in-progress: false
+run-name: ${{ startsWith(inputs.task, 'cf_') && format('Cloudflare {0}', inputs.task) || github.event_name }}
 jobs:
+  probe:
+    name: Cloudflare connection test
+    if: startsWith(inputs.task, 'cf_') && vars.CF_SCHEDULER != 'true'
+    permissions: {}
+    runs-on: ubuntu-24.04
+    steps:
+      - run: echo "Cloudflare dispatch received. Test only."
   collect:
+    if: (github.event_name == 'schedule' && vars.CF_SCHEDULER != 'true') || (github.event_name != 'schedule' && (!startsWith(inputs.task, 'cf_') || vars.CF_SCHEDULER == 'true'))
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v6
@@ -41,18 +53,18 @@ jobs:
       - run: python scripts/collect_azur.py --test
       - run: python scripts/collect_codes.py --test
       - name: Prepare shared browser dependencies
-        if: (github.event_name == 'workflow_dispatch' && (inputs.task == 'all' || inputs.task == 'news')) || (github.event.schedule == '23 0,6,12,18 * * *' || github.event.schedule == '23 1-5,7-11,13-17,19-23 * * *')
+        if: (github.event_name == 'workflow_dispatch' && (inputs.task == 'all' || inputs.task == 'news')) || ((github.event.schedule == '23 0,6,12,18 * * *' || inputs.task == 'cf_full') || (github.event.schedule == '23 1-5,7-11,13-17,19-23 * * *' || inputs.task == 'cf_hour'))
         run: |
           python -m pip install playwright==1.51.0 Pillow beautifulsoup4
           sudo apt-get install -y tesseract-ocr tesseract-ocr-kor tesseract-ocr-eng || true
           python -m playwright install --with-deps --only-shell chromium
         continue-on-error: true
       - name: Collect independent schedules in parallel
-        if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && (inputs.task == 'all' || inputs.task == 'news'))
+        if: github.event_name == 'schedule' || startsWith(inputs.task, 'cf_') || (github.event_name == 'workflow_dispatch' && (inputs.task == 'all' || inputs.task == 'news'))
         env:
-          RUN_NOTICES: ${{ (github.event_name == 'workflow_dispatch' && inputs.task == 'all') || (github.event.schedule == '23 0,6,12,18 * * *' || github.event.schedule == '23 1-5,7-11,13-17,19-23 * * *') }}
-          RUN_CODES: ${{ github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.task == 'all') }}
-          RUN_NEWS: ${{ (github.event_name == 'workflow_dispatch' && (inputs.task == 'all' || inputs.task == 'news')) || github.event.schedule == '23 0,6,12,18 * * *' }}
+          RUN_NOTICES: ${{ (github.event_name == 'workflow_dispatch' && inputs.task == 'all') || ((github.event.schedule == '23 0,6,12,18 * * *' || inputs.task == 'cf_full') || (github.event.schedule == '23 1-5,7-11,13-17,19-23 * * *' || inputs.task == 'cf_hour')) }}
+          RUN_CODES: ${{ github.event_name == 'schedule' || startsWith(inputs.task, 'cf_') || (github.event_name == 'workflow_dispatch' && inputs.task == 'all') }}
+          RUN_NEWS: ${{ (github.event_name == 'workflow_dispatch' && (inputs.task == 'all' || inputs.task == 'news')) || (github.event.schedule == '23 0,6,12,18 * * *' || inputs.task == 'cf_full') }}
         run: |
           targets=()
           if [ "$RUN_NOTICES" = true ]; then targets+=(nte silver azur); fi
@@ -73,7 +85,7 @@ jobs:
         continue-on-error: true
       - name: Collect official YouTube videos
         id: youtube
-        if: (github.event_name == 'workflow_dispatch' && (inputs.task == 'all' || inputs.task == 'videos')) || (github.event.schedule == '23 0,6,12,18 * * *' || github.event.schedule == '23 1-5,7-11,13-17,19-23 * * *')
+        if: (github.event_name == 'workflow_dispatch' && (inputs.task == 'all' || inputs.task == 'videos')) || ((github.event.schedule == '23 0,6,12,18 * * *' || inputs.task == 'cf_full') || (github.event.schedule == '23 1-5,7-11,13-17,19-23 * * *' || inputs.task == 'cf_hour'))
         env:
           YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
         run: python scripts/collect_status.py videos
@@ -90,24 +102,24 @@ jobs:
           if-no-files-found: error
         continue-on-error: true
       - name: Import administrator pickup image uploads
-        if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && (inputs.task == 'all' || inputs.task == 'uploads')) || (github.event.schedule == '23 0,6,12,18 * * *' || github.event.schedule == '23 1-5,7-11,13-17,19-23 * * *')
+        if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && (inputs.task == 'all' || inputs.task == 'uploads')) || ((github.event.schedule == '23 0,6,12,18 * * *' || inputs.task == 'cf_full') || (github.event.schedule == '23 1-5,7-11,13-17,19-23 * * *' || inputs.task == 'cf_hour'))
         run: |
           python -m pip install Pillow
           python scripts/import_pickup_uploads.py
         continue-on-error: true
       - name: Register and reuse official pickup banners
-        if: (github.event_name == 'workflow_dispatch' && inputs.task == 'all') || (github.event.schedule == '23 0,6,12,18 * * *' || github.event.schedule == '23 1-5,7-11,13-17,19-23 * * *')
+        if: (github.event_name == 'workflow_dispatch' && inputs.task == 'all') || ((github.event.schedule == '23 0,6,12,18 * * *' || inputs.task == 'cf_full') || (github.event.schedule == '23 1-5,7-11,13-17,19-23 * * *' || inputs.task == 'cf_hour'))
         run: |
           python -m pip install Pillow
           python scripts/collect_pickup_banners.py
         continue-on-error: true
       - name: Collect Azur preview character art
-        if: (github.event_name == 'workflow_dispatch' && inputs.task == 'all') || (github.event.schedule == '23 0,6,12,18 * * *' || github.event.schedule == '23 1-5,7-11,13-17,19-23 * * *')
+        if: (github.event_name == 'workflow_dispatch' && inputs.task == 'all') || ((github.event.schedule == '23 0,6,12,18 * * *' || inputs.task == 'cf_full') || (github.event.schedule == '23 1-5,7-11,13-17,19-23 * * *' || inputs.task == 'cf_hour'))
         timeout-minutes: 3
         run: python scripts/collect_azur_preview.py
         continue-on-error: true
       - name: Collect NTE banners
-        if: (github.event_name == 'workflow_dispatch' && inputs.task == 'all') || (github.event.schedule == '23 0,6,12,18 * * *' || github.event.schedule == '23 1-5,7-11,13-17,19-23 * * *')
+        if: (github.event_name == 'workflow_dispatch' && inputs.task == 'all') || ((github.event.schedule == '23 0,6,12,18 * * *' || inputs.task == 'cf_full') || (github.event.schedule == '23 1-5,7-11,13-17,19-23 * * *' || inputs.task == 'cf_hour'))
         env:
           DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
         run: |
@@ -117,7 +129,7 @@ jobs:
           python scripts/collect_nte_banners.py
         continue-on-error: true
       - name: Collect official NTE X pickup art
-        if: (github.event_name == 'workflow_dispatch' && inputs.task == 'all') || (github.event.schedule == '23 0,6,12,18 * * *' || github.event.schedule == '23 1-5,7-11,13-17,19-23 * * *')
+        if: (github.event_name == 'workflow_dispatch' && inputs.task == 'all') || ((github.event.schedule == '23 0,6,12,18 * * *' || inputs.task == 'cf_full') || (github.event.schedule == '23 1-5,7-11,13-17,19-23 * * *' || inputs.task == 'cf_hour'))
         env:
           DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
           X_API_ENABLED: ${{ vars.X_API_ENABLED }}
@@ -134,7 +146,7 @@ jobs:
           path: banner-review/
           if-no-files-found: ignore
       - name: Remove replaced pickup previews
-        if: (github.event_name == 'workflow_dispatch' && inputs.task == 'all') || (github.event.schedule == '23 0,6,12,18 * * *' || github.event.schedule == '23 1-5,7-11,13-17,19-23 * * *')
+        if: (github.event_name == 'workflow_dispatch' && inputs.task == 'all') || ((github.event.schedule == '23 0,6,12,18 * * *' || inputs.task == 'cf_full') || (github.event.schedule == '23 1-5,7-11,13-17,19-23 * * *' || inputs.task == 'cf_hour'))
         run: |
           if ! python scripts/cleanup_pickup_previews.py --apply; then
             echo "::warning::Pickup preview cleanup incomplete. Check the cleanup log."
