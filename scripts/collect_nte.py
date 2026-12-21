@@ -3,6 +3,7 @@ import json,re,hashlib,urllib.request,urllib.parse,datetime,time,sys,xml.etree.E
 from html.parser import HTMLParser
 from pathlib import Path
 import schedule_time as st
+import pickup_kind as tags
 ROOT=Path(__file__).resolve().parents[1]; BASE='https://nte.perfectworld.com'; DATA=ROOT/'data/nte.json'
 class HTML(HTMLParser):
  def __init__(self): super().__init__(convert_charrefs=True); self.links=[]; self.text=[]; self.skip=0; self.images=[]
@@ -115,8 +116,7 @@ def extract(text,url,images=(),year=None):
   if typ=='pickup':
    entry['preview']=pending
    if pending:entry['note']=(note+' · ' if note else '')+'점검 완료 후 시작 · 정확한 시작 시각 미확정'
-   if '복각' in head:entry['pickupKind']='rerun'
-   elif '신규' in head:entry['pickupKind']='new'
+   tags.notice(entry,head)
   # Only a title-labelled image inside the same notice section is accepted.
   candidates=set()
   for idx in re.findall(r'\[IMG:(\d+)\]',block):
@@ -403,6 +403,7 @@ def main():
   if not (stats.get('images') or stats.get('added')):
    raise SystemExit('No usable NTE sources; existing data retained')
   print('NTE official feed unavailable; using Neverless events and retained schedules')
+ tags.classify(merged.values(),old['events'])
  old.update(mode='automatic',verified=datetime.datetime.now(datetime.timezone.utc).isoformat(),events=list(merged.values()))
  tmp=DATA.with_suffix('.tmp');tmp.write_text(json.dumps(old,ensure_ascii=False,indent=2)+'\n');tmp.replace(DATA)
  print('Parsed',len(found),'entries');print('Updates:',sum(e['type']=='update' for e in found.values()),'Broadcasts:',sum(e['type']=='broadcast' for e in found.values()))

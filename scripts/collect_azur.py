@@ -11,6 +11,7 @@ from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import schedule_time as st
+import pickup_kind as tags
 from zoneinfo import ZoneInfo
 
 BASE = 'https://azurpromilia.nexon.com'
@@ -186,10 +187,13 @@ def detail(d,update_times,repeated=()):
     extra={'startLabel':label} if label else {}
     extra['note']=notes[0] if notes else ''
     if img:extra['image']=img
-    if pickup:
-        if re.search(r'복각|재등장',title):extra['pickupKind']='rerun'
-        elif '첫 번째 운명 관측' in body:extra['pickupKind']='new'
     event=row('pickup' if pickup else 'event',name,start,end,d,**extra)
+    if pickup:
+        # Limit notice evidence to the heading and featured character wording.
+        fragment=body[max(0,name_match.start()-24):name_match.end()+24]
+        tags.notice(event,title+' '+fragment)
+        if 'pickupKind' not in event and '첫 번째 운명 관측' in body:
+            tags.notice(event,'첫 번째 운명 관측')
     # Only the image extracted from this official 운명 관측 notice qualifies.
     # A retained image or broadcast preview must never inherit its provenance.
     if pickup and img:
@@ -325,6 +329,7 @@ def main():
             rows[e['id']]=e
     if not rows:raise ValueError('No verified Azur schedule rows')
     apply_thumbnails(rows,items)
+    tags.classify(rows.values(),old.get('events',[]))
     result={'schema':1,'game':'azur','mode':'automatic','events':sorted(rows.values(),key=lambda e:(e['start'],e['id']))}
     write(DATA/'azur.json',result)
     print('Azur official posts:',len(docs),'verified rows:',len(rows))

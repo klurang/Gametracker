@@ -5,6 +5,7 @@ import xml.etree.ElementTree as ET
 from urllib.error import HTTPError, URLError
 from pathlib import Path
 import schedule_time as st
+import pickup_kind as tags
 ROOT=Path(__file__).resolve().parents[1]; DATA=ROOT/'data/silver.json'
 BASE='https://silverpalace.elementagames.com/ko-kr/'
 CACHE_PATH=ROOT/'data/silver-collector-cache.json'
@@ -90,7 +91,9 @@ def parse_original(text,url):
    right=st.label(last[end.end():]) if b else ''
    if not b and not left:left='KST'
    a,b,note=st.korean_range('silver',a,b,left,right,fixed_start=bool(launch),context=name)
-   out.append(entry(kind,name,a,b,url,note=note));break
+   row=entry(kind,name,a,b,url,note=note)
+   if kind=='pickup':tags.notice(row,heading+' '+next((x for x in lines if m[0] in x),''))
+   out.append(row);break
   except (ValueError,OverflowError):st.review('silver',name,s);continue
  return out
 
@@ -148,9 +151,8 @@ def preview_rows(text,url):
   except ValueError:continue
   if b<a:continue
   extra={'preview':True,'note':'공식 예고 날짜 · 정확한 시간은 정식 공지 기준'}
-  if '복각' in block:extra['pickupKind']='rerun'
-  elif re.search(r'신규|첫 등장',block):extra['pickupKind']='new'
-  out.append(entry('pickup',m[1],a,b,url,**extra))
+  fragment=re.split(r'(?:한정\s*5성\s*캐릭터|픽업\s*캐릭터)',block[m.end():],1)[0]
+  out.append(tags.notice(entry('pickup',m[1],a,b,url,**extra),line+' '+fragment))
  return out
 class NoticeImages(HTMLParser):
  def __init__(self):super().__init__(convert_charrefs=True);self.images=[]
@@ -489,15 +491,14 @@ def chart_text_rows(text,url):
  out=[]
  for line in text.splitlines():
   line=re.sub(r'\s+',' ',line).strip()
-  m=re.search(r'(한정\s*5성\s*캐릭터|픽업\s*캐릭터|이벤트)\s*[:：]?\s*[「『]([^」』]+)[」』]\s*(신규|복각)?\s*[:：]?\s*'+DATE+r'\s*[~～–]\s*'+DATE,line)
+  m=re.search(r'(한정\s*5성\s*캐릭터|픽업\s*캐릭터|이벤트)\s*[:：]?\s*[「『]([^」』]+)[」』]\s*(신규|복각|재등장|콜라보|컬래버레이션)?\s*[:：]?\s*'+DATE+r'\s*[~～–]\s*'+DATE,line)
   if not m:continue
   try:a=dt.date(*map(int,m.groups()[3:6]));b=dt.date(*map(int,m.groups()[6:9]))
   except ValueError:continue
   if not 0<(b-a).days<=120:continue
   kind='event' if m[1]=='이벤트' else 'pickup'
   extra={'preview':True,'note':'공식 일정표 OCR · 날짜만 등록 (시간 미확인)'}
-  if kind=='pickup' and m[3]:extra['pickupKind']='new' if m[3]=='신규' else 'rerun'
-  out.append(entry(kind,m[2].strip(),a.isoformat(),b.isoformat(),url,**extra))
+  out.append(tags.notice(entry(kind,m[2].strip(),a.isoformat(),b.isoformat(),url,**extra),line))
  return out
 
 def image_schedule_rows(images,url,cache=None):
@@ -632,6 +633,7 @@ def main():
  print('Silver stored banner images:',sum(bool(e.get('image')) for e in events.values()))
  print(f'Silver official discovery={len(discovered)} parsed={parsed} errors={errors}; stored={len(events)}')
  if parsed==0: print('No new readable official schedule extracted; preserving prior records and reviewed chart.')
+ tags.classify(events.values(),old['events'])
  payload={**old,'mode':'automatic-partial','verified':dt.datetime.now(KST).isoformat(),'events':list(events.values())}
  if payload['events']!=old['events']:
   tmp=DATA.with_suffix('.tmp');tmp.write_text(json.dumps(payload,ensure_ascii=False,indent=2)+'\n');tmp.replace(DATA)
