@@ -61,3 +61,23 @@ def classify(rows, previous=()):
                         for p in history)
             e.update(pickupKind='rerun' if prior else 'new', pickupKindSource='history')
             print('Pickup tag:', key[0], e['title'], day, e['pickupKind'], '(history)')
+
+def previous_round_item(rows, row):
+    """Keep the same schedule ID across preview and confirmation, never across reruns."""
+    if row.get('type') != 'pickup' or not row.get('start') or not row.get('title'):
+        return None
+    candidates = [p for p in rows if p.get('type') == 'pickup' and p.get('start')
+                  and p.get('title') and identity(p) == identity(row)]
+    for p in candidates:
+        if p.get('id') and p['id'] == row.get('id'):
+            return p
+    exact = [p for p in candidates if p['start'][:10] == row['start'][:10]]
+    if exact:
+        return exact[0] if len(exact) == 1 else None
+    # Only bridge a shifted date if the preview and confirmation share a closing
+    # date, both have a multi-day window, and precisely one candidate matches.
+    end = (row.get('end') or '')[:10]
+    matches = [p for p in candidates if bool(p.get('preview')) != bool(row.get('preview'))
+               and end and (p.get('end') or '')[:10] == end
+               and max(p['start'][:10], row['start'][:10]) < end]
+    return matches[0] if len(matches) == 1 else None

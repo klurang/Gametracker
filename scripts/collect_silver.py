@@ -145,7 +145,12 @@ def preview_rows(text,url):
  for i,line in enumerate(lines):
   m=re.search(r'(?:한정\s*5성\s*캐릭터|픽업\s*캐릭터)\s*[:：]?\s*「([^」]+)」',line)
   if not m:continue
-  block=' '.join(lines[i:i+3]); d=re.search(DATE+r'(?:\s+\d{1,2}:\d{2}(?::\d{2})?)?\s*[~～–]\s*'+DATE,block)
+  # Stop before the next character's entire heading, including any tag prefix.
+  part=[line]
+  for following in lines[i+1:i+3]:
+   if re.search(r'(?:한정\s*5성\s*캐릭터|픽업\s*캐릭터|이벤트)\s*[:：]?\s*[「『]',following):break
+   part.append(following)
+  block=' '.join(part); d=re.search(DATE+r'(?:\s+\d{1,2}:\d{2}(?::\d{2})?)?\s*[~～–]\s*'+DATE,block)
   if not d or not re.search(r'예정|전반|후반|1차|2차',block):continue
   try:a=dt.date(*map(int,d.groups()[:3])).isoformat(); b=dt.date(*map(int,d.groups()[3:])).isoformat()
   except ValueError:continue
@@ -468,8 +473,8 @@ def crop_banner(url,box,base_size,name):
 def reviewed_chart(events):
  # The official image explicitly marks the start of each phase; last end unknown.
  for i,(name,start,end,box) in enumerate(CHART_ROWS):
-  prior=next((e for e in events.values() if e.get('type')=='pickup' and e.get('title')==name and e.get('start','')[:10]==start),{})
   row=entry('pickup',name,start,end,CHART_NOTICE,preview=True,note='공식 버전 일정표 · 정확한 시간은 정식 공지 기준')
+  prior=tags.previous_round_item(events.values(),row) or {}
   row['pickupKind']='new'
   if prior:row['id']=prior['id']
   result=merge(prior,row)
@@ -571,7 +576,9 @@ def main():
   nonlocal parsed
   for row in rows:
    row=dict(row)
-   prior=next((e for e in events.values() if e.get('type')==row['type'] and e.get('title')==row['title'] and e.get('start','')[:10]==row['start'][:10]),{})
+   if row['type']=='pickup':
+    prior=tags.previous_round_item(events.values(),row) or {}
+   else:prior=next((e for e in events.values() if e.get('type')==row['type'] and e.get('title')==row['title'] and e.get('start','')[:10]==row['start'][:10]),{})
    if prior:row['id']=prior['id']
    events[row['id']]=merge(prior,row);parsed+=1
  try:
@@ -585,7 +592,7 @@ def main():
   ordered=list(dict.fromkeys(ordered))[:25]; pending=[]
   for i in ordered:
    record=cache['details'].get(i,{})
-   if fresh(record) and isinstance(record.get('rows'),list):
+   if fresh(record) and isinstance(record.get('rows'),list) and (record.get('scopedTags') or not any(r.get('type')=='pickup' and r.get('preview') for r in record['rows'])):
     apply_rows(record['rows']);print('Silver detail cache hit:',i,'rows=',len(record['rows']),flush=True)
    else:pending.append(BASE+'newsDetail?id='+i)
   for url,text,raw,images in rendered_pages(pending) if pending else ():
@@ -613,7 +620,7 @@ def main():
    verified_title=bool(known_titles & {line.strip() for line in text.splitlines() if line.strip()}) and len(text)>500
    known_chart=chart and all(im.get('src') in (CHART_URL,EVENT_CHART) for im in images)
    if detail_id and ((rows or verified_title) and not chart or known_chart):
-    cache['details'][detail_id]={'checked':time.time(),'rows':rows}
+    cache['details'][detail_id]={'checked':time.time(),'rows':rows,'scopedTags':True}
  except Exception as exc:
   print('Silver browser detail unavailable:',str(exc).splitlines()[0][:200]);errors+=1
  stage('details')
@@ -638,6 +645,9 @@ def main():
  if payload['events']!=old['events']:
   tmp=DATA.with_suffix('.tmp');tmp.write_text(json.dumps(payload,ensure_ascii=False,indent=2)+'\n');tmp.replace(DATA)
 def test():
+ pair='한정 5성 캐릭터 「가」 신규 전반 예정\n2027/1/4 ~ 2027/1/25\n복각 한정 5성 캐릭터 「나」 후반 예정\n2027/1/25 ~ 2027/2/15'
+ assert [r['pickupKind'] for r in preview_rows(pair,BASE)]==['new','rerun']
+ assert [r['title'] for r in preview_rows(pair.replace('2027/1/4 ~ 2027/1/25',''),BASE)]==['나']
  st.self_test()
  t='「개미의 복수」 기간 한정 공연 오프닝\n한정 5성 캐릭터 「신데렐라」\n◇ [오픈 기간]\n◆ 2026/12/14 12:00 ~ 2027/1/4 11:59:59 (KST)'
  assert parse(t.replace('KST','GMT +08:00'),BASE)[0]['end']=='2027-01-04T12:59'

@@ -351,6 +351,7 @@ def main():
     return 0 if success==len(selected) else 1
 
 def publish(dest):
+    import pickup_kind as tags
     import collect_nte as nte
     import collect_silver as silver
     previous=cache_read();legacy=read(LEGACY,{}).get('events',[]); dest=Path(dest)
@@ -370,8 +371,12 @@ def publish(dest):
             elif game=='azur':
                 events[row['id']]=row
             else:
-                prior=next((r for r in events.values() if r.get('type')==row.get('type') and r.get('title')==row.get('title') and r.get('start','')[:10]==row.get('start','')[:10]),{})
+                if row.get('type')=='pickup':
+                    prior=tags.previous_round_item(events.values(),row) or {}
+                else:prior=next((r for r in events.values() if r.get('type')==row.get('type') and r.get('title')==row.get('title') and r.get('start','')[:10]==row.get('start','')[:10]),{})
                 row=dict(row,id=prior.get('id',row['id']));events[row['id']]=silver.merge(prior,row)
+        if any(r.get('type')=='pickup' for r in schedule):
+            tags.classify(events.values(),payload['events'])
         payload['events']=list(events.values());write(path,payload)
     write(dest/'videos.json',{'schema':1,'events':sorted({x['id']:x for x in videos}.values(),key=lambda x:(x['start'],x['id']))})
     print('YouTube API display data published:',len(videos),'videos',flush=True)

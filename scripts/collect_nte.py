@@ -156,12 +156,13 @@ def video_entries(title,desc,url,year):
  return out
 def merge(merged,e):
  k=e['id']; typ=e['type']
+ match=tags.previous_round_item(merged.values(),e)
  for oldkey,prior in list(merged.items()):
   if prior['type']!=typ:continue
   same=prior['title']==e['title'] and prior['start'][:10]==e['start'][:10]
   if typ in ('update','broadcast'):
    a=re.match(r'(\d+\.\d+) 버전',prior['title']); b=re.match(r'(\d+\.\d+) 버전',e['title']);same=bool(a and b and a[1]==b[1])
-  if same or oldkey==k:
+  if same or oldkey==k or prior is match:
    if e.get('preview') and not prior.get('preview'):
     if e.get('image') and not prior.get('image'):prior.update(image=e['image'],imageSource=e.get('imageSource',e['url']))
     return
@@ -316,6 +317,13 @@ def neverless(merged,cache,fetch=nv_fetch,today=None):
     return stats
 
 def test():
+ preview=entry('pickup','테스트','2027-01-01','2027-01-20','preview',preview=True)
+ formal=entry('pickup','테스트','2027-01-02T10:00','2027-01-20T06:59','formal',preview=False)
+ rounds={}
+ for event in (preview,formal,preview,formal):merge(rounds,event)
+ assert len(rounds)==1 and rounds[preview['id']]['start']==formal['start'] and not rounds[preview['id']]['preview']
+ merge(rounds,entry('pickup','테스트','2027-05-01','2027-05-20','rerun',preview=False))
+ assert len(rounds)==2
  st.self_test()
  links=NoticeLinks()
  links.feed('<a href="/notices/12">한정 보드 「캐릭터」</a><a href="/notices/14">「테스트」 기간 한정 이벤트</a>')
