@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "game": "nte",
-  "verified": "2026-12-21T09:50:20.914471+00:00",
+  "verified": "2026-12-21T10:19:07.853773+00:00",
   "mode": "automatic",
   "events": [
     {
@@ -18,7 +18,8 @@
       "done": false,
       "image": "https://neverless.moe/img/1536/plist2-yhglo.perfectworld.com/notice_test5/123ko.jpg",
       "pickupKind": "new",
-      "preview": false
+      "preview": false,
+      "pickupKindSource": "notice"
     },
     {
       "id": "nte-ee2c4103b78c3f0369dd",
@@ -34,7 +35,8 @@
       "done": false,
       "image": "https://neverless.moe/img/1536/plist2-yhglo.perfectworld.com/notice_test5/126ko.jpg",
       "pickupKind": "rerun",
-      "preview": false
+      "preview": false,
+      "pickupKindSource": "notice"
     },
     {
       "id": "nte-25a7e69b6aba4b2e1d22",
@@ -235,7 +237,8 @@
       "source": "nte-official",
       "done": false,
       "preview": false,
-      "pickupKind": "new"
+      "pickupKind": "new",
+      "pickupKindSource": "notice"
     },
     {
       "id": "nte-26aab9db4748d2af65e6",
@@ -250,7 +253,8 @@
       "source": "nte-official",
       "done": false,
       "preview": false,
-      "pickupKind": "rerun"
+      "pickupKind": "rerun",
+      "pickupKindSource": "notice"
     },
     {
       "id": "nte-e0f816514540e3be3058",

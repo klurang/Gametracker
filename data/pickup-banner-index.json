@@ -1,6 +1,16 @@
 {
   "aliases": {},
   "entries": {
+    "azur|미나모토 치요": {
+      "height": 1080,
+      "id": "azur-6ea96f2b83b3ec42",
+      "kind": "official-site",
+      "name": "미나모토 치요",
+      "sha256": "8d7a5648c7dad927673cab5ba55061320ef079223940f1807c8f3b0cd4881ee1",
+      "source": "https://azurpromilia.nexon.com/news/event/3606290",
+      "url": "./data/pickup-banners/azur/azur-미나모토-치요-6ea96f2b83b3ec42-8d7a5648c7da.webp",
+      "width": 1920
+    },
     "nte|exe": {
       "height": 1080,
       "id": "nte-58f9519635cdbb55",
