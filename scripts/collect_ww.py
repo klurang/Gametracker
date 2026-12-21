@@ -163,15 +163,35 @@ def discord():
 
 def listing(page,board):
     page.goto(BASE+board,wait_until='domcontentloaded')
-    page.wait_for_selector('a[href*="/WutheringWaves/board/detail/"]',state='attached')
-    page.wait_for_timeout(1100)
-    links=page.locator('a[href*="/WutheringWaves/board/detail/"]').evaluate_all(
-        '(links)=>links.map(a=>[a.pathname.split("/").pop(),a.innerText.trim()])')
+    # Never scan sidebar/popular links. Verify the author before navigation.
+    selector='table tbody tr a[href*="/WutheringWaves/board/detail/"]'
+    page.wait_for_selector(selector,state='attached')
+    links=page.locator(selector).evaluate_all(
+        r"""links=>links.filter(a=>/GM\s*연구소/.test(a.closest('tr').innerText))
+            .map(a=>[a.pathname.split("/").pop(),a.innerText.trim()])""")
     return {pid:title for pid,title in links if pid.isdigit() and title and title!='이미지'}
 
+def notice_read(page,pid,label,budget):
+    try:
+        return article(page,pid)
+    except Exception as ex:
+        if type(ex).__name__!='TimeoutError' or not budget[0] or time.monotonic()>budget[1]:
+            raise
+        budget[0]-=1
+        print('WW timed out; retry once',pid,label[:90],str(ex).splitlines()[0][:130])
+        fresh=page.context.new_page()
+        try:
+            fresh.set_default_timeout(22000)
+            result=article(fresh,pid)
+            print('WW notice recovered',pid)
+            return result
+        finally:
+            fresh.close()
+
 def article(page,pid):
-    page.goto(POST+pid,wait_until='domcontentloaded')
-    page.wait_for_selector('.se-main-container')
+    response=page.goto(POST+pid,wait_until='domcontentloaded')
+    if response and response.status>=400:raise ValueError('HTTP '+str(response.status))
+    page.wait_for_selector('.se-main-container',state='attached')
     if not re.search(r'GM\s*연구소',page.locator('body').inner_text().split('새로운 시대')[0].replace('\u200b','')):
         raise ValueError('author unavailable')
     title=page.locator('strong[class*="feed_title"]').first.inner_text().strip()
@@ -213,16 +233,17 @@ def run():
         if today<='2027-02-01':ids.extend(INITIAL)
         ids.extend(r['url'].split('/')[-1] for r in rows.values() if r.get('url','').startswith(POST) and r.get('end','')[:10]>=today)
         posts={}
+        budget=[2,time.monotonic()+155]
         for pid in dict.fromkeys(ids):
             record=cache['posts'].get(pid,{})
             try:
                 if not record or time.time()-record['checked']>21600 or record.get('label')!=links.get(pid):
-                    title,body=article(page,pid)
+                    title,body=notice_read(page,pid,links.get(pid,''),budget)
                     record=dict(title=title,body=body,checked=int(time.time()),label=links.get(pid))
                     cache['posts'][pid]=record
                 posts[pid]=record
             except Exception as ex:
-                print('WW notice unavailable',pid,type(ex).__name__);errors+=1
+                print('WW notice unavailable',pid,links.get(pid,'')[:90],type(ex).__name__,str(ex).splitlines()[0][:150] if str(ex) else '', 'cached',bool(record));errors+=1
                 if record:posts[pid]=record
         if not posts:raise RuntimeError('WW no readable notices')
         for pid,r in sorted(posts.items(),key=lambda p:int(p[0])):

@@ -31,6 +31,7 @@ def parse(raw, now=None):
         def norm(x): return re.sub(r'[\s_-]+','',x.casefold())
         aliases = {norm(n):('silverpalace','silver') for n in SILVER_NAMES}
         aliases.update({norm(n):('nte','nte') for n in NAMES})
+        aliases.update({norm(n):('wuwa','ww') for n in ('Wuthering Waves','wuwa','명조','명조: 워더링 웨이브')})
         path = u.path.strip('/').split('/')
         link_game = aliases.get(norm(path[-2])) if len(path)>=2 and path[-1]=='codes' and u.scheme=='https' and u.hostname=='gachafeed.moe' else None
         guid = re.fullmatch(r'([^:]+):([A-Za-z0-9_-]{4,64})',fields.get('guid',''))
@@ -110,6 +111,8 @@ def test():
     def item(game, slug, code, desc):
         return f'<item><title>{game} code: {code}</title><link>https://gachafeed.moe/{slug}/codes/</link><guid isPermaLink="false">{slug}:{code}</guid><category>{game}</category><description>{desc}</description></item>'
     def feed(*items): return ('<rss><channel>'+''.join(items)+'</channel></rss>').encode()
+    assert parse(feed(item('Wuthering Waves','wuwa','TESTWW','Expires 2026-12-31')),now)[0][0]['game']=='ww'
+    assert not parse(feed(item('Azur Promilia','azurpromilia','TESTAZ','')),now)[0]
     other = item('Epic Seven','epic7','E7WC2026GG','Expires 2026-12-31')
     a = item('Neverness to Everness','nte','TEST123','Expires 2026-12-31')
     b = item('Neverness to Everness','nte','OLD123','Expires 2026-12-15')
@@ -141,7 +144,7 @@ def test():
     assert not merge([corrected],[],datetime(2026,12,22,0,59,tzinfo=KST))[0]['active']
     assert merge([corrected],launch,now)[0]['end']==corrected['end']
     print('Reviewed Silver launch expiry tests OK')
-    print('RSS format, NTE/Silver filter, no-match, expiry, deduplication and retention tests OK')
+    print('RSS format, NTE/Silver/WW filter, no-match, expiry, deduplication and retention tests OK')
 
 def main():
     now = datetime.now(KST)
@@ -158,7 +161,14 @@ def main():
         for code in ('SP1214','SP777','SP888','SILVERPALACE1214'):
             seeds.append(dict(id='gf-'+hashlib.sha256(('silverpalace:'+code).encode()).hexdigest()[:20],game='silver',type='code',title=code,code=code,end='',expiryDate='2026-12-22' if code=='SILVERPALACE1214' else '',active=True,url='https://gachafeed.moe/silverpalace/codes/',source='gachafeed',note='2026-12-16 출처 확인본 · 게임 내 사용 미검증'))
         prior=merge(prior,seeds,now)
+    # The rolling RSS may no longer include the previously listed code.
+    if not any(e.get('game')=='ww' for e in prior+items):
+        code='WUTHERINGGIFT'
+        prior=prior+[dict(id='gf-'+hashlib.sha256(('wuwa:'+code).encode()).hexdigest()[:20],
+            game='ww',type='code',title=code,code=code,end='',expiryDate='',active=True,
+            url='https://gachafeed.moe/wuwa/codes/',source='gachafeed',note='2026-12-20 GachaFeed 확인 · 게임 내 사용 미검증')]
     events = merge(prior,items,now)
+    print('WW codes RSS',sum(e['game']=='ww' for e in items),'active',sum(e['game']=='ww' and bool(e.get('active')) for e in events))
     print(f'RSS OK: {total} records; Supported games matched={matched}; parsed={len(items)}; unsupported={unsupported}')
     if matched==0: print('No supported game records in current RSS window; prior records retained (not proof that no active codes exist).')
     if unsupported: print('Unrecognized supported entries skipped; prior records retained.')
