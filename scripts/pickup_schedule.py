@@ -13,7 +13,7 @@ from zoneinfo import ZoneInfo
 import pickup_kind as tags
 
 KST = ZoneInfo('Asia/Seoul')
-GAMES = {'nte':'nte','silver':'silverpalace','azur':'azurpromilia'}
+GAMES = {'ww':'wuwa','nte':'nte','silver':'silverpalace','azur':'azurpromilia'}
 STATE = Path('data/pickup-schedule-state.json')
 TICK = '33 15-21 * * *'
 KINDS = {'new':'new','신규':'new','픽업':'new','rerun':'rerun','복각':'rerun'}
@@ -225,8 +225,14 @@ def main():
     targets={}
     safe=env.get('GITHUB_REF')=='refs/heads/main' and env.get('GITHUB_RUN_ATTEMPT')=='1'
     if safe and env.get('GITHUB_EVENT_NAME')=='workflow_dispatch' and env.get('GT_TASK')=='pickup_init':
-        wanted={v.strip() for v in env.get('GT_INIT','').split(',')}
-        if not wanted or not wanted<=docs.keys():raise ValueError('Specify game IDs separated by commas')
+        raw=env.get('GT_INIT','').strip().lower()
+        wanted=set(GAMES) if raw=='all' else set(filter(None,re.split(r'[,，、\s]+',raw)))
+        if not wanted:raise ValueError('init_games is empty. Enter all or game IDs: '+','.join(sorted(GAMES)))
+        unknown=wanted-GAMES.keys()
+        if unknown:raise ValueError('Unknown game IDs: '+repr(sorted(unknown))+'; supported: '+','.join(sorted(GAMES)))
+        missing=wanted-docs.keys()
+        if missing:raise ValueError('Missing schedule files: '+', '.join(str(paths[g]) for g in sorted(missing)))
+        print('Pickup init verified:',','.join(sorted(wanted)))
         targets={g:'init|'+g for g in sorted(wanted) if 'init|'+g not in state['attempts']}
     elif safe and env.get('GITHUB_EVENT_NAME')=='schedule' and env.get('GT_CRON')==TICK and env.get('GT_AUTO')=='true':
         import collect_videos as videos
