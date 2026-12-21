@@ -189,9 +189,12 @@ def detail(d,update_times,repeated=()):
     if pickup:
         if re.search(r'복각|재등장',title):extra['pickupKind']='rerun'
         elif '첫 번째 운명 관측' in body:extra['pickupKind']='new'
-        # Announcement banners are temporary, not date-free reusable official art.
-        extra['imageKind']='preview'
-    return row('pickup' if pickup else 'event',name,start,end,d,**extra)
+    event=row('pickup' if pickup else 'event',name,start,end,d,**extra)
+    # Only the image extracted from this official 운명 관측 notice qualifies.
+    # A retained image or broadcast preview must never inherit its provenance.
+    if pickup and img:
+        event.update(imageKind='official-card',imageSource=event['url'])
+    return event
 
 def eligible(x,board):
     title=x.get('title','')
