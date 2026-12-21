@@ -7,7 +7,7 @@ import re
 from pathlib import Path
 from urllib.parse import unquote
 from PIL import Image
-from pickup_banner_store import ROOT, canonical, load_index, save_json, stored
+from pickup_banner_store import ROOT, character_key, canonical, load_index, save_json, stored
 from collect_silver import CHART_ROWS, PUBLIC_BANNERS
 
 NTE = re.compile(r'\./data/nte-banners/([a-f0-9]{24})\.(?:webp|png|jpg)')
@@ -27,6 +27,9 @@ def local(path):
 
 def verified(index, game, name):
     key=canonical(index,game,name)
+    # A formatting match permits display, never destructive pruning.
+    exact=character_key(game,name)
+    if index["aliases"].get(exact,exact)!=key:return False
     if key.count('|')!=1 or not key.startswith(game+'|'):
         return False
     try:

@@ -20,7 +20,7 @@ def normalize(name):
     return re.sub(r"\s+", " ", unicodedata.normalize("NFKC", str(name)).strip()).lower()
 
 def character_key(game, name):
-    if not re.fullmatch(r"[a-z0-9_-]+", game) or not normalize(name) or "|" in name:
+    if not re.fullmatch(r"[a-z0-9_-]+", game) or not normalize(name) or "|" in normalize(name):
         raise ValueError("Invalid character identity")
     return game + "|" + normalize(name)
 
@@ -49,9 +49,34 @@ def load_index(path=INDEX):
             raise ValueError("Ambiguous or cross-game alias")
     return d
 
+# Keep persisted keys and upload IDs stable. Only relax presentation separators
+# on lookup. Preserve +, #, digits, costume labels and other meaningful text.
+def art_name(name):
+    return re.sub(r"[\s\u200b\ufeff·・•._‐‑–—「」『』‘’“”'-]", "", normalize(name))
+
+def art_rows(rows, title):
+    exact = [e for e in rows if normalize(e["title"]) == normalize(title)]
+    if exact:
+        return exact
+    token = art_name(title)
+    hits = [e for e in rows if token and art_name(e["title"]) == token]
+    return hits if len({normalize(e["title"]) for e in hits}) == 1 else []
+
 def canonical(index, game, name):
     key = character_key(game, name)
-    return index["aliases"].get(key, key)
+    aliases = index["aliases"]
+    if key in aliases:
+        return aliases[key]
+    manual = index.get("manualEntries", {})
+    if key in index["entries"] or key in manual:
+        return key
+    token = art_name(name)
+    if not token:
+        return key
+    prefix = game + "|"
+    candidates = {aliases.get(k, k) for group in (index["entries"], manual, aliases)
+                  for k in group if k.startswith(prefix) and art_name(k[len(prefix):]) == token}
+    return next(iter(candidates)) if len(candidates) == 1 else key
 
 def asset_path(url, root=ROOT):
     if not re.fullmatch(r"\./data/pickup-banners/[a-z0-9_-]+/[\w-]+\.webp", url or ""):

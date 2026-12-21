@@ -8,7 +8,7 @@ import re
 from urllib.parse import urlsplit
 from pickup_banner_store import (
     DATA, ROOT, INDEX, CONFIG, load_index, read_json, save_json,
-    stored, register, download, safe_url, normalize,
+    stored, register, download, safe_url, art_rows,
 )
 
 def pickup_rows(feed, game):
@@ -26,7 +26,7 @@ def import_legacy_nte(index, rows, config):
         if entry.get("kind") != "official":
             continue
         title, sep, start = key.rpartition("|")
-        rows_match = [e for e in rows if normalize(e["title"]) == normalize(title) and str(e.get("start",""))[:10] == start and (not entry.get("end") or str(e.get("end",""))[:10] == entry["end"])]
+        rows_match = [e for e in art_rows(rows,title) if str(e.get("start",""))[:10] == start and (not entry.get("end") or str(e.get("end",""))[:10] == entry["end"])]
         source = entry.get("source")
         match = re.fullmatch(r"https://(?:x\.com|twitter\.com)/([A-Za-z0-9_]+)/status/\d+(?:\?.*)?", source or "") if isinstance(source,str) else None
         url = entry.get("url","")

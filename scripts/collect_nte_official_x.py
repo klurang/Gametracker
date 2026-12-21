@@ -13,7 +13,7 @@ from urllib.request import Request, build_opener
 from PIL import Image
 from pickup_banner_store import (
     DATA, INDEX, RestrictedRedirect, load_index, read_json, save_json,
-    stored, register, download, normalize,
+    stored, register, download, normalize, art_rows,
 )
 
 HANDLE = 'NTE_KO'
@@ -184,7 +184,7 @@ def match(post,rows):
     if not period:return None
     day=post_day(post);values=dates(period[1],day)
     if len(values)!=2 or values[0]>=values[1]:return None
-    matches=[e for e in rows if normalize(e['title']) in names and e['start'][:10]==values[0].isoformat() and e['end'][:10]==values[1].isoformat()]
+    matches=[e for e in art_rows(rows,next(iter(names))) if e['start'][:10]==values[0].isoformat() and e['end'][:10]==values[1].isoformat()]
     if len(matches)!=1 or not values[0]-dt.timedelta(days=7)<=day<=values[1]:return None
     media=post.get('media') or {}
     photos=media.get('photos') or []
@@ -448,6 +448,9 @@ def test(real=None):
     e={'title':'Exe','start':'2026-12-02T12:00','end':'2026-12-23T06:59'}
     p={'id':'1234567890123456789','author':{'screen_name':HANDLE},'created_at':'Mon Nov 30 02:00:01 +0000 2026','text':'「오프라인 알고리즘」 한정 보드 오픈 예정\n한정 S급 캐릭터 「Exe」\n▸보드 오픈 기간\n2026/12/02 버전 업데이트 후 ~ 2026/12/23 06:59(KST)','media':{'photos':[{'url':'https://pbs.twimg.com/media/test.jpg?name=small'}]}}
     assert match(p,[e])[0]==e
+    variant={**p,'text':p['text'].replace('Exe','Ｅ·x e')}
+    assert match(variant,[e])[0]==e
+    assert match(variant,[e,{**e,'title':'E-XE'}]) is None
     assert match({**p,'author':{'screen_name':'other'}},[e]) is None
     assert match({**p,'text':p['text'].replace('2026/12/23','2026/12/24')},[e]) is None
     assert match({**p,'text':p['text'].replace('S급','A급')},[e]) is None
