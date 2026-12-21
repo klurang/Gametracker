@@ -177,7 +177,8 @@
       "source": "nte-official",
       "done": false,
       "pickupKind": "new",
-      "preview": true
+      "preview": true,
+      "pickupKindSource": "pickupgg"
     },
     {
       "id": "nte-24ec0e9de75feeb4b4e5",
@@ -192,7 +193,8 @@
       "source": "nte-official",
       "done": false,
       "pickupKind": "rerun",
-      "preview": true
+      "preview": true,
+      "pickupKindSource": "pickupgg"
     },
     {
       "id": "nte-6327ee20eca729584ba2",
@@ -207,7 +209,8 @@
       "source": "nte-official",
       "done": false,
       "pickupKind": "new",
-      "preview": true
+      "preview": true,
+      "pickupKindSource": "pickupgg"
     },
     {
       "id": "nte-7e2ada495cd6ad489451",
@@ -222,7 +225,8 @@
       "source": "nte-official",
       "done": false,
       "pickupKind": "rerun",
-      "preview": true
+      "preview": true,
+      "pickupKindSource": "pickupgg"
     },
     {
       "id": "nte-067302d553d5f02d8433",

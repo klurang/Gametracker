@@ -152,6 +152,54 @@
       "image": "./data/ww-banners/round-5302b7b4451feb350413.webp",
       "imageSource": "https://game.naver.com/lounge/WutheringWaves/board/detail/8608811",
       "imageKind": "official-card"
+    },
+    {
+      "game": "ww",
+      "title": "루시엘",
+      "type": "pickup",
+      "start": "2027-01-14T11:00",
+      "end": "",
+      "preview": true,
+      "source": "pickupgg",
+      "code": "",
+      "note": "",
+      "done": false,
+      "url": "https://pickupgg.com/game/wuwa",
+      "pickupKind": "new",
+      "pickupKindSource": "pickupgg",
+      "id": "ww-eb89f31a9a6ba2ae01a2"
+    },
+    {
+      "game": "ww",
+      "title": "데니아",
+      "type": "pickup",
+      "start": "2027-01-14T11:00",
+      "end": "",
+      "preview": true,
+      "source": "pickupgg",
+      "code": "",
+      "note": "",
+      "done": false,
+      "url": "https://pickupgg.com/game/wuwa",
+      "pickupKind": "rerun",
+      "pickupKindSource": "pickupgg",
+      "id": "ww-3fa37f616004f64fa8e6"
+    },
+    {
+      "game": "ww",
+      "title": "청초",
+      "type": "pickup",
+      "start": "2027-01-14T11:00",
+      "end": "",
+      "preview": true,
+      "source": "pickupgg",
+      "code": "",
+      "note": "",
+      "done": false,
+      "url": "https://pickupgg.com/game/wuwa",
+      "pickupKind": "rerun",
+      "pickupKindSource": "pickupgg",
+      "id": "ww-a29e71798ad19fe596a6"
     }
   ]
 }

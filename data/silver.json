@@ -38,7 +38,8 @@
       "preview": true,
       "pickupKind": "new",
       "image": "https://klurang.github.io/Gametracker/data/silver-banners/v10-pickup-2.jpg",
-      "imageSource": "https://s.elementagames.com/official/image/20261205/8077de49bfb34f8b913060a0b593fb6f.jpg"
+      "imageSource": "https://s.elementagames.com/official/image/20261205/8077de49bfb34f8b913060a0b593fb6f.jpg",
+      "pickupKindSource": "pickupgg"
     },
     {
       "id": "silver-17ed89f0c8a21a7265de",
