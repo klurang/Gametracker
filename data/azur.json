@@ -331,6 +331,20 @@
       "image": "https://dszw1qtcnsa5e.cloudfront.net/community/20261221/01457a81-15bc-441c-be74-ecbea803f7ba/%EC%8D%B8%EB%84%A4%EC%9D%BC.png",
       "imageKind": "board-thumbnail",
       "thumbnailStamp": "1797870505"
+    },
+    {
+      "game": "azur",
+      "type": "update",
+      "title": "1.0 버전 정식 출시",
+      "start": "2026-11-26",
+      "end": "",
+      "id": "azur-7f67670d1ec1bceaabad",
+      "url": "https://azurpromilia.nexon.com/events/2026/07/milestone",
+      "preview": false,
+      "source": "azur-official",
+      "done": false,
+      "note": "",
+      "code": ""
     }
   ]
 }
