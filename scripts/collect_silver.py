@@ -206,6 +206,7 @@ def parse(text,url,raw='',article_images=()):
 
 def merge(prior,row):
  if row.get("preview") and prior and not prior.get("preview"):return prior
+ row=tags.reconcile(prior,row)
  result={**prior,**row}
  if prior.get('image') and (not row.get('image') or (prior.get('imageKind')=='official-card' and row.get('imageKind')!='official-card')):
   for key in ('image','imageSource','imageKind'):

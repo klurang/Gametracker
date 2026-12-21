@@ -54,7 +54,7 @@ def plan(task,doc,now):
     automatic=task.startswith('cf_')
     regular={'cf_codes':{'codes'},'cf_hour':HOURLY|{'codes'},'cf_full':FULL,
              'all':FULL,'news':{'news'},'videos':{'videos'},'uploads':{'uploads'},
-             'push':{'uploads'},'deploy':set()}[task]
+             'pickup_init':set(),'pickup_tick':set(),'push':{'uploads'},'deploy':set()}[task]
     selected=set(regular)
     if automatic:
         for key,item in doc.get('retry',{}).items():
@@ -69,7 +69,7 @@ def prepare():
     event=os.environ['GITHUB_EVENT_NAME']
     cron=os.getenv('GT_CRON','')
     if event=='schedule':
-        task={'8,38,53 * * * *':'cf_codes','23 0,6,12,18 * * *':'cf_full',
+        task={'33 15-21 * * *':'pickup_tick','8,38,53 * * * *':'cf_codes','23 0,6,12,18 * * *':'cf_full',
               '23 1-5,7-11,13-17,19-23 * * *':'cf_hour'}[cron]
     else:
         task='push' if event=='push' else os.environ['GT_TASK']

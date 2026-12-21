@@ -312,6 +312,11 @@ def main():
         if e:=detail(d,updates,repeated):
             # Preserve a temporary crop for the same pickup when its notice is refreshed.
             previous=rows.get(e['id'],{})
+            if e['type']=='pickup':
+                previous=previous or tags.previous_round_item(rows.values(),e) or {}
+                if previous:
+                    e=tags.reconcile(previous,e)
+                    e['id']=previous['id']
             if '시간대 확인 필요' in e.get('note',''):
                 for field in ('start','end'):
                     prior=previous.get(field,'')

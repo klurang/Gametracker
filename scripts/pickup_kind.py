@@ -37,6 +37,11 @@ def classify(rows, previous=()):
                 dest[identity(e)].append(e)
     for key, current in groups.items():
         old = saved[key]
+        if any(explicit(p)=='collab' for p in current+old):
+            for p in current:
+                if p.get('pickupKind')!='collab':
+                    p.update(pickupKind='collab',pickupKindSource='collab-memory')
+            continue
         # A revised start date supersedes the previous record with the same ID.
         ids = {e['id'] for e in current if e.get('id')}
         history = current + [e for e in old if not e.get('id') or e['id'] not in ids]
@@ -46,11 +51,11 @@ def classify(rows, previous=()):
                     or (e.get('id') and p.get('id') == e['id'])]
             hints = [p for p in same if explicit(p)]
             if hints:
-                best = max(hints, key=lambda p: (not p.get('preview'), p.get('pickupKindSource') == 'notice',
-                                                 p.get('pickupKind') == 'collab', p is e))
+                best = max(hints, key=lambda p: (p.get('pickupKindSource') == 'notice',
+                    not p.get('preview'), p.get('pickupKindSource')=='pickupgg', p is e))
                 e['pickupKind'] = explicit(best)
-                if best.get('pickupKindSource') == 'notice':
-                    e['pickupKindSource'] = 'notice'
+                if best.get('pickupKindSource'):
+                    e['pickupKindSource'] = best['pickupKindSource']
                 else:
                     e.pop('pickupKindSource', None)
                 continue
@@ -80,4 +85,34 @@ def previous_round_item(rows, row):
     matches = [p for p in candidates if bool(p.get('preview')) != bool(row.get('preview'))
                and end and (p.get('end') or '')[:10] == end
                and max(p['start'][:10], row['start'][:10]) < end]
-    return matches[0] if len(matches) == 1 else None
+    if matches:
+        return matches[0] if len(matches)==1 else None
+    # A single overlapping round with both boundaries corrected.
+    if not end:return None
+    from datetime import date
+    def near(a,b):
+        return abs((date.fromisoformat(a[:10])-date.fromisoformat(b[:10])).days)<=3
+    close=[p for p in candidates if p.get('end') and
+           (row.get('source')=='pickupgg' or p.get('source')=='pickupgg'
+            or p.get('url') and p['url']==row.get('url')) and
+           max(p['start'][:10],row['start'][:10])<min(p['end'][:10],end)
+           and near(p['start'],row['start']) and near(p['end'],end)]
+    return close[0] if len(close)==1 else None
+
+def reconcile(prior, row):
+    if not prior or row.get('type')!='pickup':return row
+    row=dict(row)
+    if prior.get('source')=='pickupgg' and row.get('preview') and '점검 완료 후' not in row.get('note',''):
+        for k in ('start','end','source','url'):
+            row[k]=prior[k]
+    for k in ('start','end'):
+        old,new=prior.get(k),row.get(k)
+        if old and (not new or len(new)==10 and old[:10]==new):
+            row[k]=old
+    if explicit(prior)=='collab' or (explicit(prior) and not explicit(row)):
+        row.update(pickupKind=prior['pickupKind'],pickupKindSource=prior.get('pickupKindSource','saved'))
+    if not row.get('preview'):
+        for k in ('title','start','end','pickupKind'):
+            if row.get(k) and prior.get(k)!=row[k]:
+                print('Official pickup correction',row['game'],row['title'],k,prior.get(k),'->',row[k])
+    return row

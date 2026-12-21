@@ -172,6 +172,7 @@ def merge(merged,e):
   for field in ('start','end'):
    prior=merged.get(k,{}).get(field,'')
    if len(e[field])==10 and prior[:10]==e[field]:e[field]=prior
+ e=tags.reconcile(merged.get(k),e)
  e=dict(e,id=k); merged[k]={**merged.get(k,{}),**e}
 
 # Korean in-game notices. Retain official click URLs and independent admin overrides.
