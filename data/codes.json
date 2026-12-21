@@ -78,8 +78,21 @@
       "url": "https://gachafeed.moe/silverpalace/codes/",
       "source": "gachafeed",
       "note": "만료일 미확인 · 게임 내 사용 미검증"
+    },
+    {
+      "id": "gf-a371ae32bc812d542c2a",
+      "game": "ww",
+      "type": "code",
+      "title": "WUTHERINGGIFT",
+      "code": "WUTHERINGGIFT",
+      "end": "",
+      "expiryDate": "",
+      "active": true,
+      "url": "https://gachafeed.moe/wuwa/codes/",
+      "source": "gachafeed",
+      "note": "2026-12-20 GachaFeed 확인 · 게임 내 사용 미검증"
     }
   ],
   "mode": "rss",
-  "checked": "2026-12-21T16:08:41.975529+00:00"
+  "checked": "2026-12-21T16:30:17.475857+00:00"
 }
