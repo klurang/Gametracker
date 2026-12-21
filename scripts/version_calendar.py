@@ -170,6 +170,11 @@ def ocr_date(game,record,cache,rows,deadline):
         if direct or gap in (21,35,42,49) or front or end:return day
     print('Version OCR review',game,record['version'],sorted(result))
 
+# Verified launch dates for games whose opening notices omit the version number.
+LAUNCHES={
+    'azur': ('1.0','2026-11-26','https://azurpromilia.nexon.com/events/2026/07/milestone'),
+}
+
 def consolidate(game,old,rows,records,video_rows,book,today,deadline):
     """Keep the first calendar day. Never derive a release from cadence or pickups."""
     states=book.setdefault('versions',{}).setdefault(game,{})
@@ -183,6 +188,14 @@ def consolidate(game,old,rows,records,video_rows,book,today,deadline):
             states[v]=dict(row=dict(r),link='preview' if r.get('preview') else 'fallback')
         if r.get('end') and 'T' in r['end']:
             states[v]['maintenanceEnd']=r['end']
+    if game in LAUNCHES:
+        v,day,url=LAUNCHES[game]
+        if v not in states and day<=today.isoformat():
+            launch=dict(game=game,type='update',title=v+' 버전 정식 출시',start=day,end='',
+                id=game+'-'+hashlib.sha256(('version|'+v).encode()).hexdigest()[:20],
+                url=url,preview=False,source=game+'-official',done=False,note='',code='')
+            states[v]=dict(row=launch,link='fallback')
+            print('Version launch',game,v,day)
     versions=set(states)|{r['version'] for r in records}
     videos={}
     for r in video_rows:
@@ -285,7 +298,12 @@ def test():
                  anchor=today.isoformat(),dates=['2026-12-22'],images=[])
         patchnote=dict(rec,url='notes',kind='patch',dates=[])
         def resolve(events,items,day=today):
-            return consolidate(game,copy.deepcopy(events),events,items,[],state,day,time.monotonic()+5)
+            rows=consolidate(game,copy.deepcopy(events),events,items,[],state,day,time.monotonic()+5)
+            if game=='azur':
+                launches=[r for r in rows if version(r['title'])=='1.0']
+                assert len(launches)==1 and launches[0]['start']=='2026-11-26'
+                rows=[r for r in rows if r not in launches]
+            return rows
         e=resolve([],[rec])[0]
         original=copy.deepcopy(e)
         assert resolve([e],[patchnote])[0]['url']=='preview'
