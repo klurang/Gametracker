@@ -1,1 +1,34 @@
-{"schema":1,"game":"ww","events":[]}
+{
+  "schema": 1,
+  "game": "ww",
+  "events": [
+    {
+      "game": "ww",
+      "type": "update",
+      "title": "3.8 버전 「아득한 꿈속, 잔잔히 스러진 백합」",
+      "start": "2026-11-12",
+      "end": "",
+      "url": "https://www.youtube.com/watch?v=3TU_i70R4S4",
+      "id": "ww-9d5a3838830a02c4a386",
+      "preview": true,
+      "source": "ww-official",
+      "done": false,
+      "note": "",
+      "code": ""
+    },
+    {
+      "game": "ww",
+      "type": "update",
+      "title": "4.0 버전 업데이트",
+      "start": "2026-12-22",
+      "end": "",
+      "url": "https://www.youtube.com/watch?v=BiQE4VqiMPc",
+      "id": "ww-98d0d3dd39d91cbd4054",
+      "preview": true,
+      "source": "ww-official",
+      "done": false,
+      "note": "",
+      "code": ""
+    }
+  ]
+}
