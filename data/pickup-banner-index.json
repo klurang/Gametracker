@@ -21,6 +21,16 @@
       "url": "./data/pickup-banners/nte/nte-니샤-074f270e4a310e42-eb3caf723417.webp",
       "width": 1920
     },
+    "nte|일로이": {
+      "height": 1080,
+      "id": "nte-7ee085561d28f8ae",
+      "kind": "official-x",
+      "name": "일로이",
+      "sha256": "b6528d23c5d999244f3a4e8df9cd23c2485e5bef1bc77371047d9a0be794ff3c",
+      "source": "https://x.com/NTE_KO/status/2134861422987260005",
+      "url": "./data/pickup-banners/nte/nte-일로이-7ee085561d28f8ae-b6528d23c5d9.webp",
+      "width": 1920
+    },
     "nte|카오스": {
       "height": 1080,
       "id": "nte-ba1497f71f1895a0",
