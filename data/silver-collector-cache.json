@@ -44,7 +44,7 @@
   },
   "details": {
     "244": {
-      "checked": 1797866275.5689692,
+      "checked": 1797870041.1922984,
       "rows": [
         {
           "id": "silver-146a13a5dd7e825b804f",
@@ -61,20 +61,23 @@
           "preview": false
         }
       ],
-      "scopedTags": true
+      "scopedTags": true,
+      "releaseChecked": true
     },
     "27": {
-      "checked": 1797866274.0064514,
+      "checked": 1797870039.774069,
       "rows": [],
-      "scopedTags": true
+      "scopedTags": true,
+      "releaseChecked": true
     },
     "210": {
-      "checked": 1797866272.494778,
+      "checked": 1797870038.3744864,
       "rows": [],
-      "scopedTags": true
+      "scopedTags": true,
+      "releaseChecked": true
     },
     "258": {
-      "checked": 1797866263.5429637,
+      "checked": 1797870029.3734927,
       "rows": [
         {
           "id": "silver-1057b025ac1ca3dde551",
@@ -94,15 +97,17 @@
           "imageKind": "official-card"
         }
       ],
-      "scopedTags": true
+      "scopedTags": true,
+      "releaseChecked": true
     },
     "270": {
-      "checked": 1797866262.165283,
+      "checked": 1797870028.1687734,
       "rows": [],
-      "scopedTags": true
+      "scopedTags": true,
+      "releaseChecked": true
     },
     "282": {
-      "checked": 1797866261.059159,
+      "checked": 1797870026.520598,
       "rows": [
         {
           "id": "silver-b521d682323837ac412b",
@@ -122,15 +127,17 @@
           "imageKind": "official-card"
         }
       ],
-      "scopedTags": true
+      "scopedTags": true,
+      "releaseChecked": true
     },
     "294": {
-      "checked": 1797866259.9418616,
+      "checked": 1797870025.336696,
       "rows": [],
-      "scopedTags": true
+      "scopedTags": true,
+      "releaseChecked": true
     },
     "306": {
-      "checked": 1797866258.9403183,
+      "checked": 1797870024.0666447,
       "rows": [
         {
           "id": "silver-d4c960c719b89a6f7aa7",
@@ -150,7 +157,8 @@
           "imageKind": "official-card"
         }
       ],
-      "scopedTags": true
+      "scopedTags": true,
+      "releaseChecked": true
     }
   },
   "ocr": {}
