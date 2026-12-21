@@ -1,35 +1,7 @@
 {
   "schema": 1,
-  "updated": "2026-12-21T21:24:25+09:00",
+  "updated": "2026-12-22T00:17:49+09:00",
   "items": [
-    {
-      "title": "러브 딜리버리 주희 애프터 스토리",
-      "url": "https://www.inven.co.kr/webzine/calendar/game/14342",
-      "source": "INVEN",
-      "category": "출시 확정",
-      "image": "https://static.inven.co.kr/column/webzine3/gamelogo/2026/i1530199806.jpg",
-      "release": "2026-12-22",
-      "precision": "day",
-      "region": "",
-      "genre": "",
-      "platform": "PC",
-      "subculture": false,
-      "verified": true
-    },
-    {
-      "title": "원샷: 팬케이크 에피소드",
-      "url": "https://www.inven.co.kr/webzine/calendar/game/14424",
-      "source": "INVEN",
-      "category": "출시 확정",
-      "image": "https://static.inven.co.kr/column/webzine3/gamelogo/2026/i1725736267.jpg",
-      "release": "2026-12-22",
-      "precision": "day",
-      "region": "",
-      "genre": "",
-      "platform": "PC",
-      "subculture": false,
-      "verified": true
-    },
     {
       "title": "사니양 연구실 : LOST NUMBER",
       "url": "https://www.inven.co.kr/webzine/calendar/game/14360",
@@ -209,6 +181,34 @@
       "region": "",
       "genre": "",
       "platform": "PC, PS, XBOX",
+      "subculture": false,
+      "verified": true
+    },
+    {
+      "title": "탱크랫",
+      "url": "https://www.inven.co.kr/webzine/calendar/game/14420",
+      "source": "INVEN",
+      "category": "출시 확정",
+      "image": "https://static.inven.co.kr/column/webzine3/gamelogo/2026/i1989538830.jpg",
+      "release": "2027-01-15",
+      "precision": "day",
+      "region": "",
+      "genre": "",
+      "platform": "PC, PS",
+      "subculture": false,
+      "verified": true
+    },
+    {
+      "title": "아라이즌 포스: 보니미르",
+      "url": "https://www.inven.co.kr/webzine/calendar/game/14419",
+      "source": "INVEN",
+      "category": "출시 확정",
+      "image": "https://static.inven.co.kr/column/webzine3/gamelogo/2026/i1883702458.jpg",
+      "release": "2027-01-18",
+      "precision": "day",
+      "region": "",
+      "genre": "",
+      "platform": "PC, PS, SWITCH",
       "subculture": false,
       "verified": true
     }

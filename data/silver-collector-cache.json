@@ -4,47 +4,47 @@
     "811ca19e99d1848f21d4b907011256dbdca2ef79f1b93b8a71b911e939784366": {
       "id": "230",
       "title": "<실버 팰리스> 정식 출시 프리뷰 특별 방송 정보 총정리",
-      "checked": 1797841812.4799345
+      "checked": 1797866256.7897716
     },
     "38c7eff61a538d812eaefbb90f59cfc2a8b1148683157ef5e1060cd2f41169b7": {
       "id": "27",
       "title": "「동일률 테스트」 테스트 소식 & 주요 보상 안내",
-      "checked": 1797841812.4799273
+      "checked": 1797866256.7897644
     },
     "347a042982c14f89dd806a387c41bd90e376c8987d0422183035c0b080248abd": {
       "id": "282",
       "title": "「탐정의 지령」 안내",
-      "checked": 1797841812.47992
+      "checked": 1797866256.7897568
     },
     "a5cf5b10a30036727031e74d16a8f89d19c9696d7b42c012a94f7ea457f284b5": {
       "id": "270",
       "title": "특가 패키지 신규 일람",
-      "checked": 1797841812.479912
+      "checked": 1797866256.789749
     },
     "c58f819870e6ecb0b6c9cc31728df5ac8b32389781756ca5a66498cb2351afdd": {
       "id": "210",
       "title": "버전 일정표",
-      "checked": 1797841812.4799035
+      "checked": 1797866256.78974
     },
     "0f663f98b5114ca9baca9fd1c24e849ed23c54aa49e12ac711da20a67009eeb7": {
       "id": "306",
       "title": "「별을 줍는 밤」 이벤트 안내",
-      "checked": 1797841812.4798942
+      "checked": 1797866256.7897305
     },
     "ec1eb7e217eb239dd786fcc09bb745a32b4285a340cae6ddb6a7393f9243f2ff": {
       "id": "258",
       "title": "「개미의 복수」 기간 한정 공연 오프닝",
-      "checked": 1797841812.4798822
+      "checked": 1797866256.7897184
     },
     "839811de57589711bc9f540f762c02097eba17245864530110d4eec29e5d06fb": {
       "id": "294",
       "title": "「그녀의 마음, 용광로」 기간 한정 독백 오프닝",
-      "checked": 1797841812.4798605
+      "checked": 1797866256.7896957
     }
   },
   "details": {
     "244": {
-      "checked": 1797841831.5700088,
+      "checked": 1797866275.5689692,
       "rows": [
         {
           "id": "silver-146a13a5dd7e825b804f",
@@ -60,18 +60,21 @@
           "done": false,
           "preview": false
         }
-      ]
+      ],
+      "scopedTags": true
     },
     "27": {
-      "checked": 1797841830.3036058,
-      "rows": []
+      "checked": 1797866274.0064514,
+      "rows": [],
+      "scopedTags": true
     },
     "210": {
-      "checked": 1797841828.8533535,
-      "rows": []
+      "checked": 1797866272.494778,
+      "rows": [],
+      "scopedTags": true
     },
     "258": {
-      "checked": 1797841819.7964847,
+      "checked": 1797866263.5429637,
       "rows": [
         {
           "id": "silver-1057b025ac1ca3dde551",
@@ -90,14 +93,16 @@
           "imageSource": "https://silverpalace.elementagames.com/ko-kr/newsDetail?id=258",
           "imageKind": "official-card"
         }
-      ]
+      ],
+      "scopedTags": true
     },
     "270": {
-      "checked": 1797841818.5308597,
-      "rows": []
+      "checked": 1797866262.165283,
+      "rows": [],
+      "scopedTags": true
     },
     "282": {
-      "checked": 1797841817.2012713,
+      "checked": 1797866261.059159,
       "rows": [
         {
           "id": "silver-b521d682323837ac412b",
@@ -116,14 +121,16 @@
           "imageSource": "https://silverpalace.elementagames.com/ko-kr/newsDetail?id=282",
           "imageKind": "official-card"
         }
-      ]
+      ],
+      "scopedTags": true
     },
     "294": {
-      "checked": 1797841815.8880541,
-      "rows": []
+      "checked": 1797866259.9418616,
+      "rows": [],
+      "scopedTags": true
     },
     "306": {
-      "checked": 1797841814.5706666,
+      "checked": 1797866258.9403183,
       "rows": [
         {
           "id": "silver-d4c960c719b89a6f7aa7",
@@ -142,7 +149,8 @@
           "imageSource": "https://silverpalace.elementagames.com/ko-kr/newsDetail?id=306",
           "imageKind": "official-card"
         }
-      ]
+      ],
+      "scopedTags": true
     }
   },
   "ocr": {}

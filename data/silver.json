@@ -2,7 +2,7 @@
   "schema": 1,
   "game": "silver",
   "mode": "automatic-partial",
-  "verified": "2026-12-20T02:59:31.529777+09:00",
+  "verified": "2026-12-22T00:17:55.661640+09:00",
   "events": [
     {
       "id": "silver-1057b025ac1ca3dde551",
@@ -20,7 +20,8 @@
       "pickupKind": "new",
       "image": "https://s.elementagames.com/official/image/20261209/7f8f9b9c6eba44bf8f9437f4638a3376.png",
       "imageSource": "https://silverpalace.elementagames.com/ko-kr/newsDetail?id=258",
-      "imageKind": "official-card"
+      "imageKind": "official-card",
+      "pickupKindSource": "saved"
     },
     {
       "id": "silver-9c9f074260c92c6524b0",
