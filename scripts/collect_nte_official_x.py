@@ -110,18 +110,19 @@ def board_image(data,title):
     # Require a full name even if an alternative contrast or crop is needed.
     regions=[((1485,874,1780,973),245),((1390,874,1810,973),245),
              ((1280,870,1830,977),245)]
+    regions.append(((max(970,1810-90*len(name)),850,1840,951),245))
     left=max(970,1812-88*len(name))
     for right,level in ((1818,234),(1810,242),(1830,234),(1838,234)):
         regions.append(((left,806,right,900),level))
     return bool(name) and any(ocr_label(im,box,level)==name for box,level in regions)
 
-def select_art(urls,title,fetch=None):
+def select_art(urls,title,fetch=None,*,require_board=False):
     fetch=fetch or (lambda url:public_bytes(url,25*1024*1024))
     candidates=[]
     with ThreadPoolExecutor(max_workers=3) as pool:
         images=list(pool.map(fetch,urls))
     for pos,data in enumerate(images,1):
-        if len(urls)>1 and not board_image(data,title):continue
+        if (require_board or len(urls)>1) and not board_image(data,title):continue
         if dates_on_art(data):continue
         candidates.append((pos,data))
     if len(candidates)!=1:raise ValueError('No unique verified date-free board banner')
@@ -259,31 +260,40 @@ def embed_report(message):
         reports.append(report)
     return reports,originals
 
+def embed_post(message):
+    """Use only a single official crosspost from the dedicated Twitter channel."""
+    ids=discord_ids(message,TWITTER_CHANNEL)
+    if len(ids)!=1:return None
+    pid=next(iter(ids))
+    link=re.compile(r'https://(?:www\.)?(?:twitter\.com|x\.com)/NTE_KO/status/'+pid+r'/?(?:[?#]\S*)?',re.I)
+    if not link.fullmatch((message.get('content') or '').strip()):return None
+    embeds=message.get('embeds') or []
+    if len(embeds)!=1:return None
+    item=embeds[0]
+    if item.get('video') or item.get('type') not in ('rich','article','link',None):return None
+    if item.get('url') and not link.fullmatch(item['url']):return None
+    # Never use the account avatar, proxy, or a video thumbnail.
+    _,urls=embed_report({'embeds':[{'image':item.get('image') or {}}]})
+    if len(urls)!=1:return None
+    body=(item.get('description') or '').strip()
+    if not announcement(body):return None
+    return {'id':pid,'author':{'screen_name':HANDLE},'text':body,
+            'created_timestamp':((int(pid)>>22)+1288834974657)/1000,
+            'media':{'photos':[{'url':urls[0]}]}}
+
 def diagnose_discord(samples):
-    # Read-only. Do not cache or register previews as official banners.
+    # Metadata only. Download original media only for actual registration.
     print('NTE EMBED samples:',len(samples),flush=True)
-    tried=set()
     for m,ids in samples:
         try:
             reports,urls=embed_report(m)
             info={'ids':sorted(ids),'embeds':len(reports),'attachments':len(m.get('attachments') or []),
                   'details':reports,'photo_candidates':len(set(urls))}
             print('NTE EMBED',json.dumps(info,ensure_ascii=False),flush=True)
-            for url in urls:
-                if url in tried or len(tried)>=2:continue
-                tried.add(url)
-                try:
-                    data=public_bytes(url,25*1024*1024)
-                    with Image.open(io.BytesIO(data)) as im:
-                        size=im.size
-                        im.verify()
-                    print('NTE EMBED orig request OK',sorted(ids),f'{size[0]}x{size[1]}',flush=True)
-                except Exception as exc:
-                    print('NTE EMBED orig request failed',sorted(ids),type(exc).__name__,flush=True)
         except Exception as exc:
             print('NTE EMBED diagnostic skipped',sorted(ids),type(exc).__name__,flush=True)
 
-def collect_links_from_discord(token,channel):
+def collect_links_from_discord(token,channel,backup=None):
     if not token:raise ValueError('DISCORD_BOT_TOKEN missing')
     ids=set();before='';count=0;crossposts=0; samples=[]
     diagnose=channel==TWITTER_CHANNEL and diagnostic_run()
@@ -295,6 +305,12 @@ def collect_links_from_discord(token,channel):
             if int(m.get('flags') or 0)&2:crossposts+=1
             links=discord_ids(m,channel)
             ids.update(links)
+            if backup is not None and links and channel==TWITTER_CHANNEL:
+                try:
+                    candidate=embed_post(m)
+                    if candidate:backup.setdefault(candidate['id'],candidate)
+                except (ValueError,TypeError,AttributeError) as exc:
+                    print('NTE EMBED ignored:',type(exc).__name__,flush=True)
             if diagnose and links and len(samples)<5:samples.append((m,links))
         if len(batch)<100:break
         before='&before='+str(batch[-1]['id'])
@@ -332,11 +348,6 @@ def write_queue(rows,pending,checked,attempts=None):
         save_json(STATE,dict(schema=2,attempts=attempts or {},scope=scope(rows),pending=pending if rows else [],
                             checked=sorted(checked,key=int,reverse=True)[:500] if rows else []))
 
-def collect_public_profile():
-    doc=get_json('api.fxtwitter.com',f'/2/profile/{HANDLE}/statuses?count=40')
-    if doc.get('code')!=200 or not isinstance(doc.get('results'),list):raise ValueError('Invalid X timeline')
-    return {str(p.get('id')) for p in doc['results'] if isinstance(p,dict) and announcement(p.get('text') or '') and PID.fullmatch(str(p.get('id')))}
-
 def collect_paid_search(token):
     # Opt-in only. Official X API charges for returned resources.
     query='from:NTE_KO "한정 보드" has:images -is:retweet -is:reply'
@@ -356,9 +367,9 @@ def main():
         return
     pending,checked,attempts=read_queue(rows)
     token=os.getenv('DISCORD_BOT_TOKEN','').strip()
-    sources=[('Discord 이환-트위터',lambda:collect_links_from_discord(token,TWITTER_CHANNEL)),
-             ('Discord 이환-공지',lambda:collect_links_from_discord(token,CHANNEL)),
-             ('public timeline',collect_public_profile)]
+    backup={}
+    sources=[('Discord 이환-트위터',lambda:collect_links_from_discord(token,TWITTER_CHANNEL,backup)),
+             ('Discord 이환-공지',lambda:collect_links_from_discord(token,CHANNEL))]
     api=os.getenv('X_API_BEARER_TOKEN','').strip()
     if os.getenv('X_API_ENABLED','').lower()=='true' and api:
         sources.append(('official API',lambda:collect_paid_search(api)))
@@ -387,8 +398,18 @@ def main():
         posts=[(pid,pool.submit(fx_detail,pid)) for pid in targets]
         for pid,future in posts:
             try:
-                post=future.result()
+                from_embed=False
+                try:
+                    post=future.result()
+                except Exception as detail_error:
+                    # Incomplete previews must not turn a transient outage into a negative cache hit.
+                    if pid not in backup:raise
+                    post=backup[pid]
+                    from_embed=True
+                    print('NTE X Discord fallback:',pid,type(detail_error).__name__,flush=True)
                 matched=match(post,rows)
+                if from_embed and not matched:
+                    raise ValueError('Incomplete or mismatched Discord announcement')
                 if not matched:
                     body=post.get('text') or ''
                     possible=any(normalize(e['title']) in normalize(body) for e in rows)
@@ -403,9 +424,10 @@ def main():
                 if matched:
                     e,source,urls=matched
                     if not stored(index,'nte',e['title']):
-                        data=select_art(urls,e['title'])
+                        data=select_art(urls,e['title'],require_board=from_embed)
                         if register(index,'nte',e['title'],'official-x',source,data):
                             save_json(INDEX,index);added+=1
+                            if from_embed:print('NTE EMBED registered:',e['title'],pid,flush=True)
                             print('NTE X registered:',e['title'],source,flush=True)
                 checked.add(pid)
             except Exception as exc:
@@ -456,6 +478,14 @@ def test(real=None):
     assert report[0]['image']['size']=='914x514' and len(urls)==1 and 'name=orig' in urls[0]
     assert not embed_report({'embeds':[{'image':{'url':'https://example.org/media/example.jpg'}}]})[1]
     assert embed_report({})==([],[])
+    embedded=dict(msg,embeds=[{'description':p['text'],'image':image}])
+    assert embed_post(embedded)['id']==p['id']
+    assert not embed_post(dict(embedded,channel_id=CHANNEL))
+    assert not embed_post(dict(embedded,flags=0))
+    assert not embed_post(dict(embedded,content=msg['content'].replace('NTE_KO','other')))
+    for extra in ({'video':{'url':'video'}},{'image':None,'thumbnail':image},
+                  {'url':'https://x.com/NTE_KO/status/1234567890123456788'}):
+        assert not embed_post(dict(msg,embeds=[{**embedded['embeds'][0],**extra}]))
     if real:
         result=match(json.loads(Path(real).read_text())['tweet'],[e]);assert result and result[0]==e
         print('Real official Exe announcement matched:',result[1],result[2])
