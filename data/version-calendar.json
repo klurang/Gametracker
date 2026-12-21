@@ -1,0 +1,63 @@
+{
+  "versions": {
+    "nte": {
+      "1.5": {
+        "row": {
+          "id": "nte-b79c786d095a5362420e",
+          "game": "nte",
+          "type": "update",
+          "title": "1.5 버전 「지금 거신 번호는」",
+          "start": "2026-11-11",
+          "end": "",
+          "url": "https://nte.perfectworld.com/kr/article/news/gamenews/20261109/264952.html",
+          "code": "",
+          "note": "",
+          "source": "nte-official",
+          "done": false,
+          "preview": false
+        },
+        "link": "fallback",
+        "maintenanceEnd": "2026-11-11T12:00"
+      },
+      "1.6": {
+        "row": {
+          "id": "nte-e63eecb3cc72de28c0a8",
+          "game": "nte",
+          "type": "update",
+          "title": "1.6 버전 「인형의 아름다운 소원」",
+          "start": "2026-12-23",
+          "end": "",
+          "url": "https://www.youtube.com/watch?v=-RxSHNpIW6Y",
+          "code": "",
+          "note": "",
+          "source": "nte-official",
+          "done": false,
+          "preview": true
+        },
+        "link": "preview"
+      }
+    },
+    "silver": {
+      "1.0": {
+        "row": {
+          "id": "silver-146a13a5dd7e825b804f",
+          "game": "silver",
+          "type": "update",
+          "title": "1.0 버전 정식 출시",
+          "start": "2026-12-14",
+          "end": "",
+          "url": "https://silverpalace.elementagames.com/ko-kr/newsDetail?id=244",
+          "source": "silver-official",
+          "code": "",
+          "note": "",
+          "done": false,
+          "preview": false
+        },
+        "link": "fallback"
+      }
+    },
+    "azur": {},
+    "ww": {}
+  },
+  "ocr": {}
+}
