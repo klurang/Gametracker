@@ -10,6 +10,7 @@ on:
         options:
           - all
           - uploads
+          - deploy
           - news
           - videos
           - cf_codes
@@ -39,6 +40,9 @@ jobs:
     steps:
       - run: echo "Cloudflare dispatch received. Test only."
   collect:
+    outputs:
+      publish: ${{ steps.compare.outputs.publish }}
+      digest: ${{ steps.compare.outputs.digest }}
     if: (github.event_name == 'schedule' && vars.CF_SCHEDULER != 'true') || (github.event_name != 'schedule' && (!startsWith(inputs.task, 'cf_') || vars.CF_SCHEDULER == 'true'))
     runs-on: ubuntu-24.04
     steps:
@@ -52,45 +56,57 @@ jobs:
       - run: python scripts/collect_silver.py --test
       - run: python scripts/collect_azur.py --test
       - run: python scripts/collect_codes.py --test
-      - name: Prepare shared browser dependencies
-        if: (github.event_name == 'workflow_dispatch' && (inputs.task == 'all' || inputs.task == 'news')) || ((github.event.schedule == '23 0,6,12,18 * * *' || inputs.task == 'cf_full') || (github.event.schedule == '23 1-5,7-11,13-17,19-23 * * *' || inputs.task == 'cf_hour'))
+      - name: Select scheduled and due collectors
+        id: plan
+        env:
+          GT_TASK: ${{ inputs.task }}
+          GT_CRON: ${{ github.event.schedule }}
+        run: python scripts/update_plan.py plan
+      - name: Prepare image dependencies
+        if: steps.plan.outputs.images == 'true'
+        run: python -m pip install Pillow
+        continue-on-error: true
+      - name: Prepare browser dependencies
+        if: steps.plan.outputs.browser == 'true'
         run: |
-          python -m pip install playwright==1.51.0 Pillow beautifulsoup4
-          sudo apt-get install -y tesseract-ocr tesseract-ocr-kor tesseract-ocr-eng || true
+          python -m pip install playwright==1.51.0 beautifulsoup4 Pillow
           python -m playwright install --with-deps --only-shell chromium
         continue-on-error: true
-      - name: Collect independent schedules in parallel
-        if: github.event_name == 'schedule' || startsWith(inputs.task, 'cf_') || (github.event_name == 'workflow_dispatch' && (inputs.task == 'all' || inputs.task == 'news'))
-        env:
-          RUN_NOTICES: ${{ (github.event_name == 'workflow_dispatch' && inputs.task == 'all') || ((github.event.schedule == '23 0,6,12,18 * * *' || inputs.task == 'cf_full') || (github.event.schedule == '23 1-5,7-11,13-17,19-23 * * *' || inputs.task == 'cf_hour')) }}
-          RUN_CODES: ${{ github.event_name == 'schedule' || startsWith(inputs.task, 'cf_') || (github.event_name == 'workflow_dispatch' && inputs.task == 'all') }}
-          RUN_NEWS: ${{ (github.event_name == 'workflow_dispatch' && (inputs.task == 'all' || inputs.task == 'news')) || (github.event.schedule == '23 0,6,12,18 * * *' || inputs.task == 'cf_full') }}
+      - name: Prepare OCR dependencies
+        if: steps.plan.outputs.ocr == 'true'
         run: |
-          targets=()
-          if [ "$RUN_NOTICES" = true ]; then targets+=(nte silver azur); fi
-          if [ "$RUN_CODES" = true ]; then targets+=(codes); fi
-          if [ "$RUN_NEWS" = true ]; then targets+=(news); fi
-          if [ "${#targets[@]}" -gt 0 ]; then
-            python scripts/collect_status.py --parallel "${targets[@]}"
-          fi
+          sudo apt-get update
+          sudo apt-get install -y tesseract-ocr tesseract-ocr-kor tesseract-ocr-eng
+          python -m pip install Pillow numpy opencv-python-headless
+        continue-on-error: true
+      - name: Collect independent schedules in parallel
+        if: steps.plan.outputs.feeds != ''
+        env:
+          FEEDS: ${{ steps.plan.outputs.feeds }}
+        run: |
+          read -ra targets <<< "$FEEDS"
+          python scripts/collect_status.py --parallel "${targets[@]}"
         continue-on-error: true
       - name: Restore recent YouTube display data
+        id: restore
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          run_id=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=gametracker-youtube-display-v1&per_page=50" --jq '[.artifacts[] | select(.expired == false)] | sort_by(.created_at) | last | .workflow_run.id // empty') || run_id=""
+          run_id=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=gametracker-youtube-display-v1&per_page=50" --jq '[.artifacts[] | select(.expired == false)] | sort_by(.created_at) | last | .workflow_run.id // empty')
           if [[ "$run_id" =~ ^[0-9]+$ ]]; then
-            gh run download "$run_id" --name gametracker-youtube-display-v1 --dir .youtube-cache || true
+            gh run download "$run_id" --name gametracker-youtube-display-v1 --dir .youtube-cache
+            PYTHONPATH=scripts python -c 'import collect_videos as v; assert v.cache_read(), "Invalid video cache"'
           fi
         continue-on-error: true
       - name: Collect official YouTube videos
         id: youtube
-        if: (github.event_name == 'workflow_dispatch' && (inputs.task == 'all' || inputs.task == 'videos')) || ((github.event.schedule == '23 0,6,12,18 * * *' || inputs.task == 'cf_full') || (github.event.schedule == '23 1-5,7-11,13-17,19-23 * * *' || inputs.task == 'cf_hour'))
+        if: steps.plan.outputs.videos == 'true' && steps.restore.outcome == 'success'
         env:
           YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
         run: python scripts/collect_status.py videos
         continue-on-error: true
       - name: Save recent YouTube display data
+        id: savedvideo
         if: steps.youtube.outcome == 'success' && hashFiles('.youtube-cache/channels.json') != ''
         uses: actions/upload-artifact@v7
         with:
@@ -101,42 +117,31 @@ jobs:
           overwrite: true
           if-no-files-found: error
         continue-on-error: true
-      - name: Import administrator pickup image uploads
-        if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && (inputs.task == 'all' || inputs.task == 'uploads')) || ((github.event.schedule == '23 0,6,12,18 * * *' || inputs.task == 'cf_full') || (github.event.schedule == '23 1-5,7-11,13-17,19-23 * * *' || inputs.task == 'cf_hour'))
-        run: |
-          python -m pip install Pillow
-          python scripts/import_pickup_uploads.py
+      - name: Import administrator image uploads
+        if: steps.plan.outputs.uploads == 'true'
+        run: python scripts/update_plan.py uploads
         continue-on-error: true
       - name: Register and reuse official pickup banners
-        if: (github.event_name == 'workflow_dispatch' && inputs.task == 'all') || ((github.event.schedule == '23 0,6,12,18 * * *' || inputs.task == 'cf_full') || (github.event.schedule == '23 1-5,7-11,13-17,19-23 * * *' || inputs.task == 'cf_hour'))
-        run: |
-          python -m pip install Pillow
-          python scripts/collect_pickup_banners.py
+        if: steps.plan.outputs.pickup == 'true'
+        run: python scripts/update_plan.py pickup
         continue-on-error: true
       - name: Collect Azur preview character art
-        if: (github.event_name == 'workflow_dispatch' && inputs.task == 'all') || ((github.event.schedule == '23 0,6,12,18 * * *' || inputs.task == 'cf_full') || (github.event.schedule == '23 1-5,7-11,13-17,19-23 * * *' || inputs.task == 'cf_hour'))
-        timeout-minutes: 3
-        run: python scripts/collect_azur_preview.py
+        if: steps.plan.outputs.preview == 'true'
+        run: python scripts/update_plan.py preview
         continue-on-error: true
       - name: Collect NTE banners
-        if: (github.event_name == 'workflow_dispatch' && inputs.task == 'all') || ((github.event.schedule == '23 0,6,12,18 * * *' || inputs.task == 'cf_full') || (github.event.schedule == '23 1-5,7-11,13-17,19-23 * * *' || inputs.task == 'cf_hour'))
+        if: steps.plan.outputs.banners == 'true'
         env:
           DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y tesseract-ocr tesseract-ocr-kor tesseract-ocr-eng
-          python -m pip install Pillow numpy opencv-python-headless
-          python scripts/collect_nte_banners.py
+        run: python scripts/update_plan.py banners
         continue-on-error: true
       - name: Collect official NTE X pickup art
-        if: (github.event_name == 'workflow_dispatch' && inputs.task == 'all') || ((github.event.schedule == '23 0,6,12,18 * * *' || inputs.task == 'cf_full') || (github.event.schedule == '23 1-5,7-11,13-17,19-23 * * *' || inputs.task == 'cf_hour'))
+        if: steps.plan.outputs.x == 'true'
         env:
           DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
           X_API_ENABLED: ${{ vars.X_API_ENABLED }}
           X_API_BEARER_TOKEN: ${{ secrets.X_API_BEARER_TOKEN }}
-        run: |
-          python scripts/collect_nte_official_x.py --test
-          python scripts/collect_nte_official_x.py
+        run: python scripts/update_plan.py x
         continue-on-error: true
       - name: Banner review results
         if: always()
@@ -146,7 +151,7 @@ jobs:
           path: banner-review/
           if-no-files-found: ignore
       - name: Remove replaced pickup previews
-        if: (github.event_name == 'workflow_dispatch' && inputs.task == 'all') || ((github.event.schedule == '23 0,6,12,18 * * *' || inputs.task == 'cf_full') || (github.event.schedule == '23 1-5,7-11,13-17,19-23 * * *' || inputs.task == 'cf_hour'))
+        if: steps.plan.outputs.cleanup == 'true'
         run: |
           if ! python scripts/cleanup_pickup_previews.py --apply; then
             echo "::warning::Pickup preview cleanup incomplete. Check the cleanup log."
@@ -196,7 +201,12 @@ jobs:
             echo 'Failed to push updated data after 3 attempts.'
             exit 1
           fi
-      - uses: actions/configure-pages@v6
+      - name: Protect previously published video archive
+        if: steps.restore.outcome == 'failure' || steps.savedvideo.outcome == 'failure'
+        run: |
+          echo "::error::Video cache transfer failed. Keeping the current Pages deployment."
+          exit 1
+      - run: python scripts/update_plan.py video-guard
       - run: |
           mkdir -p _site/data
           cp index.html _site/
@@ -224,11 +234,26 @@ jobs:
           PYCODE
       - name: Apply YouTube display data
         run: python scripts/collect_videos.py --publish _site/data
+      - name: Compare site with last successful deployment
+        id: compare
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GT_FORCE: ${{ steps.plan.outputs.force }}
+        run: |
+          run_id=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=gt-pages-success-v1&per_page=50" --jq '[.artifacts[] | select(.expired == false)] | sort_by(.created_at) | last | .workflow_run.id // empty') || run_id=""
+          if [[ "$run_id" =~ ^[0-9]+$ ]]; then
+            gh run download "$run_id" --name gt-pages-success-v1 --dir .last-deploy || rm -f .last-deploy/digest.txt
+          fi
+          python scripts/update_plan.py compare
+      - uses: actions/configure-pages@v6
+        if: steps.compare.outputs.publish == 'true'
       - uses: actions/upload-pages-artifact@v5
+        if: steps.compare.outputs.publish == 'true'
         with:
           path: _site
   deploy:
     needs: collect
+    if: needs.collect.outputs.publish == 'true'
     runs-on: ubuntu-24.04
     environment:
       name: github-pages
@@ -237,3 +262,17 @@ jobs:
       - name: Deploy
         id: deployment
         uses: actions/deploy-pages@v5
+
+      - name: Record digest only after Pages succeeds
+        env:
+          SITE_DIGEST: ${{ needs.collect.outputs.digest }}
+        run: |
+          [[ "$SITE_DIGEST" =~ ^[0-9a-f]{64}$ ]]
+          printf '%s\n' "$SITE_DIGEST" > digest.txt
+      - uses: actions/upload-artifact@v7
+        with:
+          name: gt-pages-success-v1
+          path: digest.txt
+          retention-days: 30
+          overwrite: true
+          if-no-files-found: error
