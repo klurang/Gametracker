@@ -10,6 +10,7 @@ import urllib.parse
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+import version_calendar as vc
 import schedule_time as st
 import pickup_kind as tags
 from zoneinfo import ZoneInfo
@@ -17,7 +18,7 @@ from zoneinfo import ZoneInfo
 BASE = 'https://azurpromilia.nexon.com'
 KST = ZoneInfo('Asia/Seoul')
 DATA = Path('data')
-BOARDS = {'6811':'event','6808':'notice','8058':'update'}
+BOARDS = {'6811':'event','6808':'notice','8058':'update','6809':'chronicle'}
 DATE = r'(?:(\d{4})\s*년\s*)?(\d{1,2})\s*월\s*(\d{1,2})\s*일(?:\s*\([^)]*\))?'
 
 def read(path, default):
@@ -204,7 +205,8 @@ def eligible(x,board):
     title=x.get('title','')
     if board=='6811':
         return '당첨' not in title and '인연 관측' not in title and '도약 관측' not in title and ('운명 관측' in title or '[인게임]' in title or '드롭스 이벤트' in title)
-    return '업데이트 서버 점검' in title
+    if board=='6809':return vc.kind(title)=='preview'
+    return '업데이트 서버 점검' in title or bool(vc.kind(title))
 
 def thumbnail_url(value):
     if not isinstance(value,str):return ''
@@ -278,7 +280,11 @@ def main():
     items={}
     for board in BOARDS:
         for page in range(1,3):
-            doc=get(f'board/{board}/threads?isGroup=false&paginationType=PAGING&pageSize=50&pageNo={page}&blockSize=20&reqStr=npsnUser')
+            try:doc=get(f'board/{board}/threads?isGroup=false&paginationType=PAGING&pageSize=50&pageNo={page}&blockSize=20&reqStr=npsnUser')
+            except (OSError,ValueError):
+                if board!='6809':raise
+                print('Azur chronicle temporarily unavailable')
+                break
             if not isinstance(doc.get('threads'),list):raise ValueError('Invalid board')
             for x in doc['threads']:
                 if eligible(x,board):items[str(x['threadId'])]=x
@@ -309,6 +315,11 @@ def main():
     counts=Counter(src for d in docs for src in {im[0] for im in notice_images(d.get('content',''))})
     repeated={src for src,n in counts.items() if n>=3}
     for d in docs:
+        if official(d) and vc.kind(d['title']):
+            board=str(d['boardId'])
+            path=BASE+'/news/'+BOARDS[board]+'/'+str(d['threadId'])
+            body='\n'.join(clean(s) for s in re.split(r'</?p\b[^>]*>|<br\s*/?>',d['content'],flags=re.I))
+            vc.offer('azur',d['title'],body,path,[i[0] for i in notice_images(d['content'])],dt.datetime.fromtimestamp(d['createDate'],KST).date())
         if e:=detail(d,updates,repeated):
             # Preserve a temporary crop for the same pickup when its notice is refreshed.
             previous=rows.get(e['id'],{})

@@ -4,6 +4,7 @@ from html.parser import HTMLParser
 import xml.etree.ElementTree as ET
 from urllib.error import HTTPError, URLError
 from pathlib import Path
+import version_calendar as vc
 import schedule_time as st
 import pickup_kind as tags
 ROOT=Path(__file__).resolve().parents[1]; DATA=ROOT/'data/silver.json'
@@ -593,7 +594,7 @@ def main():
   ordered=list(dict.fromkeys(ordered))[:25]; pending=[]
   for i in ordered:
    record=cache['details'].get(i,{})
-   if fresh(record) and isinstance(record.get('rows'),list) and (record.get('scopedTags') or not any(r.get('type')=='pickup' and r.get('preview') for r in record['rows'])):
+   if record.get('releaseChecked') and fresh(record) and isinstance(record.get('rows'),list) and (record.get('scopedTags') or not any(r.get('type')=='pickup' and r.get('preview') for r in record['rows'])):
     apply_rows(record['rows']);print('Silver detail cache hit:',i,'rows=',len(record['rows']),flush=True)
    else:pending.append(BASE+'newsDetail?id='+i)
   for url,text,raw,images in rendered_pages(pending) if pending else ():
@@ -601,6 +602,9 @@ def main():
     print('Silver detail budget reached; retaining prior records');break
    rows=parse(text,url,raw,images)
    detail_id=next(iter(discover(url)), '')
+   titles=[v.get('title','') for v in cache['cards'].values() if v.get('id')==detail_id]
+   title=next((s for s in titles if vc.kind(s)),None) or vc.heading(text)
+   vc.offer('silver',title,text,url,[i.get('src','') for i in images])
    schedule_rows=[r for r in rows if r['type'] in ('pickup','event') and not r.get('preview')]
    if len(schedule_rows)==1 and thumbnails.get(detail_id):
     original=schedule_rows[0]; rows=[card_banner(r,thumbnails[detail_id],url) if r is original else r for r in rows]
@@ -621,7 +625,7 @@ def main():
    verified_title=bool(known_titles & {line.strip() for line in text.splitlines() if line.strip()}) and len(text)>500
    known_chart=chart and all(im.get('src') in (CHART_URL,EVENT_CHART) for im in images)
    if detail_id and ((rows or verified_title) and not chart or known_chart):
-    cache['details'][detail_id]={'checked':time.time(),'rows':rows,'scopedTags':True}
+    cache['details'][detail_id]={'checked':time.time(),'rows':rows,'scopedTags':True,'releaseChecked':True}
  except Exception as exc:
   print('Silver browser detail unavailable:',str(exc).splitlines()[0][:200]);errors+=1
  stage('details')

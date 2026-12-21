@@ -10,8 +10,9 @@ import urllib.parse
 import urllib.request
 from urllib.error import HTTPError, URLError
 from pathlib import Path
+import version_calendar as vc
 
-CHANNEL_IDS = {'nte':'UC0042GfGERAl0AzXR0j8TPA','silver':'UC2_90rY9bL2-aAK1Ttox6Pw','azur':'UC-oeDuoqDPpQ_OmgVP2Rh2Q'}
+CHANNEL_IDS = {'ww':'UCKuq0c-RXYaulECSuu5hFug','nte':'UC0042GfGERAl0AzXR0j8TPA','silver':'UC2_90rY9bL2-aAK1Ttox6Pw','azur':'UC-oeDuoqDPpQ_OmgVP2Rh2Q'}
 API='https://www.googleapis.com/youtube/v3/'
 CACHE=Path('.youtube-cache/channels.json')
 LEGACY=Path('data/videos.json')
@@ -108,7 +109,7 @@ def schedules(game,item):
     elif game=='silver':
         rows=silver.broadcast(title,desc,url)+silver.preview_rows(title+'\n'+desc,url)
     else:rows=[]
-    if BROADCAST.search(title):
+    if BROADCAST.search(title) or (game=='ww' and re.search(r'프리뷰|버전.*예고 방송',title)):
         live=item.get('liveStreamingDetails') or {}
         start=live.get('scheduledStartTime')
         try:
@@ -117,10 +118,13 @@ def schedules(game,item):
         if when:
             version=re.search(r'(\d+\.\d+)\s*버전',title)
             label=version[1]+' 버전 특별 방송' if version else ('정식 출시 프리뷰 특별 방송' if '정식 출시' in title else title)
-            if game=='azur':
-                rows=[dict(id='azur-'+hashlib.sha1(('broadcast:'+vid).encode()).hexdigest()[:20],game=game,type='broadcast',title=label,start=when,end='',url=url,source='azur-official',done=False,preview=False)]
+            if game in ('azur','ww'):
+                rows=[dict(id=game+'-'+hashlib.sha1(('broadcast:'+vid).encode()).hexdigest()[:20],game=game,type='broadcast',title=label,start=when,end='',url=url,source=game+'-official',done=False,preview=False)]
             elif game in ('nte','silver'):
                 rows=[r for r in rows if r['type']!='broadcast']+[(nte.entry if game=='nte' else silver.entry)('broadcast',label,when,'',url)]
+    rows=[r for r in rows if r['type']!='update']
+    release=vc.video(game,title,desc,url,stamp)
+    if release:rows.append(release)
     return rows
 
 def normalize(record):
@@ -359,16 +363,21 @@ def publish(dest):
     for game,record in previous.items():
         archive,schedule=fresh_rows(record,include_expiry=True)
         videos.extend(archive)
-        if game not in ('nte','silver','azur'):continue
+        if game not in ('nte','silver','azur','ww'):continue
         path=dest/(game+'.json');payload=read(path,{})
         if not isinstance(payload.get('events'),list):continue
         events={r['id']:r for r in payload['events']}
         for row in schedule:
+            if row.get('type')=='update' and (Path('data/version-calendar.json').exists() or os.getenv('GT_VERSIONS')=='1'):
+                continue  # Shared version calendar owns these rows after migration.
             if game=='nte':
                 # Allow API to supplement, never to replace a confirmed website update.
                 if row.get('type')=='update' and any(r.get('type')=='update' and not r.get('preview') and r.get('title','').split(' 버전')[0]==row.get('title','').split(' 버전')[0] for r in events.values()):continue
                 nte.merge(events,row)
-            elif game=='azur':
+            elif game in ('azur','ww'):
+                if game=='ww':
+                    same=next((k for k,r in events.items() if r['type']=='broadcast' and r['title']==row['title'] and r['start'][:10]==row['start'][:10]),None)
+                    if same:row=dict(row,id=same)
                 events[row['id']]=row
             else:
                 if row.get('type')=='pickup':

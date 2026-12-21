@@ -2,6 +2,7 @@
 import json,re,hashlib,urllib.request,urllib.parse,datetime,time,sys,xml.etree.ElementTree as ET
 from html.parser import HTMLParser
 from pathlib import Path
+import version_calendar as vc
 import schedule_time as st
 import pickup_kind as tags
 ROOT=Path(__file__).resolve().parents[1]; BASE='https://nte.perfectworld.com'; DATA=ROOT/'data/nte.json'
@@ -394,7 +395,9 @@ def main():
   except OSError as exc:
    print('NTE article unavailable',u,exc)
    continue
-  for e in extract(''.join(h.text),u,h.images)+extract_announcements(''.join(h.text),u,h.links):merge(found,e)
+  text=''.join(h.text)
+  vc.offer('nte',vc.heading(text),text,u,[urllib.parse.urljoin(u,img[0]) for img in h.images],datetime.datetime.strptime(u.split('/')[-2],'%Y%m%d').date())
+  for e in extract(text,u,h.images)+extract_announcements(''.join(h.text),u,h.links):merge(found,e)
   time.sleep(2)
  official_count=len(found)
  # Verified past broadcast, retained even if the rolling feed no longer contains it.
