@@ -1,12 +1,12 @@
 """One shared response per batch. No network calls in official collectors."""
 import datetime as dt
 import hashlib
-import http.client
+
 import json
 import os
 import re
 import subprocess
-from html.parser import HTMLParser
+
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -34,102 +34,31 @@ def reserve(state):
         'commit','--only','-m','Reserve pickup schedule batch','--',str(STATE))
     git('push','origin','HEAD:main')
 
-def fetch():
-    conn=http.client.HTTPSConnection('pickupgg.com',timeout=20)
-    try:
-        conn.request('GET','/',headers={'User-Agent':'Gametracker/1.0 (+https://github.com/klurang/Gametracker)'})
-        response=conn.getresponse()
-        if response.status!=200:raise ValueError('HTTP '+str(response.status))
-        raw=response.read(8_000_001)
-        if len(raw)>8_000_000:raise ValueError('oversize')
-        return raw.decode('utf8')
-    finally:
-        conn.close()
+import pickup_page
 
-class Embedded(HTMLParser):
-    def __init__(self):
-        super().__init__()
-        self.documents=[]
-        self.scripts=0
-    def handle_starttag(self,tag,attrs):
-        if tag=='script':self.scripts+=1
-    def handle_data(self,text):
-        if self.lasttag!='script':return
-        text=text.strip()
-        if text.startswith(('self.__next_f.push(', 'window.__next_f.push(')):
-            text=text.split('(',1)[1].rstrip(';)')
-        if text.startswith(('{','[')):
-            try:self.documents.append(json.loads(text))
-            except ValueError:pass
-
-def objects(value):
-    if isinstance(value,dict):
-        yield value
-        for child in value.values():yield from objects(child)
-    elif isinstance(value,list):
-        for child in value:yield from objects(child)
-
-def records(raw):
-    parser=Embedded()
-    if raw.lstrip().startswith(('[','{')):parser.documents.append(json.loads(raw))
-    else:parser.feed(raw)
-    chunks=''.join(d[1] for d in parser.documents if isinstance(d,list) and len(d)==2 and d[0]==1 and isinstance(d[1],str))
-    for line in chunks.splitlines():
-        try:parser.documents.append(json.loads(line.partition(':')[2]))
-        except ValueError:pass
-    shapes=set()
-    for obj in objects(parser.documents):
-        keys=sorted(k for k in obj if re.fullmatch('[a-zA-Z_]{1,40}',k))
-        if any(re.search('start|end|pickup|banner|game|character',k,re.I) for k in keys):
-            shapes.add(','.join(keys[:24]))
-        yield obj
-    print('Schedule structure: scripts',parser.scripts,'documents',len(parser.documents),'field sets',sorted(shapes)[:15])
-
-def field(obj,*keys):
-    for key in keys:
-        if obj.get(key) is not None:return obj[key]
-    return ''
-
-def day(value):
-    if not isinstance(value,str):raise ValueError
-    if len(value)==10:return dt.date.fromisoformat(value)
-    stamp=dt.datetime.fromisoformat(value.replace('Z','+00:00'))
-    if not stamp.tzinfo:raise ValueError
-    return stamp.astimezone(KST).date()
-
-def parse(raw,targets,today):
-    result={g:{} for g in targets}
-    bad=set()
-    games={GAMES[g]:g for g in targets}
-    for obj in records(raw):
-        slug=field(obj,'gameSlug','game_slug','game')
-        if isinstance(slug,dict):slug=slug.get('slug')
-        if not isinstance(slug,str) or slug not in games:continue
-        g=games[slug]
-        role=field(obj,'category','bannerType','banner_type','targetType')
-        if role and role not in ('character','캐릭터','CHARACTER'):continue
-        name=field(obj,'characterName','character_name','character')
-        if isinstance(name,dict):name=name.get('name')
-        if not name and role:name=obj.get('name')
-        if not name:continue
-        try:
-            end=day(field(obj,'endDate','end_date','endAt','end_at','end'))
-            if end<today:continue
-            start=day(field(obj,'startDate','start_date','startAt','start_at','start'))
-            kind=field(obj,'pickupKind','pickupType','pickup_type','tag','type')
-            rerun=field(obj,'isRerun','is_rerun')
-            if isinstance(rerun,bool):kind='rerun' if rerun else 'new'
-            kind=KINDS.get(str(kind).lower())
-            if not kind or start>end or not isinstance(name,str) or not name.strip() or len(name)>80:raise ValueError
-            row=dict(game=g,title=name.strip(),start=start.isoformat(),end=end.isoformat(),
-                     type='pickup',pickupKind=kind,pickupKindSource='pickupgg',preview=True,
-                     source='pickupgg',url='https://pickupgg.com/game/'+slug,code='',note='',done=False)
-            key=(*tags.identity(row),row['start'])
-            row['id']=g+'-'+hashlib.sha256('|'.join(key).encode()).hexdigest()[:20]
-            if key in result[g] and row!=result[g][key]:raise ValueError
-            result[g][key]=row
-        except (TypeError,ValueError):bad.add(g)
-    return {g:list(rows.values()) for g,rows in result.items() if g not in bad and rows}
+def apply_cards(cards,docs,targets,today):
+    parsed=pickup_page.parse(cards,{g:GAMES[g] for g in targets},today)
+    valid=set()
+    for g,items in parsed.items():
+        events=docs[g]['events']
+        for name,start,rerun,running in sorted(items,key=lambda r:r[3]):
+            key=dict(game=g,title=name,type='pickup')
+            if running:
+                matches=[e for e in events if e.get('type')=='pickup' and tags.identity(e)==tags.identity(key)
+                         and e.get('start') and e['start'][:10]<=today.isoformat()
+                         and (not e.get('end') or e['end'][:10]>=today.isoformat())]
+                if len(matches)==1:
+                    e=matches[0]
+                    if e.get('source')=='pickupgg' and e.get('preview') and not e.get('end'):e['end']=start
+                    valid.add(g)
+                continue
+            row=dict(key,start=start,end='',preview=True,source='pickupgg',code='',note='',done=False,
+                url='https://pickupgg.com/game/'+GAMES[g],pickupKind='rerun' if rerun else 'new',pickupKindSource='pickupgg')
+            row['id']=g+'-'+hashlib.sha256('|'.join((*tags.identity(row),start[:10])).encode()).hexdigest()[:20]
+            merge(events,row)
+            if tags.previous_round_item(events,row):valid.add(g)
+        print('Pickup calendar',g,len(items),'observations')
+    return valid
 
 def due(game,rows,now,state):
     if game not in state['ready']:return None
@@ -163,12 +92,12 @@ def merge(events,row):
                 prior.update(pickupKind=row['pickupKind'],pickupKindSource='pickupgg')
             return
         if prior.get('source')=='pickupgg':
-            prior.update(start=row['start'],end=row['end'])
+            if len(row['start'])>=len(prior['start']):prior['start']=row['start']
         if tags.explicit(prior)!='collab':
             prior.update(pickupKind=row['pickupKind'],pickupKindSource='pickupgg')
         return
     for e in events:
-        if e.get('type')=='pickup' and tags.identity(e)==tags.identity(row) and e['start'][:10]<=row['end'] and (e.get('end') or e['start'])[:10]>=row['start']:
+        if e.get('type')=='pickup' and tags.identity(e)==tags.identity(row) and e['start'][:10]<=(row['end'] or row['start'])[:10] and (e.get('end') or e['start'])[:10]>=row['start']:
             print('::warning::Ambiguous pickup round',row['game'],row['title'])
             return
     events.append(dict(row))
@@ -191,28 +120,16 @@ def batch(state,docs,targets,now,commit,request):
         entry=state['attempts'].setdefault(key,{'count':0})
         entry.update(count=entry['count']+1,at=now.isoformat())
     commit(state)
-    try:parsed=parse(request(),targets,now.date())
-    except Exception as exc:
-        print('::warning::Schedule request failed; slot consumed',type(exc).__name__)
-        return
+    cards=request()
+    Path('pickup-view.json').write_text(json.dumps(cards,ensure_ascii=False))
+    valid=apply_cards(cards,docs,targets,now.date())
     for game,key in targets.items():
-        rows=parsed.get(game,[])
-        init=key.startswith('init|')
-        if not init:rows=[r for r in rows if r['start']>now.date().isoformat()]
-        if not rows:
-            print('::warning::No verified schedule for',game)
-            continue
-        events=docs[game]['events']
-        known=[e for e in events if e.get('type')=='pickup' and e.get('preview')
-               and e.get('start','')[:10]>now.date().isoformat()]
-        incomplete=any(not tags.previous_round_item(rows,e) for e in known)
-        for row in rows:merge(events,row)
-        if incomplete and not init:
-            print('::warning::Known preview missing in schedule',game)
-            continue
-        state['attempts'][key]['ok']=True
-        if init:state['ready'][game]=now.isoformat()
-        print('Schedule rows',game,len(rows))
+        if game in valid:
+            state['attempts'][key]['ok']=True
+            state['ready'].setdefault(game,now.isoformat())
+        else:print('::warning::No verified schedule for',game)
+    if not valid:raise RuntimeError('No verified pickups. See pickup observations artifact.')
+    return valid
 
 def main():
     now=dt.datetime.now(KST)
@@ -223,6 +140,14 @@ def main():
     remember(state,docs)
     env=os.environ
     targets={}
+    # Recover the original failed batch once from previously observed public cards.
+    snapshot=Path(__file__).with_name('pickup-observed.json')
+    if snapshot.exists() and 'observed20261222' not in state and now.date()<=dt.date(2027,1,14):
+        targets0={g for g in docs if 'init|'+g in state['attempts'] and g not in state['ready']}
+        if targets0:
+            valid=apply_cards(read(snapshot),docs,targets0,dt.date(2026,12,22))
+            for g in valid:state['ready'][g]=now.isoformat()
+            state['observed20261222']=sorted(valid)
     safe=env.get('GITHUB_REF')=='refs/heads/main' and env.get('GITHUB_RUN_ATTEMPT')=='1'
     if safe and env.get('GITHUB_EVENT_NAME')=='workflow_dispatch' and env.get('GT_TASK')=='pickup_init':
         raw=env.get('GT_INIT','').strip().lower()
@@ -234,14 +159,16 @@ def main():
         if missing:raise ValueError('Missing schedule files: '+', '.join(str(paths[g]) for g in sorted(missing)))
         print('Pickup init verified:',','.join(sorted(wanted)))
         targets={g:'init|'+g for g in sorted(wanted) if 'init|'+g not in state['attempts']}
-    elif safe and env.get('GITHUB_EVENT_NAME')=='schedule' and env.get('GT_CRON')==TICK and env.get('GT_AUTO')=='true':
+    elif safe and env.get('GITHUB_EVENT_NAME')=='schedule' and env.get('GT_CRON')==TICK and env.get('GT_AUTO')=='true' and env.get('GT_PAGE_ALLOWED')=='true':
         import collect_videos as videos
         cache=videos.cache_read()
         for g,doc in docs.items():
             extra=videos.fresh_rows(cache[g])[1] if g in cache else []
             key=due(g,doc['events']+extra,now,state)
             if key:targets[g]=key
-    if targets:batch(state,docs,targets,now,reserve,fetch)
+    if targets:
+        if env.get('GT_PAGE_ALLOWED')!='true':raise RuntimeError('Browser collection disabled: verify page visit permission first')
+        batch(state,docs,targets,now,reserve,pickup_page.capture)
     else:print('Pickup schedule: no external request')
     remember(state,docs)
     if not STATE.exists() or state!=read(STATE):save(STATE,state)
