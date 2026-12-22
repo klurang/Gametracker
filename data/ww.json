@@ -110,7 +110,8 @@
       "preview": false,
       "note": "",
       "code": "",
-      "done": false
+      "done": false,
+      "fromPatch": false
     },
     {
       "id": "ww-7c05acc4a9d8a2377409",
