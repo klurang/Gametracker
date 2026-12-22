@@ -28,7 +28,8 @@
       "preview": false,
       "note": "",
       "code": "",
-      "done": false
+      "done": false,
+      "fromPatch": false
     },
     {
       "game": "ww",
@@ -56,7 +57,8 @@
       "preview": false,
       "note": "",
       "code": "",
-      "done": false
+      "done": false,
+      "fromPatch": false
     },
     {
       "id": "ww-27489eaa858447fe5588",
@@ -116,6 +118,21 @@
       "imageKind": "official-card"
     },
     {
+      "id": "ww-da88cdf6c6e0929bbd86",
+      "game": "ww",
+      "type": "event",
+      "title": "광야의 선물",
+      "start": "2026-12-22T12:00",
+      "end": "2027-02-01T04:59",
+      "url": "https://game.naver.com/lounge/WutheringWaves/board/detail/8612010",
+      "source": "ww-official",
+      "preview": false,
+      "note": "",
+      "code": "",
+      "done": false,
+      "fromPatch": true
+    },
+    {
       "id": "ww-dcfadbb82ce4d88a7ea1",
       "game": "ww",
       "type": "pickup",
@@ -154,6 +171,21 @@
       "imageKind": "official-card"
     },
     {
+      "id": "ww-5cc49f438e33bb8e5703",
+      "game": "ww",
+      "type": "event",
+      "title": "옛 그림자를 찾아서",
+      "start": "2026-12-31T05:00",
+      "end": "2027-01-14T04:59",
+      "url": "https://game.naver.com/lounge/WutheringWaves/board/detail/8612010",
+      "source": "ww-official",
+      "preview": false,
+      "note": "",
+      "code": "",
+      "done": false,
+      "fromPatch": true
+    },
+    {
       "game": "ww",
       "title": "데니아",
       "type": "pickup",
@@ -170,6 +202,36 @@
       "id": "ww-3fa37f616004f64fa8e6",
       "image": "./data/ww-banners/intro-d8768f56dceea9fe51be.webp",
       "imageKind": "preview"
+    },
+    {
+      "id": "ww-791d7517503fc7ad86ce",
+      "game": "ww",
+      "type": "event",
+      "title": "껍질 속에서 꾸는 꿈",
+      "start": "2027-01-14T11:00",
+      "end": "2027-02-01T04:59",
+      "url": "https://game.naver.com/lounge/WutheringWaves/board/detail/8612010",
+      "source": "ww-official",
+      "preview": false,
+      "note": "",
+      "code": "",
+      "done": false,
+      "fromPatch": true
+    },
+    {
+      "id": "ww-79b8f00ae26d86ef4a7b",
+      "game": "ww",
+      "type": "event",
+      "title": "동기화 시뮬레이션",
+      "start": "2027-01-14T11:00",
+      "end": "2027-02-01T04:59",
+      "url": "https://game.naver.com/lounge/WutheringWaves/board/detail/8612010",
+      "source": "ww-official",
+      "preview": false,
+      "note": "",
+      "code": "",
+      "done": false,
+      "fromPatch": true
     },
     {
       "game": "ww",
@@ -206,6 +268,21 @@
       "id": "ww-eb89f31a9a6ba2ae01a2",
       "image": "./data/ww-banners/intro-ad64c4aba178d30d9bbd.webp",
       "imageKind": "preview"
+    },
+    {
+      "id": "ww-1eb94bff3843039e9857",
+      "game": "ww",
+      "type": "event",
+      "title": "조수 탐험 · 버팔로 산맥",
+      "start": "2027-01-21T05:00",
+      "end": "2027-02-01T04:59",
+      "url": "https://game.naver.com/lounge/WutheringWaves/board/detail/8612010",
+      "source": "ww-official",
+      "preview": false,
+      "note": "",
+      "code": "",
+      "done": false,
+      "fromPatch": true
     }
   ]
 }
