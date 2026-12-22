@@ -99,6 +99,20 @@
       "imageKind": "official-card"
     },
     {
+      "id": "ww-75fede65a6ccda233217",
+      "game": "ww",
+      "type": "event",
+      "title": "4.0 버전 라이브 드롭스 이벤트",
+      "start": "2026-12-22T12:00",
+      "end": "2027-01-19T11:59",
+      "url": "https://game.naver.com/lounge/WutheringWaves/board/detail/8612468",
+      "source": "ww-official",
+      "preview": false,
+      "note": "",
+      "code": "",
+      "done": false
+    },
+    {
       "id": "ww-7c05acc4a9d8a2377409",
       "game": "ww",
       "type": "pickup",
