@@ -67,16 +67,22 @@ def period(body,updates):
     if start and start<end:return start,end
 
 EVENT_HEADING=re.compile(r'(?m)^[ \t]*[\[「]([^\]」\n]{1,100})[\]」][^\n]{0,60}이벤트[ \t]*$')
+def classify_event(row,heading):
+    # Match event types only, never incidental instructions in the description.
+    if re.search(r'출석\s*(?:체크|이벤트|보상|선물)|누적\s*출석|(?:로그인|접속)\s*(?:시\s*)?(?:보상|선물|이벤트)',heading):
+        row['attendance']=True
+    return row
+
 def patch_events(pid,body,updates):
     heads=list(EVENT_HEADING.finditer(body))
     for idx,h in enumerate(heads):
         block=body[h.end():heads[idx+1].start() if idx+1<len(heads) else None]
-        block=re.split(r'(?m)^[ \t]*✦[^✦\n]+✦[ \t]*$',block,1)[0]
+        block=re.split(r'(?m)^[ \t]*✦(?!이벤트\s*기간)[^✦\n]+✦[ \t]*$',block,1)[0]
         if '영구 오픈' in block and not PERIOD.search(block):continue
         dates=period(block,updates)
         if not dates:continue
         name=h[1].strip()
-        yield item(pid,'event',name,*dates,key=pid+'|'+normalized(name),) | {'fromPatch':True}
+        yield classify_event(item(pid,'event',name,*dates,key=pid+'|'+normalized(name)) | {'fromPatch':True},h[0])
 
 def parse(pid,title,body,updates):
     heads=list(HEAD.finditer(body))
@@ -104,7 +110,7 @@ def parse(pid,title,body,updates):
     if dates and '이벤트' in title and '커뮤니티' not in title:
         label=re.search(r'[「\[]([^」\]\n]+)[」\]]',title)
         name=label[1] if label else title.split('|')[-1].strip()
-        yield item(pid,'event',name,*dates,key=pid),''
+        yield classify_event(item(pid,'event',name,*dates,key=pid),title),''
 
 def photo(url,kind,key):
     from pickup_banner_store import download
@@ -132,7 +138,9 @@ def merge(rows,row):
         for old in rows.values():
             if old.get('type')!='event' or normalized(old['title'])!=normalized(row['title']):continue
             if old['start'][:10]!=row['start'][:10] and old['end'][:10]!=row['end'][:10]:continue
-            if row.get('fromPatch') and not old.get('fromPatch'):return old
+            if row.get('fromPatch') and not old.get('fromPatch'):
+                if row.get('attendance'):old['attendance']=True
+                return old
             row['id']=old['id']
             row.setdefault('fromPatch',False)
             break
@@ -169,7 +177,7 @@ def discord():
         headers={'Authorization':'Bot '+token,'User-Agent':'DiscordBot (https://github.com/klurang/Gametracker, 1.0)'})
     with urllib.request.urlopen(request,timeout=15) as response:messages=json.load(response)
     doc=read(DATA,{})
-    events=[e for e in doc['events'] if e['type']=='event' and e['end'][:10]>=dt.datetime.now(KST).date().isoformat()]
+    events=[e for e in doc['events'] if e['type']=='event' and not e.get('attendance') and e['end'][:10]>=dt.datetime.now(KST).date().isoformat()]
     posts=list(candidates(messages))
     added=0
     for e in events:
@@ -355,6 +363,10 @@ def test():
         for e in seq:merge(saved,dict(e))
         assert len(saved)==2 and any(e['url']==POST+'8' for e in saved.values())
     periods='✦이벤트 기간✦\n4.0 버전 업데이트 후 ~ 2027년 1월 14일 10:59'
+    for label in ('7일 출석 체크','기간 한정 출석 체크','누적 출석','로그인 보상','접속 보상','미니','전투','탐색 의뢰'):
+        heading='[다음 버전] '+label+' 이벤트'
+        for e in (next(patch_events('1',compact(heading+'\n'+periods),updates)),next(parse('2',heading,periods,updates))[0]):
+            assert bool(e.get('attendance'))==(label not in ('미니','전투','탐색 의뢰'))
     def section(name,kind='캐릭터',tag='이벤트'):
         return f'\n[배너] {kind} {tag} 튜닝\nIMAGE https://nng-phinf.pstatic.net/{name}.png\n이벤트 기간 동안 5성 {kind} 「{name}」, 4성 캐릭터 「루미」\n'+periods+'\n'
     body=section('에이메스')+section('무기','무기')+section('모니에')
