@@ -9,6 +9,7 @@ import time
 import urllib.request
 from pathlib import Path
 import version_calendar as vc
+import ww_event_art as event_art
 from zoneinfo import ZoneInfo
 import pickup_kind as tags
 
@@ -181,13 +182,13 @@ def discord():
     posts=list(candidates(messages))
     added=0
     for e in events:
-        if e.get('image'):continue
+        if e.get('image') and e.get('imageKind')!=event_art.TEMP:continue
         key=normalized(e['title'])
         matches=[(url,pid) for text,url,pid in posts if len(key)>=3 and key in text and
                  sum(normalized(r['title']) in text for r in events)==1]
         if len(matches)!=1:continue
         url,pid=matches[0]
-        try:e.update(image=photo(url,'event',e['id']),imageSource='https://x.com/WW_KR_Official/status/'+pid)
+        try:e.update(image=photo(url,'event',e['id']),imageKind='official-event',imageSource='https://x.com/WW_KR_Official/status/'+pid)
         except Exception as ex:
             print('WW Discord image failed',type(ex).__name__)
             continue
@@ -243,6 +244,7 @@ def profile(title):
     if m and ('뒤얽힌 별들' in title or '——' in title):return m[1].strip()
 
 def run():
+    started=time.monotonic()
     from playwright.sync_api import sync_playwright
     doc=read(DATA,{'schema':1,'game':'ww','events':[],'mode':'automatic'})
     cache=read(CACHE,{'posts':{},'profiles':PROFILES.copy(),'art':{}})
@@ -256,15 +258,18 @@ def run():
         links=listing(page,'28')
         try:
             notice=listing(page,'1')
-            links.update({i:t for i,t in notice.items() if vc.kind(t) or DROPS.search(t)})
+            links.update({i:t for i,t in notice.items() if event_art.INTRO.match(t) or vc.kind(t) or DROPS.search(t)})
         except Exception as ex:print('WW patch list unavailable',type(ex).__name__)
-        ids=[i for i,t in links.items() if (vc.kind(t) or DROPS.search(t) or re.search(r'점검|이벤트|캐릭터.*튜닝',t)) and not re.search(r'커뮤니티|댓글 이벤트|^「[^」]+」 무기',t)]
+        ids=[i for i,t in links.items() if (event_art.INTRO.match(t) or vc.kind(t) or DROPS.search(t) or re.search(r'점검|이벤트|캐릭터.*튜닝',t)) and not re.search(r'커뮤니티|댓글 이벤트|^「[^」]+」 무기',t)]
         if not ids:raise RuntimeError('WW Lounge board returned no eligible notices')
         try:
             for pid,title in listing(page,'11').items():
                 if name:=profile(title):cache['profiles'][name]=pid
         except Exception as ex:print('WW profiles unavailable',type(ex).__name__);errors+=1
-        if today<='2027-02-01':ids.extend(INITIAL)
+        if today<='2027-02-01':ids.extend(INITIAL+['8602997'])
+        for pid,record in cache['posts'].items():
+            if event_art.INTRO.match(record['title']) and time.time()-record.get('firstSeen',record['checked'])<75*86400:
+                ids.append(pid)
         ids.extend(r['url'].split('/')[-1] for r in rows.values() if r.get('url','').startswith(POST) and r.get('end','')[:10]>=today)
         posts={}
         budget=[2,time.monotonic()+155]
@@ -273,7 +278,7 @@ def run():
             try:
                 if not record or (vc.kind(record.get('title',''))=='patch' and not record.get('eventFormat')) or time.time()-record['checked']>21600 or record.get('label')!=links.get(pid):
                     title,body=notice_read(page,pid,links.get(pid,''),budget)
-                    record=dict(title=title,body=body,eventFormat=1,checked=int(time.time()),label=links.get(pid))
+                    record=dict(title=title,body=body,firstSeen=record.get("firstSeen",int(time.time())),eventFormat=1,checked=int(time.time()),label=links.get(pid))
                     cache['posts'][pid]=record
                 posts[pid]=record
             except Exception as ex:
@@ -292,7 +297,7 @@ def run():
                 batch=list(patch_events(pid,r['body'],updates))
                 print('WW patch events',pid,len(batch))
                 for row in batch:
-                    merge(rows,row)
+                    merge(rows,row)["patchVersion"]=vc.version(r["title"])
                     count+=1
                 continue
             if vc.kind(r['title'])=='preview':continue
@@ -324,6 +329,10 @@ def run():
             if name in cache['art'] and e.get('imageKind')!='official-card':
                 e.update(image=cache['art'][name],imageKind='preview')
         browser.close()
+    try:
+        event_art.decorate(rows.values(),posts,cache,today,ROOT,POST,IMG,hashid,min(started+300,time.monotonic()+80))
+    except Exception as ex:
+        print('WW temporary art unavailable',type(ex).__name__,str(ex)[:100])
     cache['posts']={pid:{**r,'body':compact(r['body'])} for pid,r in posts.items()}
     if not count and not updates:raise RuntimeError('WW no recognized schedules')
     tags.classify(rows.values(),doc['events'])
