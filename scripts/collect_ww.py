@@ -65,6 +65,18 @@ def period(body,updates):
     end=stamp(p[2])
     if start and start<end:return start,end
 
+EVENT_HEADING=re.compile(r'(?m)^[ \t]*[\[「]([^\]」\n]{1,100})[\]」][^\n]{0,60}이벤트[ \t]*$')
+def patch_events(pid,body,updates):
+    heads=list(EVENT_HEADING.finditer(body))
+    for idx,h in enumerate(heads):
+        block=body[h.end():heads[idx+1].start() if idx+1<len(heads) else None]
+        block=re.split(r'(?m)^[ \t]*✦[^✦\n]+✦[ \t]*$',block,1)[0]
+        if '영구 오픈' in block and not PERIOD.search(block):continue
+        dates=period(block,updates)
+        if not dates:continue
+        name=h[1].strip()
+        yield item(pid,'event',name,*dates,key=pid+'|'+normalized(name),) | {'fromPatch':True}
+
 def parse(pid,title,body,updates):
     heads=list(HEAD.finditer(body))
     if '튜닝' in title or heads:
@@ -110,6 +122,14 @@ def photo(url,kind,key):
     return './data/ww-banners/'+path.name
 
 def merge(rows,row):
+    if row['type']=='event':
+        for old in rows.values():
+            if old.get('type')!='event' or normalized(old['title'])!=normalized(row['title']):continue
+            if old['start'][:10]!=row['start'][:10] and old['end'][:10]!=row['end'][:10]:continue
+            if row.get('fromPatch') and not old.get('fromPatch'):return old
+            row['id']=old['id']
+            row.setdefault('fromPatch',False)
+            break
     prior=rows.get(row['id']) or tags.previous_round_item(rows.values(),row) or {}
     if prior:
         row=tags.reconcile(prior,row)
@@ -237,9 +257,9 @@ def run():
         for pid in dict.fromkeys(ids):
             record=cache['posts'].get(pid,{})
             try:
-                if not record or time.time()-record['checked']>21600 or record.get('label')!=links.get(pid):
+                if not record or (vc.kind(record.get('title',''))=='patch' and not record.get('eventFormat')) or time.time()-record['checked']>21600 or record.get('label')!=links.get(pid):
                     title,body=notice_read(page,pid,links.get(pid,''),budget)
-                    record=dict(title=title,body=body,checked=int(time.time()),label=links.get(pid))
+                    record=dict(title=title,body=body,eventFormat=1,checked=int(time.time()),label=links.get(pid))
                     cache['posts'][pid]=record
                 posts[pid]=record
             except Exception as ex:
@@ -254,7 +274,14 @@ def run():
         count=0
         for pid,r in sorted(posts.items(),key=lambda p:int(p[0])):
             vc.offer('ww',r['title'],r['body'],POST+pid,IMG.findall(r['body']))
-            if vc.kind(r['title']) in ('patch','preview'):continue
+            if vc.kind(r['title'])=='patch':
+                batch=list(patch_events(pid,r['body'],updates))
+                print('WW patch events',pid,len(batch))
+                for row in batch:
+                    merge(rows,row)
+                    count+=1
+                continue
+            if vc.kind(r['title'])=='preview':continue
             found=list(parse(pid,r['title'],r['body'],updates))
             if '캐릭터' in r['title'] and '튜닝' in r['title'] and any(not url for _,url in found):
                 print('WW missing card',pid);errors+=1
@@ -298,7 +325,7 @@ def compact(body):
     lines=[]
     for line in body.splitlines():
         t=line.strip()
-        if HEAD.fullmatch(t) or IMG.fullmatch(t) or re.search(r'점검\s*시간|이벤트\s*기간|\d+년\s*\d+월|버전\s*업데이트\s*후',t):
+        if EVENT_HEADING.fullmatch(t) or t.startswith('✦') and t.endswith('✦') or HEAD.fullmatch(t) or IMG.fullmatch(t) or re.search(r'점검\s*시간|이벤트\s*기간|\d+년\s*\d+월|버전\s*업데이트\s*후',t):
             lines.append(t[:1000])
         elif m:=re.search(r'5\s*성\s*캐릭터\s*「[^」]+」|\d+\.\d+\s*버전\s*「[^」]+」',t):
             lines.append(m[0])
@@ -308,6 +335,14 @@ def test():
     u=update('8585476','4.0 버전 업데이트 점검 사전 공지','✦업데이트 점검 시간: 2026년 12월 22일 05:00 ~ 2026년 12월 22일 12:00')
     assert u['end']=='2026-12-22T12:00'
     updates={'4.0':u['end']}
+    sample='[가] 미니 이벤트\n✦이벤트 기간: 4.0 버전 업데이트 후 ~ 2027년 2월 1일 12:59\n[나] 탐색 이벤트\n✦오픈 시간: 4.0 버전 업데이트 후 영구 오픈\n[다] 출석 이벤트\n✦이벤트 기간: 2027년 1월 14일 11:00 ~ 2027년 2월 1일 04:59'
+    patch=list(patch_events('7',compact(sample),updates))
+    assert [e['title'] for e in patch]==['가','다']
+    individual=item('8','event','가',patch[0]['start'],patch[0]['end'],key='8')
+    for seq in ([individual,*patch],[*patch,individual]):
+        saved={}
+        for e in seq:merge(saved,dict(e))
+        assert len(saved)==2 and any(e['url']==POST+'8' for e in saved.values())
     periods='✦이벤트 기간✦\n4.0 버전 업데이트 후 ~ 2027년 1월 14일 10:59'
     def section(name,kind='캐릭터',tag='이벤트'):
         return f'\n[배너] {kind} {tag} 튜닝\nIMAGE https://nng-phinf.pstatic.net/{name}.png\n이벤트 기간 동안 5성 {kind} 「{name}」, 4성 캐릭터 「루미」\n'+periods+'\n'
