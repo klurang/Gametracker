@@ -34,7 +34,9 @@
           "done": false,
           "preview": true
         },
-        "link": "preview"
+        "link": "preview",
+        "maintenanceEnd": "2026-12-23T12:00",
+        "pending": "https://nte.perfectworld.com/kr/article/news/gamenews/20261221/265738.html"
       }
     },
     "silver": {
