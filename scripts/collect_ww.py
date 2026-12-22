@@ -20,7 +20,8 @@ POST=BASE+'detail/'
 CHANNEL='1584596814332563596'
 KST=ZoneInfo('Asia/Seoul')
 HEAD=re.compile(r'(?m)^\s*\[[^\]\n]+\]\s*(캐릭터|무기)\s*(이벤트|콜라보)\s*튜닝[ \t]*$')
-DATE=r'\d{4}년\s*\d+월\s*\d+일\s*(?:\([월화수목금토일]\)\s*)?\d{1,2}:\d{2}'
+DROPS=re.compile(r'드롭스|\bdrops\b',re.I)
+DATE=r'\d{4}(?:년\s*\d+월\s*\d+일|[./-]\d{1,2}[./-]\d{1,2})\s*(?:\([월화수목금토일]\)\s*)?\d{1,2}:\d{2}'
 PERIOD=re.compile(r'이벤트\s*기간[\s✦:：]*('+DATE+r'|\d+\.\d+\s*버전\s*업데이트\s*후)\s*[~～∼]\s*('+DATE+')')
 IMG=re.compile(r'(?m)^IMAGE (https://nng-phinf\.pstatic\.net/\S+)')
 # Public notices and introduction posts verified before this feed was installed.
@@ -95,6 +96,11 @@ def parse(pid,title,body,updates):
             yield row,images[0] if images else ''
         return
     dates=period(body,updates)
+    if dates and DROPS.search(title) and '커뮤니티' not in title:
+        version=vc.version(title)
+        name=(version+' 버전 ' if version else '')+'라이브 드롭스 이벤트'
+        yield item(pid,'event',name,*dates,key=pid),''
+        return
     if dates and '이벤트' in title and '커뮤니티' not in title:
         label=re.search(r'[「\[]([^」\]\n]+)[」\]]',title)
         name=label[1] if label else title.split('|')[-1].strip()
@@ -242,9 +248,9 @@ def run():
         links=listing(page,'28')
         try:
             notice=listing(page,'1')
-            links.update({i:t for i,t in notice.items() if vc.kind(t)})
+            links.update({i:t for i,t in notice.items() if vc.kind(t) or DROPS.search(t)})
         except Exception as ex:print('WW patch list unavailable',type(ex).__name__)
-        ids=[i for i,t in links.items() if (vc.kind(t) or re.search(r'점검|이벤트|캐릭터.*튜닝',t)) and not re.search(r'커뮤니티|댓글 이벤트|^「[^」]+」 무기',t)]
+        ids=[i for i,t in links.items() if (vc.kind(t) or DROPS.search(t) or re.search(r'점검|이벤트|캐릭터.*튜닝',t)) and not re.search(r'커뮤니티|댓글 이벤트|^「[^」]+」 무기',t)]
         if not ids:raise RuntimeError('WW Lounge board returned no eligible notices')
         try:
             for pid,title in listing(page,'11').items():
@@ -325,13 +331,18 @@ def compact(body):
     lines=[]
     for line in body.splitlines():
         t=line.strip()
-        if EVENT_HEADING.fullmatch(t) or t.startswith('✦') and t.endswith('✦') or HEAD.fullmatch(t) or IMG.fullmatch(t) or re.search(r'점검\s*시간|이벤트\s*기간|\d+년\s*\d+월|버전\s*업데이트\s*후',t):
+        if re.search(DATE,t) or EVENT_HEADING.fullmatch(t) or t.startswith('✦') and t.endswith('✦') or HEAD.fullmatch(t) or IMG.fullmatch(t) or re.search(r'점검\s*시간|이벤트\s*기간|\d+년\s*\d+월|버전\s*업데이트\s*후',t):
             lines.append(t[:1000])
         elif m:=re.search(r'5\s*성\s*캐릭터\s*「[^」]+」|\d+\.\d+\s*버전\s*「[^」]+」',t):
             lines.append(m[0])
     return '\n'.join(lines)
 
 def test():
+    drops='⏰이벤트 기간\n2026.12.22(화) 12:00 ~ 2027.01.19(화) 11:59 (KST)'
+    title='🎥 『명조:워더링 웨이브』 4.0 버전 라이브 드롭스 이벤트'
+    for text in [drops,compact(drops)]:
+        e=next(parse('8612468',title,text,{}))[0]
+        assert (e['title'],e['start'],e['end'])==('4.0 버전 라이브 드롭스 이벤트','2026-12-22T12:00','2027-01-19T11:59')
     u=update('8585476','4.0 버전 업데이트 점검 사전 공지','✦업데이트 점검 시간: 2026년 12월 22일 05:00 ~ 2026년 12월 22일 12:00')
     assert u['end']=='2026-12-22T12:00'
     updates={'4.0':u['end']}
