@@ -62,6 +62,15 @@
       "width": 914
     }
   },
+  "eventEntries": {
+    "ww:event:ww-2120632de1e0adae5515": {
+      "height": 397,
+      "kind": "event",
+      "sha256": "a541fda9f6bce18d55555963b2900616065390be098c05258dd01233d2b995aa",
+      "url": "./data/pickup-banners/ww/event-32b65c112bf9a86e.webp",
+      "width": 699
+    }
+  },
   "manualEntries": {},
   "schema": 1
 }
