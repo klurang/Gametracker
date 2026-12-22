@@ -27,16 +27,15 @@
           "title": "1.6 버전 「인형의 아름다운 소원」",
           "start": "2026-12-23",
           "end": "",
-          "url": "https://www.youtube.com/watch?v=-RxSHNpIW6Y",
+          "url": "https://nte.perfectworld.com/kr/article/news/gamenews/20261221/265738.html",
           "code": "",
           "note": "",
           "source": "nte-official",
           "done": false,
-          "preview": true
+          "preview": false
         },
-        "link": "preview",
-        "maintenanceEnd": "2026-12-23T12:00",
-        "pending": "https://nte.perfectworld.com/kr/article/news/gamenews/20261221/265738.html"
+        "link": "patch",
+        "maintenanceEnd": "2026-12-23T12:00"
       }
     },
     "silver": {
