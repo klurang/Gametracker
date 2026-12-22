@@ -58,7 +58,11 @@
       "note": "",
       "code": "",
       "done": false,
-      "fromPatch": false
+      "fromPatch": false,
+      "patchVersion": "4.0",
+      "image": "./data/ww-banners/event-preview-96f00d8e7869c5af6124.webp",
+      "imageKind": "lounge-event-preview",
+      "imageSource": "https://game.naver.com/lounge/WutheringWaves/board/detail/8602997"
     },
     {
       "id": "ww-27489eaa858447fe5588",
@@ -147,7 +151,9 @@
       "note": "",
       "code": "",
       "done": false,
-      "fromPatch": true
+      "fromPatch": true,
+      "attendance": true,
+      "patchVersion": "4.0"
     },
     {
       "id": "ww-dcfadbb82ce4d88a7ea1",
@@ -200,7 +206,11 @@
       "note": "",
       "code": "",
       "done": false,
-      "fromPatch": true
+      "fromPatch": true,
+      "patchVersion": "4.0",
+      "image": "./data/ww-banners/event-preview-9c4a88f3a5f47071666b.webp",
+      "imageKind": "lounge-event-preview",
+      "imageSource": "https://game.naver.com/lounge/WutheringWaves/board/detail/8602997"
     },
     {
       "game": "ww",
@@ -233,7 +243,9 @@
       "note": "",
       "code": "",
       "done": false,
-      "fromPatch": true
+      "fromPatch": true,
+      "attendance": true,
+      "patchVersion": "4.0"
     },
     {
       "id": "ww-79b8f00ae26d86ef4a7b",
@@ -248,7 +260,11 @@
       "note": "",
       "code": "",
       "done": false,
-      "fromPatch": true
+      "fromPatch": true,
+      "patchVersion": "4.0",
+      "image": "./data/ww-banners/event-preview-795ca77b24432299a1ec.webp",
+      "imageKind": "lounge-event-preview",
+      "imageSource": "https://game.naver.com/lounge/WutheringWaves/board/detail/8602997"
     },
     {
       "game": "ww",
@@ -299,7 +315,11 @@
       "note": "",
       "code": "",
       "done": false,
-      "fromPatch": true
+      "fromPatch": true,
+      "patchVersion": "4.0",
+      "image": "./data/ww-banners/event-preview-6580b26aa08e82505ba0.webp",
+      "imageKind": "lounge-event-preview",
+      "imageSource": "https://game.naver.com/lounge/WutheringWaves/board/detail/8602997"
     }
   ]
 }
