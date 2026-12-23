@@ -4,80 +4,59 @@
     "811ca19e99d1848f21d4b907011256dbdca2ef79f1b93b8a71b911e939784366": {
       "id": "230",
       "title": "<실버 팰리스> 정식 출시 프리뷰 특별 방송 정보 총정리",
-      "checked": 1797981870.879259
+      "checked": 1798007059.8808653
     },
     "38c7eff61a538d812eaefbb90f59cfc2a8b1148683157ef5e1060cd2f41169b7": {
       "id": "27",
       "title": "「동일률 테스트」 테스트 소식 & 주요 보상 안내",
-      "checked": 1797981870.8792522
+      "checked": 1798007059.8808582
     },
     "347a042982c14f89dd806a387c41bd90e376c8987d0422183035c0b080248abd": {
       "id": "282",
       "title": "「탐정의 지령」 안내",
-      "checked": 1797981870.8792453
+      "checked": 1798007059.8808508
     },
     "a5cf5b10a30036727031e74d16a8f89d19c9696d7b42c012a94f7ea457f284b5": {
       "id": "270",
       "title": "특가 패키지 신규 일람",
-      "checked": 1797981870.8792377
+      "checked": 1798007059.8808427
     },
     "c58f819870e6ecb0b6c9cc31728df5ac8b32389781756ca5a66498cb2351afdd": {
       "id": "210",
       "title": "버전 일정표",
-      "checked": 1797981870.879229
+      "checked": 1798007059.8808346
     },
     "0f663f98b5114ca9baca9fd1c24e849ed23c54aa49e12ac711da20a67009eeb7": {
       "id": "306",
       "title": "「별을 줍는 밤」 이벤트 안내",
-      "checked": 1797981870.87922
+      "checked": 1798007059.8808253
     },
     "ec1eb7e217eb239dd786fcc09bb745a32b4285a340cae6ddb6a7393f9243f2ff": {
       "id": "258",
       "title": "「개미의 복수」 기간 한정 공연 오프닝",
-      "checked": 1797981870.8792071
+      "checked": 1798007059.880813
     },
     "839811de57589711bc9f540f762c02097eba17245864530110d4eec29e5d06fb": {
       "id": "294",
       "title": "「그녀의 마음, 용광로」 기간 한정 독백 오프닝",
-      "checked": 1797981870.879186
+      "checked": 1798007059.8807912
     }
   },
   "details": {
-    "244": {
-      "checked": 1797989090.5859537,
-      "rows": [
-        {
-          "id": "silver-146a13a5dd7e825b804f",
-          "game": "silver",
-          "type": "update",
-          "title": "1.0 버전 정식 출시",
-          "start": "2026-12-14T12:00",
-          "end": "",
-          "url": "https://silverpalace.elementagames.com/ko-kr/newsDetail?id=244",
-          "source": "silver-official",
-          "code": "",
-          "note": "",
-          "done": false,
-          "preview": false
-        }
-      ],
-      "scopedTags": true,
-      "releaseChecked": true
-    },
     "27": {
-      "checked": 1797981890.2141173,
+      "checked": 1798007076.6598322,
       "rows": [],
       "scopedTags": true,
       "releaseChecked": true
     },
     "210": {
-      "checked": 1797981888.8328342,
+      "checked": 1798007075.108431,
       "rows": [],
       "scopedTags": true,
       "releaseChecked": true
     },
     "258": {
-      "checked": 1797981879.7438028,
+      "checked": 1798007066.336015,
       "rows": [
         {
           "id": "silver-1057b025ac1ca3dde551",
@@ -101,13 +80,13 @@
       "releaseChecked": true
     },
     "270": {
-      "checked": 1797981878.146381,
+      "checked": 1798007065.1928256,
       "rows": [],
       "scopedTags": true,
       "releaseChecked": true
     },
     "282": {
-      "checked": 1797981876.5245464,
+      "checked": 1798007064.117989,
       "rows": [
         {
           "id": "silver-b521d682323837ac412b",
@@ -131,13 +110,13 @@
       "releaseChecked": true
     },
     "294": {
-      "checked": 1797981874.8281646,
+      "checked": 1798007063.034501,
       "rows": [],
       "scopedTags": true,
       "releaseChecked": true
     },
     "306": {
-      "checked": 1797981873.4139163,
+      "checked": 1798007062.0421898,
       "rows": [
         {
           "id": "silver-d4c960c719b89a6f7aa7",
@@ -155,6 +134,27 @@
           "image": "https://s.elementagames.com/official/image/20261209/695f90b569ae4765aa27d301ed882013.png",
           "imageSource": "https://silverpalace.elementagames.com/ko-kr/newsDetail?id=306",
           "imageKind": "official-card"
+        }
+      ],
+      "scopedTags": true,
+      "releaseChecked": true
+    },
+    "244": {
+      "checked": 1797989090.5859537,
+      "rows": [
+        {
+          "id": "silver-146a13a5dd7e825b804f",
+          "game": "silver",
+          "type": "update",
+          "title": "1.0 버전 정식 출시",
+          "start": "2026-12-14T12:00",
+          "end": "",
+          "url": "https://silverpalace.elementagames.com/ko-kr/newsDetail?id=244",
+          "source": "silver-official",
+          "code": "",
+          "note": "",
+          "done": false,
+          "preview": false
         }
       ],
       "scopedTags": true,
