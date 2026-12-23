@@ -1,5 +1,13 @@
 {
   "posts": {
+    "8618056": {
+      "title": "✍흑과 백의 경계를 거니는 「욕망의 수확자」——퀴즈 이벤트",
+      "body": "IMAGE https://nng-phinf.pstatic.net/MjAyNjEyMjNfMjky/MDAxNzk4MDA1OTgyNjc2.gaQWyriqiYG6reNA26Ifd0VqtAhZ4BqhLWOIaL6FoV0g.f-XH4H3G1gexowRyeIdI97NcBDowQu5TnFNztxxokKMg.JPEG/%EC%95%88%EB%82%98.jpg?type=w1678\n⏰이벤트 기간\n2026년 12월 23일(수) ~ 2026년 12월 29일(화)\n2027년 1월 6일(수)",
+      "firstSeen": 1798025070,
+      "eventFormat": 1,
+      "checked": 1798025070,
+      "label": "✍흑과 백의 경계를 거니는 「욕망의 수확자」——퀴즈 이벤트"
+    },
     "8612937": {
       "title": "🎨팬아트 공모전 이벤트 \"저물어 가는 고향, 아물지 않은 상처\"가 시작되었습니다!",
       "body": "IMAGE https://nng-phinf.pstatic.net/MjAyNjEyMjJfMjI4/MDAxNzk3OTEyNTY5NDEz.hbixheyvMycu8rjRItayrdMyP8p8lK80FB1y7b50pbgg.vVwcrhxLsdftH1g0ibOeW76pV8ax_gLZQnNWZs_p88Ig.JPEG/KR2.jpg?type=w1678\nIMAGE https://nng-phinf.pstatic.net/MjAyNjEyMjJfMjMy/MDAxNzk3OTEzMTY4NjA1.KAJ2K3pKBavh40JWe8aRDkSbnndGfgwwSuIwXiahNo8g.xsDKtkcYsn-jq3LlQGyOdzgjWbIGUCJF75iW0KmbIRIg.JPEG/KR3.jpg?type=w1678\nIMAGE https://nng-phinf.pstatic.net/MjAyNjEyMjJfMTMy/MDAxNzk3OTEzMjc0NDIy.SlTNWp9ARagOIp4lKseav8oETJdfSIW_esaUuVtlSykg.-mWnMDeQg5Svyj9JP-y4zw_vtLFjB8bwVhwHxmEq0d4g.JPEG/KR4.jpg?type=w1678\n※2026년 12월 21일 이전에 성인 조건을 충족하고 독립 행동 능력을 갖추어야 하며, 만일 미성년자인 창작자가 신청 시 부모나 보호자의 동의 하에 참여한 것으로 간주됩니다.",
@@ -109,7 +117,8 @@
     "릴리": "8296878",
     "쇄명": "8109369",
     "여우의 별자리": "8104917",
-    "경연": "8156786"
+    "경연": "8156786",
+    "퀴즈 이벤트": "8618056"
   },
   "art": {
     "안나": "./data/ww-banners/intro-08e7b14c072cf68cab13.webp",
