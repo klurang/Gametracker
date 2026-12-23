@@ -114,7 +114,8 @@
       "preview": false,
       "note": "",
       "code": "",
-      "done": false
+      "done": false,
+      "fromPatch": false
     },
     {
       "id": "ww-75fede65a6ccda233217",
