@@ -103,6 +103,20 @@
       "imageKind": "official-card"
     },
     {
+      "id": "ww-558b8654db81a8bfd3af",
+      "game": "ww",
+      "type": "event",
+      "title": "솔라리스 복귀 초대",
+      "start": "2026-12-22T12:00",
+      "end": "2027-02-02T00:59",
+      "url": "https://game.naver.com/lounge/WutheringWaves/board/detail/8615937",
+      "source": "ww-official",
+      "preview": false,
+      "note": "",
+      "code": "",
+      "done": false
+    },
+    {
       "id": "ww-75fede65a6ccda233217",
       "game": "ww",
       "type": "event",
