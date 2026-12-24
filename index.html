@@ -773,7 +773,23 @@ async function refreshNews(){if(location.protocol==='file:')return;try{const r=a
 let homeSlides={pickup:0,event:0};
 let homeSlideTimers={pickup:0,event:0};
 function overviewPickupActive(e,now=Date.now()){return e.type==='pickup'&&!(e.game==='silver'&&e.preview)&&!e.done&&(!e.start||localK(e.start)<=now)&&(!e.end||scheduleEnd(e)>now)}
-function showScheduledEvent(e){if(e.game==='nte'&&e.type==='event'&&e.source==='nte-official'&&/^시즌\s*선물$/.test((e.title||'').trim()))return false;if(e.game==='ww'&&e.type==='event'&&e.source==='ww-official'&&(e.attendance===true||(e.title==='광야의 선물'&&e.start?.slice(0,10)==='2026-12-22')||(e.title==='껍질 속에서 꾸는 꿈'&&e.start?.slice(0,10)==='2027-01-14')))return false;return !(e.game==='azur'&&e.type==='event'&&e.source==='azur-official'&&!e.end)}
+function showScheduledEvent(e){
+ if(e.type!=='event')return true;
+ const name=(e.title||'').replace(/\s+/g,'');
+ if(e.game&&e.source===e.game+'-official'){
+  if(e.attendance===true)return false;
+  if(!/드롭스|drops/i.test(name)&&/출석(?:체크|일수|이벤트|보상|선물|부)|누적출석|(?:로그인|접속)(?:시)?(?:보상|선물|이벤트)|(?:누적)?\d+일(?:간)?(?:로그인|접속)|check-?in(?:event|reward)|dailylogin/i.test(name))return false;
+  if(e.game==='azur'&&/\/news\/event\/(3586586|3600460)$/.test(e.url||''))return false;
+ }
+ if(e.game==='nte'&&e.source==='nte-official'){
+  if(name==='시즌선물'||e.topUpEvent===true||/^스페셜아트토이$/.test(name)&&e.id==='nte-d7e563a3686ca50b267e')return false;
+ }
+ if(e.game==='ww'&&e.source==='ww-official'){
+  if(e.returnEvent===true||/복귀(?:유저|이용자|방랑자|초대|이벤트|지원|혜택|보상|자전용)/.test(name))return false;
+  if((name==='광야의선물'&&e.start?.slice(0,10)==='2026-12-22')||(name==='껍질속에서꾸는꿈'&&e.start?.slice(0,10)==='2027-01-14'))return false;
+ }
+ return !(e.game==='azur'&&e.source==='azur-official'&&!e.end)
+}
 function overviewSlideItems(type,now=Date.now()){return state.events.filter(e=>showScheduledEvent(e)&&visible(e.game)&&e.type===type&&!e.done&&(!e.end||scheduleEnd(e)>now)&&(type!=='pickup'||overviewPickupActive(e,now))).sort(type==='pickup'?pickupOrder:(a,b)=>Number(!!a.start&&localK(a.start)>now)-Number(!!b.start&&localK(b.start)>now)||(a.end||a.start||'9999').localeCompare(b.end||b.start||'9999'))}
 function autoHomeSlides(){if(page!=='home'||filter!=='all'||document.hidden||sectionDrag||$('modal').classList.contains('open'))return;let now=Date.now();for(const panel of document.querySelectorAll('.overviewSlide[data-slide-type]')){let type=panel.dataset.slideType,items=overviewSlideItems(type,now),count=items.length;if(count!==Number(panel.dataset.slideCount)){homeSlides[type]=count?(homeSlides[type]||0)%count:0;homeSlideTimers[type]=now;panel.outerHTML=homeSlide(type,items);continue}if(count<2||singleSlideBusy(panel)||panel.matches(':hover')||panel.contains(document.activeElement)){homeSlideTimers[type]=now;continue}if(now-(homeSlideTimers[type]||0)<(type==='pickup'?3000:5000))continue;homeSlideTimers[type]=now;if(type==='pickup')singleSlideGo(panel,'homePickup',1);else{homeSlides[type]=((homeSlides[type]||0)+1)%count;panel.outerHTML=homeSlide(type,items)}}}
 
