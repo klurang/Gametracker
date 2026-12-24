@@ -1,21 +1,7 @@
 {
   "schema": 1,
-  "updated": "2026-12-24T21:24:19+09:00",
+  "updated": "2026-12-25T03:24:27+09:00",
   "items": [
-    {
-      "title": "Lumi: 안개 속 고양이",
-      "url": "https://www.inven.co.kr/webzine/calendar/game/14425",
-      "source": "INVEN",
-      "category": "출시 확정",
-      "image": "https://static.inven.co.kr/column/webzine3/gamelogo/2026/i1772738498.jpg",
-      "release": "2026-12-25",
-      "precision": "day",
-      "region": "",
-      "genre": "",
-      "platform": "PC, PS, SWITCH",
-      "subculture": false,
-      "verified": true
-    },
     {
       "title": "네크로맨서: 언데드 군단 RPG",
       "url": "https://www.inven.co.kr/webzine/calendar/game/14344",
@@ -209,6 +195,20 @@
       "region": "",
       "genre": "",
       "platform": "PC",
+      "subculture": false,
+      "verified": true
+    },
+    {
+      "title": "델브 서바이버즈: 던전 로그라이크",
+      "url": "https://www.inven.co.kr/webzine/calendar/game/14411",
+      "source": "INVEN",
+      "category": "출시 확정",
+      "image": "https://static.inven.co.kr/column/webzine3/gamelogo/2026/i1640805563.jpg",
+      "release": "2027-01-21",
+      "precision": "day",
+      "region": "",
+      "genre": "",
+      "platform": "SWITCH",
       "subculture": false,
       "verified": true
     }
