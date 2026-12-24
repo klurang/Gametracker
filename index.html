@@ -846,6 +846,28 @@ html[data-theme=light] .taskBandHead small{color:#606884}
  #main .gameLeftRail .gameDayPanel{height:71px}
  .game-dashboard #main .gameCompactCalendar{height:max(235px,calc(100svh - 340px))}
 }
+.taskMatrix{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(3,minmax(max-content,auto));min-height:min(607px,calc(var(--ui-vh,1vh)*100 - 290px));margin-top:16px;--divider:#343849}
+html[data-theme=light] .taskMatrix{--divider:#dfe3ee}
+.taskMatrix>.taskBand{min-width:0;margin:0;padding:16px 0 16px 20px;border:0}
+.taskMatrix>.taskBand:first-child{grid-row:1/4;padding:16px 20px 16px 0;border-right:1px solid var(--divider)}
+.taskMatrix>.taskBand:nth-child(n+3){border-top:1px solid var(--divider)}
+.taskMatrix .taskBand .taskMeter{margin:12px 0}
+.taskMatrix .taskBand .taskLine{grid-template-columns:minmax(0,1fr) 28px auto;gap:8px;padding:8px 4px;min-height:46px}
+.taskMatrix .taskCheck{display:flex;align-items:center;gap:12px;cursor:pointer;margin:0;padding:0;min-width:0;color:inherit;font:inherit}
+.taskCheck input{flex:none}
+.taskMatrix .taskCheck .taskname{line-height:1.45}
+.taskMatrix .taskLine.done .taskname{text-decoration:line-through}
+.taskMatrix .taskPencil{display:grid;place-items:center;padding:0;width:28px;height:28px;color:inherit;opacity:.62;border:none;background:transparent}
+.taskMatrix .taskPencil:hover{opacity:1;background:var(--track)}
+@media(max-width:900px){
+ .taskMatrix{display:block;min-height:0;margin-top:0}
+ .taskMatrix>.taskBand,.taskMatrix>.taskBand:first-child{padding:14px 0;border-right:0}
+ .taskMatrix>.taskBand+.taskBand{border-top:1px solid var(--divider)}
+ .taskMatrix .taskBand .taskLine{padding:8px 0;gap:4px}
+ .taskMatrix .taskCheck{gap:7px}
+ .taskMatrix .taskLine .taskReset{max-width:105px}
+}
+html body .taskMatrix .taskBand .taskLine:last-child{border-bottom:1px solid var(--rule)}
 </style>
 </head><body><svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute;pointer-events:none" aria-hidden="true"><defs><filter id="solidWhiteLogo" color-interpolation-filters="sRGB"><feComponentTransfer><feFuncR type="linear" slope="0" intercept="1"/><feFuncG type="linear" slope="0" intercept="1"/><feFuncB type="linear" slope="0" intercept="1"/><feFuncA type="linear" slope="1.55" intercept="0"/></feComponentTransfer></filter></defs></svg><header><div class="logo"><a class="homeLogo" href="#home" onclick="event.preventDefault();filter='all';go('home');window.scrollTo(0,0)" aria-label="GAMETRACKER 홈으로 이동">GAME<b>TRACKER</b></a><small style="font-size:10px;letter-spacing:1px;margin-left:10px" class="hideMobile">made by Kurang</small><small title="Dashboard fix" style="font-size:10px;opacity:.65;margin-left:8px">v2.25</small></div><div class="right"><button id="themeToggle" onclick="toggleTheme()" aria-label="화면 테마 전환"></button><button onclick="go('settings')" aria-label="설정">⚙</button></div></header><div id="wallpaperLayer" aria-hidden="true" hidden><img alt=""></div><div class="layout"><aside><nav id="nav"></nav><button type="button" id="myGamesAdd" class="myGamesAdd" onclick="openNav('games')" title="게임 추가" aria-label="MY GAMES - 게임 추가"><span>MY GAMES</span><span class="myGamesPlus" aria-hidden="true">+</span></button><div id="sidegames"></div></aside><main id="main"></main></div><div class="modal" id="modal"><div class="dialog" id="dialog"></div></div><input type="file" id="importfile" accept="application/json" hidden><script>
 const defaultIcons={"nte": "https://play-lh.googleusercontent.com/TGl3DdDbi4hty6ooOhEvv_2s5tkpGLbL6derP8y5hK-_Bw--Ve375b08ba9HHQ9ueRpoQ9oye1T_T24BJriLUmw=w240-h480", "azur": "https://play-lh.googleusercontent.com/3RQcMLdaNzl3OpgQPr3cnwwbFeVyZq_iE3bmh7cs9f9YUZnl07MtWxCcKAsfRhrt47DFFAl1IQvyp2CRYIyN1cY=w240-h480", "silver": "https://play-lh.googleusercontent.com/MtgEUppacG78tdQOmd8BfkKCNmK0XsMjO1BNU-cD4hfbbBU1vnfK0Iqieblr8n6eHoG4Ipmls4pUrL1_rQFxYw=w240-h480", "ww": "https://play-lh.googleusercontent.com/S4HjezIFmL17FpPu7Z8VzxZvFMABYUjfLkcrDSEKxpjCYIL3tWLQK76_16SDOTiZlVHm_KeoMawvC7BPcyW_=w240-h480", "zzz": "https://play-lh.googleusercontent.com/N8j-t_IXvDvqFzN3U_19OJPIyAHHgljwVa7TMyCYpdRXRykalU3HKq9u9oPnzDXEkUOX1yyuX16yuWNDrUC_Uw=w240-h480", "genshin": "https://play-lh.googleusercontent.com/YQqyKaXX-63krqsfIzUEJWUWLINxcb5tbS6QVySdxbS7eZV7YB2dUjUvX27xA0TIGtfxQ5v-tQjwlT5tTB-O=w240-h480", "hsr": "https://play-lh.googleusercontent.com/aWrGocSA7hEuk1qAPe7L4T57LvLKrwwH26cK2_LOqxRQMQX7j3uHYojC-EKWgYEV2PdrmE0ahqvvhLhXrAGk6Q=w240-h480", "nikke": "https://play-lh.googleusercontent.com/JK5mejs0bVT_9613gCxNfCjRw_m3JiQ4wC8B8Kt471yu7ThFQazVkCLTfPZ81hnenft7ilaE-qSwVGpQT6sEFcY=w240-h480", "ba": "https://play-lh.googleusercontent.com/vlVAv0UGD-knTIap84gJDkKZlnZjzhgYdAU3W6mRVkzIjc-rxtRcy5EHud3Om2haqzqW9-73AjYnYiuSluy39S4=w240-h480", "cza": "https://play-lh.googleusercontent.com/rZ0kLPx7Y_zRavJ1TImLv3oj0HYRrye8K9wJOuegTIrfxaS2qyGu9tWJcXphO0ELMfj3BgOSG_BPKKVST6zDPg=w240-h480", "endfield": "https://play-lh.googleusercontent.com/l6FVNa293RykBWy88TqEhUakIcGSC8bRygSnKOBgztln48JX-WzMWnrBAETrKZsxDNC4HhwCsvfle_UI7rBE=w240-h480", "ananta": "https://play-lh.googleusercontent.com/VV52RLZ43ZGnMvBL0KVrpgSCb-n5hWEamMmBMLVd3VCK1VwGQCPGQe7XxdM_srQclSxdUVRC4sQKBzXZwch5Yg=w240-h480"};
@@ -1231,7 +1253,7 @@ function drawCalendarDayPopup(ds,editable){const all=selectedGames(),ids=isGameD
 function applyImagesToPopup(){document.querySelectorAll('#dialog [data-game]').forEach(el=>{const g=game(el.dataset.game),src=g.image||defaultLogos[g.id];if(!src||! /^(https?:\/\/|data:image\/(png|jpeg|webp);base64,)/i.test(src)||el.querySelector('img'))return;const img=document.createElement('img');img.className='gameLogo'+(g.image?'':' defaultLogo');img.alt=g.name+' 로고';img.referrerPolicy='no-referrer';img.onload=()=>el.classList.add('hasLogo');img.onerror=()=>img.remove();el.appendChild(img);img.src=src})}
 function overviewDayView(ds){showCalendarDay(ds,true)}
 function dayView(ds){showCalendarDay(ds,true)}
-function taskFoldState(id,active){state.taskCollapsed=state.taskCollapsed||{};let prev=state.taskCollapsed[id],pending=active.filter(t=>!done(t)).map(t=>t.id+':'+period(t)).sort(),complete=active.length>0&&pending.length===0;let record=prev&&typeof prev==='object'?prev:null;let collapsed=record?record.collapsed:(complete&&prev!==false);if(record){if(complete&&!record.complete)collapsed=true;else if(pending.some(k=>!record.pending.includes(k)))collapsed=false;}let next={collapsed:!!collapsed,complete,pending};if(JSON.stringify(prev)!==JSON.stringify(next)){state.taskCollapsed[id]=next;save()}return next}
+function taskFoldState(id,active){state.taskCollapsed=state.taskCollapsed||{};let prev=state.taskCollapsed[id],pending=active.filter(t=>!done(t)).map(t=>t.id+':'+period(t)).sort(),complete=active.length>0&&pending.length===0;let record=prev&&typeof prev==='object'?prev:null;let collapsed=record?record.collapsed:(complete&&prev!==false);if(record){if(pending.some(k=>!record.pending.includes(k)))collapsed=false;}let next={collapsed:!!collapsed,complete,pending};if(JSON.stringify(prev)!==JSON.stringify(next)){state.taskCollapsed[id]=next;save()}return next}
 function toggleTaskFold(id){let active=state.tasks.filter(t=>t.game===id&&activeTask(t)),record=taskFoldState(id,active);state.taskCollapsed[id]={...record,collapsed:!record.collapsed};save();render()}
 function tasksPage(){let gs=orderedGames("tasks").filter(g=>visible(g.id));return sectionReset("tasks")+gs.map(g=>{let active=state.tasks.filter(t=>t.game===g.id&&activeTask(t)),n=active.filter(done).length,complete=active.length>0&&n===active.length,collapsed=taskFoldState(g.id,active).collapsed;return `<div class="panel sortableSection ${collapsed?'taskCollapsed':''}" data-section-page="tasks" data-section-game="${esc(g.id)}"><div class="sectionhead"><h2>${sideIcon(g)}<button type="button" class="taskGameName" aria-expanded="${!collapsed}" onclick="toggleTaskFold('${g.id}')" title="${collapsed?'펼치기':'접기'}">${esc(g.name)}</button></button></h2><div class="right">${complete?`<span class="taskComplete is-complete">✓ 숙제 완료 ${n}/${active.length}</span>`:collapsed?`<span class="taskComplete">숙제 ${n}/${active.length}</span>`:''}${taskResetControls(g.id)}</div></div>${collapsed?'':groupedTasks(g)}</div>`}).join('')||'<div class="panel empty">게임에서 게임을 선택하세요.</div>'}
 function gameOpts(id){return selectedGames().map(g=>`<option value="${g.id}" ${id===g.id?'selected':''}>${esc(g.name)}</option>`).join('')}const taskGroups={daily:'일간',weekly:'주간',monthly:'월간',season:'시즌'};
@@ -1292,7 +1314,7 @@ function taskSymbol(group){
 }
 function groupedTasks(g){
  const items=tasksForGame(g.id);
- return Object.entries(taskGroups).map(([group,label])=>{
+ return '<div class="taskMatrix">'+Object.entries(taskGroups).map(([group,label])=>{
   const rows=items.filter(t=>taskGroup(t)===group),active=rows.filter(activeTask);
   const total=active.length,count=active.filter(done).length;
   return `<section class="taskBand" data-group="${group}">
@@ -1302,12 +1324,12 @@ function groupedTasks(g){
    ${rows.map(t=>{
    const id=esc(t.id),name=esc(t.title),isDone=done(t);
    return `<div class="task taskLine ${isDone?'done':''}">
-    <input aria-label="${name} 완료" type="checkbox" ${isDone?'checked':''} onchange="toggleTask('${id}')">
-    <button class="taskname taskEdit" type="button" aria-label="${name} 수정" title="숙제 수정" onclick="taskForm('${id}')">${name}</button>
+    <label class="taskCheck"><input type="checkbox" ${isDone?'checked':''} onchange="toggleTask('${id}')"><span class="taskname">${name}</span></label>
+    <button class="taskPencil" type="button" aria-label="${name} 수정" title="숙제 수정" onclick="taskForm('${id}')"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M4 16 16 4a2.8 2.8 0 0 1 4 4L8 20l-5 1zM14 6l4 4"/></svg></button>
     ${resetCell(t,g)}
    </div>`;
   }).join('')}</section>`;
- }).join('');
+ }).join('')+'</div>';
 }
 function taskFields(f){
  const season=f.elements.group.value==='season';
