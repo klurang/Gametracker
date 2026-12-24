@@ -806,7 +806,10 @@ html[data-theme=light] .taskBandHead small{color:#606884}
  #main .gameHomeTopline .gameReferences .officialLink{padding:3px 6px;font-size:11px;line-height:18px;justify-content:center;text-align:center;min-height:26px;white-space:nowrap;border-radius:4px}
  #main .gameHomeTopline .officialLink span{display:none}
  .game-dashboard #main .gameCalendarLayout{display:flex;flex-direction:column;gap:7px;height:auto;min-height:0;align-items:stretch}
- #main .gameLeftRail{gap:7px}
+ .game-dashboard #main .gameLeftRail{display:contents}
+ .game-dashboard #main .gameLeftRail .gameTypePanel{order:-2}
+ .game-dashboard #main .gameCompactCalendar{order:-1}
+ .game-dashboard #main .gameCompactCalendar .dayItems.gameDayScroll{overflow:clip;overscroll-behavior-y:auto}
  #main .gameLeftRail .gameTypePanel{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:5px}
  #main .gameTypePanel :is(.typeChoice,.typeReset){min-width:0;width:100%;min-height:27px;padding:3px 1px;margin:0;display:flex;align-items:center;justify-content:center;font-size:clamp(10px,2.9vw,12px);line-height:1.15;white-space:nowrap;text-align:center}
  #main .gameTypePanel .typeReset{grid-row:span 2}
