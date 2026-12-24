@@ -849,7 +849,7 @@ html[data-theme=light] .taskBandHead small{color:#606884}
 .taskMatrix{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(3,minmax(max-content,auto));min-height:min(607px,calc(var(--ui-vh,1vh)*100 - 290px));margin-top:16px;--divider:#343849}
 html[data-theme=light] .taskMatrix{--divider:#dfe3ee}
 .taskMatrix>.taskBand{min-width:0;margin:0;padding:16px 0 16px 20px;border:0}
-.taskMatrix>.taskBand:first-child{grid-row:1/4;padding:16px 20px 16px 0;border-right:1px solid var(--divider)}
+.taskMatrix>.taskBand:first-child{grid-row:1/3;padding:16px 20px 16px 0;border-right:1px solid var(--divider)}
 .taskMatrix>.taskBand:nth-child(n+3){border-top:1px solid var(--divider)}
 .taskMatrix .taskBand .taskMeter{margin:12px 0}
 .taskMatrix .taskBand .taskLine{grid-template-columns:minmax(0,1fr) 28px auto;gap:8px;padding:8px 4px;min-height:46px}
@@ -958,6 +958,15 @@ html[data-theme=light] #main .pickupPagePanel .pickupPageColumn .pickupBannerCar
   padding-right:max(0px,calc(24px - var(--main-gutter,0px)))
  }
  .shared-section-page .layout>#main .sectionFilterRail.panel{top:14px;max-height:calc(var(--ui-vh,1dvh)*100 - 116px)}
+}
+
+.taskBand[data-group=event]{--accent:#ff92ae}
+html[data-theme=light] .taskBand[data-group=event]{--accent:#c94170}
+.taskMatrix .taskLine .taskReset{justify-self:end;text-align:right;letter-spacing:-.035em;word-spacing:-.06em;font-variant-numeric:proportional-nums}
+.taskMatrix .taskBand .taskLine{padding-right:0}
+@media(min-width:901px){
+ .taskMatrix>.taskBand[data-group=event]{grid-area:3/1;padding:16px 20px 16px 0;border-right:1px solid var(--divider)}
+ .taskMatrix>.taskBand[data-group=season]{grid-area:3/2}
 }
 </style>
 </head><body><svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute;pointer-events:none" aria-hidden="true"><defs><filter id="solidWhiteLogo" color-interpolation-filters="sRGB"><feComponentTransfer><feFuncR type="linear" slope="0" intercept="1"/><feFuncG type="linear" slope="0" intercept="1"/><feFuncB type="linear" slope="0" intercept="1"/><feFuncA type="linear" slope="1.55" intercept="0"/></feComponentTransfer></filter></defs></svg><header><div class="logo"><a class="homeLogo" href="#home" onclick="event.preventDefault();filter='all';go('home');window.scrollTo(0,0)" aria-label="GAMETRACKER 홈으로 이동">GAME<b>TRACKER</b></a><small style="font-size:10px;letter-spacing:1px;margin-left:10px" class="hideMobile">made by Kurang</small><small title="Dashboard fix" style="font-size:10px;opacity:.65;margin-left:8px">v2.25</small></div><div class="right"><button id="themeToggle" onclick="toggleTheme()" aria-label="화면 테마 전환"></button><button onclick="go('settings')" aria-label="설정">⚙</button></div></header><div id="wallpaperLayer" aria-hidden="true" hidden><img alt=""></div><div class="layout"><aside><nav id="nav"></nav><button type="button" id="myGamesAdd" class="myGamesAdd" onclick="openNav('games')" title="게임 추가" aria-label="MY GAMES - 게임 추가"><span>MY GAMES</span><span class="myGamesPlus" aria-hidden="true">+</span></button><div id="sidegames"></div></aside><main id="main"></main></div><div class="modal" id="modal"><div class="dialog" id="dialog"></div></div><input type="file" id="importfile" accept="application/json" hidden><script>
@@ -1401,8 +1410,8 @@ function dayView(ds){showCalendarDay(ds,true)}
 function taskFoldState(id,active){state.taskCollapsed=state.taskCollapsed||{};let prev=state.taskCollapsed[id],pending=active.filter(t=>!done(t)).map(t=>t.id+':'+period(t)).sort(),complete=active.length>0&&pending.length===0;let record=prev&&typeof prev==='object'?prev:null;let collapsed=record?record.collapsed:(complete&&prev!==false);if(record){if(pending.some(k=>!record.pending.includes(k)))collapsed=false;}let next={collapsed:!!collapsed,complete,pending};if(JSON.stringify(prev)!==JSON.stringify(next)){state.taskCollapsed[id]=next;save()}return next}
 function toggleTaskFold(id){let active=state.tasks.filter(t=>t.game===id&&activeTask(t)),record=taskFoldState(id,active);state.taskCollapsed[id]={...record,collapsed:!record.collapsed};save();render()}
 function tasksPage(){let gs=orderedGames("tasks").filter(g=>visible(g.id));return sectionReset("tasks")+gs.map(g=>{let active=state.tasks.filter(t=>t.game===g.id&&activeTask(t)),n=active.filter(done).length,complete=active.length>0&&n===active.length,collapsed=taskFoldState(g.id,active).collapsed;return `<div class="panel sortableSection ${collapsed?'taskCollapsed':''}" data-section-page="tasks" data-section-game="${esc(g.id)}"><div class="sectionhead"><h2>${sideIcon(g)}<button type="button" class="taskGameName" aria-expanded="${!collapsed}" onclick="toggleTaskFold('${g.id}')" title="${collapsed?'펼치기':'접기'}">${esc(g.name)}</button></button></h2><div class="right">${complete?`<span class="taskComplete is-complete">✓ 숙제 완료 ${n}/${active.length}</span>`:collapsed?`<span class="taskComplete">숙제 ${n}/${active.length}</span>`:''}${taskResetControls(g.id)}</div></div>${collapsed?'':groupedTasks(g)}</div>`}).join('')||'<div class="panel empty">게임에서 게임을 선택하세요.</div>'}
-function gameOpts(id){return selectedGames().map(g=>`<option value="${g.id}" ${id===g.id?'selected':''}>${esc(g.name)}</option>`).join('')}const taskGroups={daily:'일일',weekly:'주간',monthly:'월간',season:'시즌'};
-const taskGroup=t=>['daily','weekly','monthly'].includes(t.cycle)?t.cycle:'season';
+function gameOpts(id){return selectedGames().map(g=>`<option value="${g.id}" ${id===g.id?'selected':''}>${esc(g.name)}</option>`).join('')}const taskGroups={daily:'일일',weekly:'주간',monthly:'월간',season:'시즌',event:'이벤트'};
+const taskGroup=t=>t.group==='event'?'event':['daily','weekly','monthly'].includes(t.cycle)?t.cycle:'season';
 function taskDeadline(t,g,now=Date.now()){
  if(t.cycle==='once')return null;
  if(t.cycle==='season'){
@@ -1423,10 +1432,10 @@ function taskDeadline(t,g,now=Date.now()){
  return {at:next*day+offset};
 }
 function remainingTaskTime(at,now){
- const minutes=Math.max(0,Math.ceil((at-now)/60000)),pad=n=>String(n).padStart(2,'0');
+ const minutes=Math.max(0,Math.ceil((at-now)/60000));
  const days=Math.max(0,Math.floor((at-now)/86400000));
  const rest=Math.min(1439,minutes-days*1440);
- return (days?pad(days)+'일 ':'')+pad(Math.floor(rest/60))+'시간 '+pad(rest%60)+'분 남음';
+ return (days?days+'일 ':'')+Math.floor(rest/60)+'시간 '+(rest%60)+'분 남음';
 }
 function resetCell(t,g){
  const now=Date.now(),deadline=taskDeadline(t,g,now);
@@ -1450,6 +1459,7 @@ setInterval(tickTasks,1000);
 document.addEventListener('visibilitychange',tickTasks);
 function taskSymbol(group){
  const paths={
+ event:'<rect x="2" y="8" width="20" height="4" rx="1"/><path d="M4 12v9h16v-9M12 8v13M12 8C11 4 9 2 7 3S4 8 8 8h4c1-4 3-6 5-5s3 5-1 5Z"/>',
  daily:'<circle cx="12" cy="12" r="6" fill="currentColor"/><path d="M12 1v2m0 18v2M1 12h2m18 0h2M4 4l1.5 1.5m13 13L20 20M4 20l1.5-1.5m13-13L20 4"/>',
  weekly:'<path d="M3 11V9a4 4 0 0 1 4-4h13m-3-3 3 3-3 3M21 13v2a4 4 0 0 1-4 4H4m3 3-3-3 3-3"/>',
  monthly:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18m-13 5 3 3 5-5"/>',
@@ -1477,7 +1487,8 @@ function groupedTasks(g){
  }).join('')+'</div>';
 }
 function taskFields(f){
- const season=f.elements.group.value==='season';
+ const season=['season','event'].includes(f.elements.group.value);
+ f.querySelector('[for="taskMode"]').textContent=f.elements.group.value==='event'?'이벤트 유형':'시즌 유형';
  const c=season?f.elements.mode.value:f.elements.group.value;
  f.querySelectorAll('[data-for-cycle]').forEach(el=>{
   el.hidden=!el.dataset.forCycle.split(' ').includes(c);
@@ -1506,7 +1517,7 @@ function saveTask(e,id){
  e.preventDefault();
  const {group,mode,...d}=Object.fromEntries(new FormData(e.target));
  d.title=d.title.trim();if(!d.title)return alert('숙제 이름을 입력하세요.');
- d.cycle=group==='season'?mode:group;
+ d.group=group;d.cycle=['event','season'].includes(group)?mode:group;
  if(d.start&&d.end&&d.end<=d.start)return alert('종료는 시작보다 늦어야 합니다.');
  if(d.weekly!==undefined)d.weekly=d.weekly===''?undefined:Number(d.weekly);
  if(d.days!==undefined)d.days=Number(d.days);
