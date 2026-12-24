@@ -725,10 +725,34 @@ html[data-theme="light"] body.wallpaper-active #main .gameHomeTopline .gameRefer
 .wallFileLabel:focus-within{outline:2px solid #8580f5}.wallFileLabel:has(input:disabled){opacity:.5;cursor:default}
 @media(max-width:850px){.wallControls{grid-template-columns:1fr}.wallPreview{max-width:330px}}
 </style><style>
-.taskBand h3{display:flex;align-items:center;gap:9px;font-size:14px;font-weight:700;margin:17px 0 5px;color:inherit}
-.taskBand h3:after{content:"";height:1px;background:currentColor;opacity:.19;flex:1}
-.taskBand h3 small{font-size:12px;font-weight:500;font-variant-numeric:tabular-nums;opacity:.72}
-.taskBand .taskLine{display:grid;grid-template-columns:20px minmax(0,1fr) auto;gap:11px;align-items:center;border:0;padding:7px 0;min-height:38px}
+.taskBand{--accent:#ffbb52;--rule:#343849;--track:#383e54;margin-top:16px;padding:0}
+.taskBand[data-group=weekly]{--accent:#80b9ff}
+.taskBand[data-group=monthly]{--accent:#bb9bff}
+.taskBand[data-group=season]{--accent:#67d9bc}
+.taskBandHead{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.taskBandHead h3{display:flex;align-items:center;gap:8px;font-size:17px;font-weight:700;margin:0;line-height:1.4}
+.taskBandHead svg{color:var(--accent)}
+.taskBandHead small{font-size:15px;font-weight:600;font-variant-numeric:tabular-nums;color:#acb6cf}
+.taskBandHead button{border:1px solid #454c65;background:#292f43;color:inherit;white-space:nowrap;padding:7px 12px;font-size:13px;border-radius:8px}
+.taskBandHead button:hover:enabled{border-color:var(--accent)}
+.taskBandHead button:disabled{opacity:.48;cursor:default}
+.taskMeter{background:var(--track);border-radius:20px;overflow:hidden;height:8px;margin:13px 0}
+.taskMeter>div{height:100%;background:linear-gradient(90deg,#8584f5,#b0a5ff);border-radius:inherit}
+.taskMeter.full>div{background:#4dcba0}
+.taskBand .taskLine{display:grid;grid-template-columns:20px minmax(0,1fr) auto;gap:12px;align-items:center;padding:11px 6px;min-height:47px}
+html body .taskBand .taskLine{border:0;border-top:1px solid var(--rule)}
+html[data-theme=light] .taskBand{--rule:#dfe3ee;--track:#e2e6f2}
+html[data-theme=light] .taskBandHead button{background:#fff;border-color:#d2d7e6}
+html[data-theme=light] .taskBandHead small{color:#606884}
+@media(max-width:540px){
+ .taskBand{padding:0;margin-top:12px}
+ .taskBandHead h3{gap:5px;font-size:14px;flex-wrap:wrap}
+ .taskBandHead small{font-size:12px}
+ .taskBandHead button{padding:6px;font-size:11px}
+ .taskBand .taskLine{padding:10px 0}
+ .taskMeter{height:6px;margin:10px 0}
+}
+.taskBand+.taskBand{border-top:1px solid var(--rule);padding-top:18px;margin-top:10px}.taskBand .taskLine.done button.taskEdit{opacity:.85}.taskBand .taskMeter{margin-bottom:11px}
 .taskLine input{margin:0;cursor:pointer}
 .taskLine .taskname{min-width:0;overflow-wrap:anywhere;white-space:normal}
 .taskLine button.taskEdit{display:block;background:none;border:0;border-radius:3px;padding:2px 0;color:inherit;font:inherit;text-align:left;box-shadow:none}
@@ -1180,11 +1204,25 @@ function tickTasks(){
 }
 setInterval(tickTasks,1000);
 document.addEventListener('visibilitychange',tickTasks);
+function taskSymbol(group){
+ const paths={
+ daily:'<circle cx="12" cy="12" r="6" fill="currentColor"/><path d="M12 1v2m0 18v2M1 12h2m18 0h2M4 4l1.5 1.5m13 13L20 20M4 20l1.5-1.5m13-13L20 4"/>',
+ weekly:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18m-13 5 3 3 5-5"/>',
+ monthly:'<path d="M20 15A9 9 0 0 1 9 3a9.3 9.3 0 1 0 11 12Z" fill="currentColor"/><path d="M17 3v6m-3-3h6"/>',
+ season:'<path d="m12 2 3 6.5 7 1-5 5 1.2 7-6.2-3.3-6.2 3.3 1.2-7-5-5 7-1Z" fill="currentColor"/>'
+ };
+ return `<svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${paths[group]}</svg>`;
+}
 function groupedTasks(g){
  const items=tasksForGame(g.id);
  return Object.entries(taskGroups).map(([group,label])=>{
   const rows=items.filter(t=>taskGroup(t)===group),active=rows.filter(activeTask);
-  return `<section class="taskBand"><h3>${label}<small>${rows.length?active.filter(done).length+'/'+active.length:'—'}</small></h3>${rows.map(t=>{
+  const total=active.length,count=active.filter(done).length;
+  return `<section class="taskBand" data-group="${group}">
+   <div class="taskBandHead"><h3>${taskSymbol(group)}${label} 숙제 <small>${count} / ${total}</small></h3>
+   <button type="button" onclick="resetGameTasks('${esc(g.id)}','${group}')" ${rows.length?'':'disabled'}>${label} 체크 초기화</button></div>
+   <div role="progressbar" aria-label="${label} 숙제 진행률" aria-valuenow="${total?Math.round(count*100/total):0}" class="taskMeter ${total&&total===count?'full':''}"><div style="width:${total?count*100/total:0}%"></div></div>
+   ${rows.map(t=>{
    const id=esc(t.id),name=esc(t.title),isDone=done(t);
    return `<div class="task taskLine ${isDone?'done':''}">
     <input aria-label="${name} 완료" type="checkbox" ${isDone?'checked':''} onchange="toggleTask('${id}')">
@@ -1237,14 +1275,14 @@ function saveTask(e,id){
 function redeemAvailable(e){return e.type==='code'&&!redeemHidden(e)&&(!e.start||localK(e.start)<=Date.now())&&(!e.end||scheduleEnd(e)>Date.now())}
 const redeemDeletion=new Map();
 function tasksForGame(gid){return state.tasks.filter(t=>t.game===gid)}
-function resetGameTasks(gid){
- const tasks=tasksForGame(gid);
- if(!tasks.length||!confirm(`${game(gid).name}의 모든 숙제 완료 체크를 해제할까요?\n숙제 목록은 그대로 유지됩니다.`))return;
+function resetGameTasks(gid,group=''){
+ const tasks=tasksForGame(gid).filter(t=>!group||taskGroup(t)===group);
+ if(!tasks.length||!confirm(`${game(gid).name}의 ${group?taskGroups[group]:"모든"} 숙제 완료 체크를 해제할까요?\n숙제 목록은 그대로 유지됩니다.`))return;
  for(const task of tasks)task.checked=null;
  save();render();
 }
 function taskResetControls(gid){
- return `<button type="button" class="taskResetAction" onclick="resetGameTasks('${esc(gid)}')" ${tasksForGame(gid).length?'':'disabled'}>초기화</button>`;
+ return `<button type="button" class="taskResetAction" onclick="resetGameTasks('${esc(gid)}')" ${tasksForGame(gid).length?'':'disabled'}>전체 초기화</button>`;
 }
 
 function redeemDeleteForm(gid){if(!state.events.some(e=>e.game===gid&&redeemAvailable(e)))return;redeemDeletion.set(gid,new Set());render()}
