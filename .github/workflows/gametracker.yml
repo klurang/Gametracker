@@ -257,6 +257,7 @@ jobs:
       - run: |
           mkdir -p _site/data
           cp index.html _site/
+          cp data/default-tasks.json _site/data/
           cp data/ww.json _site/data/
           if [ -d data/ww-banners ]; then cp -r data/ww-banners _site/data/; fi
           cp data/nte.json data/news.json data/codes.json data/silver.json data/azur.json _site/data/
