@@ -3,6 +3,7 @@ import json,re,hashlib,urllib.request,urllib.parse,datetime,time,sys,xml.etree.E
 from html.parser import HTMLParser
 from pathlib import Path
 import version_calendar as vc
+from event_rules import mark_attendance
 import schedule_time as st
 import pickup_kind as tags
 ROOT=Path(__file__).resolve().parents[1]; BASE='https://nte.perfectworld.com'; DATA=ROOT/'data/nte.json'
@@ -62,6 +63,11 @@ def extract_announcements(text,url,links=()):
    emit('broadcast',v[1]+' 버전 특별 방송',start,link=next(iter(videos)) if len(videos)==1 else url);break
  return out
 
+def top_up(head):
+ # Inspect the category outside the quoted title, e.g. 「활력제 충전」 기간 한정 이벤트.
+ category=re.sub(r'「[^」]+」|『[^』]+』','',head)
+ return bool(re.search(r'(?:충전|결제)\s*(?:(?:센터|누적|보상|혜택|한정|페이백)\s*)*이벤트',category))
+
 def extract(text,url,images=(),year=None):
  year=year or int(re.search(r'/(\d{4})\d{4}/',url)[1]); result=[]
  maintenance={}
@@ -113,6 +119,8 @@ def extract(text,url,images=(),year=None):
    st.review('nte',name[0],value);continue
   n=name[1] or name[2]; ident='nte-'+hashlib.sha256((typ+'|'+n+'|'+s[:10]).encode()).hexdigest()[:20]
   entry=dict(id=ident,game='nte',type=typ,title=n,start=s,end=e,url=url,code='',note=note,source='nte-official',done=False)
+  mark_attendance(entry,head,block)
+  if typ=='event' and top_up(head):entry['topUpEvent']=True
   if pending and typ=='event':entry['startLabel']='버전 업데이트 후'
   if typ=='pickup':
    entry['preview']=pending
@@ -238,6 +246,8 @@ def nv_detail(page,title,today):
     rows=extract(f'● 기간 한정 이벤트 「{title}」\n이벤트 기간: {period}',EVENT_INDEX,year=int(period[:4]))
     if len(rows)!=1 or not rows[0]['end'] or '시간대 확인 필요' in rows[0]['note']:
         raise ValueError('uncertain period')
+    mark_attendance(rows[0],head[1],text)
+    if top_up(head[1]):rows[0]['topUpEvent']=True
     urls={urllib.parse.urljoin(NV,src) for src,_ in h.images}
     urls={url for url in urls if re.fullmatch(r'https://neverless\.moe/img/\d+/[\w.-]+\.perfectworld\.com/(?:[\w-]+/)+[\w.-]+ko\.(?:jpe?g|webp|png)',url,re.I)}
     return rows[0],next(iter(urls)) if len(urls)==1 else ''
@@ -296,6 +306,8 @@ def neverless(merged,cache,fetch=nv_fetch,today=None):
             if matches:
                 e=matches[0]
                 if e.get('source')!='nte-official':continue
+                if row.get('attendance'):e['attendance']=True
+                if row.get('topUpEvent'):e['topUpEvent']=True
                 if e['url']==EVENT_INDEX and e.get('neverlessId')==key:
                     e.update(start=row['start'],end=row['end'])
                 elif e['start'][:10]!=row['start'][:10]:

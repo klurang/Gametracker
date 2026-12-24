@@ -5,6 +5,7 @@ import xml.etree.ElementTree as ET
 from urllib.error import HTTPError, URLError
 from pathlib import Path
 import version_calendar as vc
+from event_rules import mark_attendance
 import schedule_time as st
 import pickup_kind as tags
 ROOT=Path(__file__).resolve().parents[1]; DATA=ROOT/'data/silver.json'
@@ -55,7 +56,7 @@ D=r'(\d{4})[./-](\d{1,2})[./-](\d{1,2})\s+(\d{1,2}):(\d{2})(?::\d{2})?'
 def stamp(m): return dt.datetime(*map(int,m.groups())).isoformat(timespec='minutes')
 def parse_original(text,url):
  text=text.replace('\\~','~').replace('～','~'); lines=[re.sub(r'\s+',' ',x).strip() for x in text.splitlines() if x.strip()]; out=[]
- heading=next((x for x in lines if re.search(r'「[^」]+」\s*(?:기간 한정 공연|이벤트 안내|안내)',x) and len(x)<100),None)
+ heading=next((x for x in lines if re.search(r'「[^」]+」\s*(?:기간 한정 공연|(?:출석(?: 체크)? |로그인 |접속 )?이벤트 안내|안내)',x) and len(x)<100),None)
  if not heading:
   if 'Global Launch FAQs' in text:
    m=re.search(r'officially launch on (\d{4})/(\d{1,2})/(\d{1,2}) at (\d{1,2}):(\d{2}) \(UTC\+8\)',text)
@@ -94,7 +95,7 @@ def parse_original(text,url):
    a,b,note=st.korean_range('silver',a,b,left,right,fixed_start=bool(launch),context=name)
    row=entry(kind,name,a,b,url,note=note)
    if kind=='pickup':tags.notice(row,heading+' '+next((x for x in lines if m[0] in x),''))
-   out.append(row);break
+   out.append(mark_attendance(row,heading,text));break
   except (ValueError,OverflowError):st.review('silver',name,s);continue
  return out
 
@@ -505,7 +506,7 @@ def chart_text_rows(text,url):
   if not 0<(b-a).days<=120:continue
   kind='event' if m[1]=='이벤트' else 'pickup'
   extra={'preview':True,'note':'공식 일정표 OCR · 날짜만 등록 (시간 미확인)'}
-  out.append(tags.notice(entry(kind,m[2].strip(),a.isoformat(),b.isoformat(),url,**extra),line))
+  out.append(mark_attendance(tags.notice(entry(kind,m[2].strip(),a.isoformat(),b.isoformat(),url,**extra),line),line))
  return out
 
 def image_schedule_rows(images,url,cache=None):

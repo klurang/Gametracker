@@ -9,6 +9,7 @@ import time
 import urllib.request
 from pathlib import Path
 import version_calendar as vc
+from event_rules import mark_attendance
 import ww_event_art as event_art
 from zoneinfo import ZoneInfo
 import pickup_kind as tags
@@ -68,11 +69,10 @@ def period(body,updates):
     if start and start<end:return start,end
 
 EVENT_HEADING=re.compile(r'(?m)^[ \t]*[\[「]([^\]」\n]{1,100})[\]」][^\n]{0,60}이벤트[ \t]*$')
-def classify_event(row,heading):
-    # Match event types only, never incidental instructions in the description.
-    if re.search(r'출석\s*(?:체크|이벤트|보상|선물)|누적\s*출석|(?:로그인|접속)\s*(?:시\s*)?(?:보상|선물|이벤트)',heading):
-        row['attendance']=True
-    return row
+def classify_event(row,heading,body=""):
+    if re.search(r'복귀(?:유저|이용자|방랑자|초대|이벤트|지원|혜택|보상|자전용)',normalized(heading)):
+        row['returnEvent']=True
+    return mark_attendance(row,heading,body)
 
 def patch_events(pid,body,updates):
     heads=list(EVENT_HEADING.finditer(body))
@@ -83,7 +83,7 @@ def patch_events(pid,body,updates):
         dates=period(block,updates)
         if not dates:continue
         name=h[1].strip()
-        yield classify_event(item(pid,'event',name,*dates,key=pid+'|'+normalized(name)) | {'fromPatch':True},h[0])
+        yield classify_event(item(pid,'event',name,*dates,key=pid+'|'+normalized(name)) | {'fromPatch':True},h[0],block)
 
 def parse(pid,title,body,updates):
     heads=list(HEAD.finditer(body))
@@ -111,7 +111,7 @@ def parse(pid,title,body,updates):
     if dates and '이벤트' in title and '커뮤니티' not in title:
         label=re.search(r'[「\[]([^」\]\n]+)[」\]]',title)
         name=label[1] if label else title.split('|')[-1].strip()
-        yield classify_event(item(pid,'event',name,*dates,key=pid),title),''
+        yield classify_event(item(pid,'event',name,*dates,key=pid),title,body),''
 
 def photo(url,kind,key):
     from pickup_banner_store import download
@@ -140,6 +140,7 @@ def merge(rows,row):
             if old.get('type')!='event' or normalized(old['title'])!=normalized(row['title']):continue
             if old['start'][:10]!=row['start'][:10] and old['end'][:10]!=row['end'][:10]:continue
             if row.get('fromPatch') and not old.get('fromPatch'):
+                if row.get('returnEvent'):old['returnEvent']=True
                 if row.get('attendance'):old['attendance']=True
                 return old
             row['id']=old['id']
@@ -178,7 +179,7 @@ def discord():
         headers={'Authorization':'Bot '+token,'User-Agent':'DiscordBot (https://github.com/klurang/Gametracker, 1.0)'})
     with urllib.request.urlopen(request,timeout=15) as response:messages=json.load(response)
     doc=read(DATA,{})
-    events=[e for e in doc['events'] if e['type']=='event' and not e.get('attendance') and e['end'][:10]>=dt.datetime.now(KST).date().isoformat()]
+    events=[e for e in doc['events'] if e['type']=='event' and not e.get('returnEvent') and not e.get('attendance') and e['end'][:10]>=dt.datetime.now(KST).date().isoformat()]
     posts=list(candidates(messages))
     added=0
     for e in events:

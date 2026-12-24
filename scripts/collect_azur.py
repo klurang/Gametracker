@@ -11,6 +11,7 @@ from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import version_calendar as vc
+from event_rules import mark_attendance
 import schedule_time as st
 import pickup_kind as tags
 from zoneinfo import ZoneInfo
@@ -189,6 +190,7 @@ def detail(d,update_times,repeated=()):
     extra['note']=notes[0] if notes else ''
     if img:extra['image']=img
     event=row('pickup' if pickup else 'event',name,start,end,d,**extra)
+    mark_attendance(event,title,body)
     if pickup:
         # Limit notice evidence to the heading and featured character wording.
         fragment=body[max(0,name_match.start()-24):name_match.end()+24]
