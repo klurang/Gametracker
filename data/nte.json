@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "game": "nte",
-  "verified": "2026-12-24T09:24:37.822709+00:00",
+  "verified": "2026-12-24T10:24:55.094004+00:00",
   "mode": "automatic",
   "events": [
     {
@@ -384,7 +384,8 @@
       "code": "",
       "note": "",
       "source": "nte-official",
-      "done": false
+      "done": false,
+      "attendance": true
     },
     {
       "id": "nte-cad493f0666f1607e526",
@@ -461,7 +462,8 @@
       "code": "",
       "note": "",
       "source": "nte-official",
-      "done": false
+      "done": false,
+      "topUpEvent": true
     }
   ],
   "neverlessCache": {
