@@ -817,6 +817,8 @@ html[data-theme=light] .taskBandHead small{color:#606884}
  #main .gameDayPanel .sectionhead{justify-content:flex-start;gap:10px;margin:0}
  #main .gameDayPanel .gameDayAdd{grid-area:1/2;padding:3px 9px;min-height:26px;margin:0;font-size:12px}
  #main .gameDayPanel .gameDayList{grid-area:2/1/3/3;max-height:none;height:auto;min-height:0;overflow:auto}
+ .game-dashboard #main .gameLeftRail .gameDayPanel .gameDayList,
+ .game-dashboard #main .gamePickupPanel .detailPanelBody{overflow:clip;overscroll-behavior-y:auto;touch-action:pan-y pinch-zoom}
  #main .gameDayList .empty{padding:4px}
  .game-dashboard #main .gameCompactCalendar{padding:6px;min-height:0;height:clamp(273px,calc(100svh - 289px - clamp(78px,28svh - 95px,164px)),590px);margin:0;flex:none}
  .game-dashboard #main .gameCompactCalendar .calendar{height:auto;min-height:0;flex:1;grid-template-rows:20px repeat(6,minmax(0,1fr));grid-template-columns:repeat(7,minmax(0,1fr))}
