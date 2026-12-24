@@ -846,7 +846,7 @@ html[data-theme=light] .taskBandHead small{color:#606884}
  #main .gameLeftRail .gameDayPanel{height:71px}
  .game-dashboard #main .gameCompactCalendar{height:max(235px,calc(100svh - 340px))}
 }
-.taskMatrix{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(3,minmax(max-content,auto));min-height:min(607px,calc(var(--ui-vh,1vh)*100 - 290px));margin-top:16px;--divider:#343849}
+.taskMatrix{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:auto auto auto;align-content:start;margin-top:16px;--divider:#343849}
 html[data-theme=light] .taskMatrix{--divider:#dfe3ee}
 .taskMatrix>.taskBand{min-width:0;margin:0;padding:16px 0 16px 20px;border:0}
 .taskMatrix>.taskBand:first-child{grid-row:1/3;padding:16px 20px 16px 0;border-right:1px solid var(--divider)}
@@ -965,6 +965,9 @@ html[data-theme=light] .taskBand[data-group=event]{--accent:#c94170}
 .taskMatrix .taskLine .taskReset{justify-self:end;text-align:right;letter-spacing:-.035em;word-spacing:-.06em;font-variant-numeric:proportional-nums}
 .taskMatrix .taskBand .taskLine{padding-right:0}
 @media(min-width:901px){
+ .taskMatrix>.taskBand[data-group=weekly]{min-height:260px}
+ .taskMatrix>.taskBand[data-group=monthly]{min-height:215px}
+ .taskMatrix>.taskBand:is([data-group=season],[data-group=event]){min-height:190px}
  .taskMatrix>.taskBand[data-group=event]{grid-area:3/1;padding:16px 20px 16px 0;border-right:1px solid var(--divider)}
  .taskMatrix>.taskBand[data-group=season]{grid-area:3/2}
 }
