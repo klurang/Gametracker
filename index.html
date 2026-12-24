@@ -2488,7 +2488,7 @@ function installDefaultTasks(){
  if(!taskDefaults)return false;
  const seen=new Set(state.installedTaskKeys||[]),initial=seen.size;
  const normalize=s=>String(s).normalize('NFC').replace(/\s+/g,'').toLowerCase();
- const pending=[];
+ const pending=[];let renamed=false;
  for(const gid of state.selected){
   for(const cycle of ['daily','weekly','monthly']){
    const group=taskDefaults[gid]?.[cycle];
@@ -2496,6 +2496,11 @@ function installDefaultTasks(){
    for(const [slug,title] of Object.entries(group)){
     if(!/^[a-z0-9-]+$/.test(slug)||typeof title!=='string'||!title.trim())continue;
     const id='default-'+gid+'-'+cycle+'-'+slug;
+    const previous=taskDefaults._previousTitles?.[id];
+    if(previous&&previous!==title){
+     const row=state.tasks.find(t=>t.id===id&&t.game===gid&&t.cycle===cycle&&t.title===previous);
+     if(row){row.title=title.trim();renamed=true}
+    }
     if(seen.has(id))continue;
     seen.add(id);
     const match=t=>t.id===id||(t.game===gid&&t.cycle===cycle&&normalize(t.title)===normalize(title));
@@ -2503,11 +2508,11 @@ function installDefaultTasks(){
    }
   }
  }
- if(seen.size===initial)return false;
+ if(!renamed&&seen.size===initial)return false;
  state.tasks.push(...pending);
  state.installedTaskKeys=[...seen];
  save();
- return pending.length>0;
+ return renamed||pending.length>0;
 }
 async function loadDefaultTasks(){
  try{
