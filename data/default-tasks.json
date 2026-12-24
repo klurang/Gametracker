@@ -6,17 +6,21 @@
   },
   "silver": {
     "daily": {"tour":"도시 유람 100","energy":"기력 소모","free-plan":"자유 일정표 소모","estate":"부동산 수익 수령"},
-    "weekly": {"eternity":"영원과 찰나","hotel":"힐베르트 호텔 공적"},
+    "weekly": {"eternity":"영원과 찰나 3회","hotel":"힐베르트 호텔 공적"},
     "monthly": {"sand":"사고의 모래 교환"}
   },
   "azur": {
     "daily": {"missions":"일일 미션 100","essence":"원초의 정수 소모","housing":"하우징 관리"},
-    "weekly": {"missions":"주간 미션 100","crisis-trace":"재앙의 잔영","crisis":"위기 토벌"},
+    "weekly": {"missions":"주간 미션 100","crisis-trace":"재앙의 잔영 3회","crisis":"위기 토벌"},
     "monthly": {"stars":"별자국 교환"}
   },
   "ww": {
     "daily": {"guide":"솔라리스 가이드 100","waveplate":"결정 웨이브 플레이트 소모"},
     "weekly": {"chorus":"군가의 중주 3회","journey":"주간 여행"},
     "monthly": {"coral":"잔진의 산호 교환"}
+  },
+  "_previousTitles": {
+    "default-silver-weekly-eternity": "영원과 찰나",
+    "default-azur-weekly-crisis-trace": "재앙의 잔영"
   }
 }
