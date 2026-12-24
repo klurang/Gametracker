@@ -637,7 +637,7 @@ html[data-theme="light"]{--panel:#e9ebef;--surface:#dfe2e7;--surface2:#d8dce2;--
 html[data-theme="light"] .panel,html[data-theme="light"] .stat{background:#e9ebef;border-color:#d6d9e0}
 html[data-theme="light"] .gamecard{background:#dfe2e7;border-color:#cdd1d9}
 html[data-theme="light"] .gamePickupPanel .pickupStackCard{background:#dfe2e7;border-color:#cdd1d9}
-html[data-theme="light"] .pickupPageColumn .pickupBannerCard{background:#dfe2e7;border-color:#cdd1d9}
+
 html[data-theme="light"] .newsCard,html[data-theme="light"] .newsPanel .newsCard{background:#dfe2e7;border-color:#cdd1d9}
 
 /* v2.25: neutral title links on the light home dashboard only. */
@@ -890,7 +890,7 @@ html body .taskMatrix .taskBand .taskLine:last-child{border-bottom:1px solid var
 .calSearch .calResult strong{font-size:14px;line-height:1.4}
 #dialog .dayPopupEntry.calHit{background:#898bf52b;outline:2px solid #898bf5;outline-offset:-2px;border-radius:9px}
 @media(min-width:901px){
- .calendar-page #main .sectionFilterLayout{grid-template-columns:200px minmax(0,1fr) 200px;grid-template-rows:minmax(0,1fr)}
+ .calendar-page #main .sectionFilterLayout{grid-template-columns:200px minmax(0,1fr) 260px;grid-template-rows:minmax(0,1fr)}
 }
 @media(max-width:900px){
  .calendar-page #main .sectionFilterLayout{grid-template-columns:minmax(0,1fr);grid-template-rows:max-content max-content minmax(380px,1fr);overflow:auto}
@@ -900,6 +900,18 @@ html body .taskMatrix .taskBand .taskLine:last-child{border-bottom:1px solid var
  .calendar-page .sectionFilterContent{grid-row:3}
  .calendar-page .calSearch{grid-row:2}
 }
+
+.calendar-page .sectionFilterRail .gameTypePanel .typeChoice[aria-pressed="false"]{opacity:.48;background:transparent;color:inherit}
+.calendar-page .sectionFilterRail .gameTypePanel .typeChoice[aria-pressed="false"]:hover{opacity:.72}
+html[data-theme=light]{--border:#b6bdca;--line:#bec5d1}
+html[data-theme=light] :is(.panel,.gamecard,.stat,.newsCard,.newsPanel .newsCard,.dialog,header,aside){border-color:var(--border)}
+html[data-theme=light] .calendar{background:var(--line);border-color:var(--border)}
+html[data-theme=light] :is(.entry,.task,.calResult,.sectionFilterRail .gameTypePanel){border-color:var(--line)}
+html[data-theme=light] .taskMatrix{--divider:var(--line)}
+html[data-theme=light] .taskBand{--rule:var(--line)}
+html[data-theme=light] #main .pickupPagePanel .pickupPageColumn .pickupBannerCard .scheduleBannerWrap{background:transparent}
+html[data-theme=light] #main .pickupPagePanel .pickupPageColumn,
+html[data-theme=light] #main .pickupPagePanel .pickupPageColumn .pickupBannerCard{background:transparent;border-color:transparent;box-shadow:none}
 </style>
 </head><body><svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute;pointer-events:none" aria-hidden="true"><defs><filter id="solidWhiteLogo" color-interpolation-filters="sRGB"><feComponentTransfer><feFuncR type="linear" slope="0" intercept="1"/><feFuncG type="linear" slope="0" intercept="1"/><feFuncB type="linear" slope="0" intercept="1"/><feFuncA type="linear" slope="1.55" intercept="0"/></feComponentTransfer></filter></defs></svg><header><div class="logo"><a class="homeLogo" href="#home" onclick="event.preventDefault();filter='all';go('home');window.scrollTo(0,0)" aria-label="GAMETRACKER 홈으로 이동">GAME<b>TRACKER</b></a><small style="font-size:10px;letter-spacing:1px;margin-left:10px" class="hideMobile">made by Kurang</small><small title="Dashboard fix" style="font-size:10px;opacity:.65;margin-left:8px">v2.25</small></div><div class="right"><button id="themeToggle" onclick="toggleTheme()" aria-label="화면 테마 전환"></button><button onclick="go('settings')" aria-label="설정">⚙</button></div></header><div id="wallpaperLayer" aria-hidden="true" hidden><img alt=""></div><div class="layout"><aside><nav id="nav"></nav><button type="button" id="myGamesAdd" class="myGamesAdd" onclick="openNav('games')" title="게임 추가" aria-label="MY GAMES - 게임 추가"><span>MY GAMES</span><span class="myGamesPlus" aria-hidden="true">+</span></button><div id="sidegames"></div></aside><main id="main"></main></div><div class="modal" id="modal"><div class="dialog" id="dialog"></div></div><input type="file" id="importfile" accept="application/json" hidden><script>
 const defaultIcons={"nte": "https://play-lh.googleusercontent.com/TGl3DdDbi4hty6ooOhEvv_2s5tkpGLbL6derP8y5hK-_Bw--Ve375b08ba9HHQ9ueRpoQ9oye1T_T24BJriLUmw=w240-h480", "azur": "https://play-lh.googleusercontent.com/3RQcMLdaNzl3OpgQPr3cnwwbFeVyZq_iE3bmh7cs9f9YUZnl07MtWxCcKAsfRhrt47DFFAl1IQvyp2CRYIyN1cY=w240-h480", "silver": "https://play-lh.googleusercontent.com/MtgEUppacG78tdQOmd8BfkKCNmK0XsMjO1BNU-cD4hfbbBU1vnfK0Iqieblr8n6eHoG4Ipmls4pUrL1_rQFxYw=w240-h480", "ww": "https://play-lh.googleusercontent.com/S4HjezIFmL17FpPu7Z8VzxZvFMABYUjfLkcrDSEKxpjCYIL3tWLQK76_16SDOTiZlVHm_KeoMawvC7BPcyW_=w240-h480", "zzz": "https://play-lh.googleusercontent.com/N8j-t_IXvDvqFzN3U_19OJPIyAHHgljwVa7TMyCYpdRXRykalU3HKq9u9oPnzDXEkUOX1yyuX16yuWNDrUC_Uw=w240-h480", "genshin": "https://play-lh.googleusercontent.com/YQqyKaXX-63krqsfIzUEJWUWLINxcb5tbS6QVySdxbS7eZV7YB2dUjUvX27xA0TIGtfxQ5v-tQjwlT5tTB-O=w240-h480", "hsr": "https://play-lh.googleusercontent.com/aWrGocSA7hEuk1qAPe7L4T57LvLKrwwH26cK2_LOqxRQMQX7j3uHYojC-EKWgYEV2PdrmE0ahqvvhLhXrAGk6Q=w240-h480", "nikke": "https://play-lh.googleusercontent.com/JK5mejs0bVT_9613gCxNfCjRw_m3JiQ4wC8B8Kt471yu7ThFQazVkCLTfPZ81hnenft7ilaE-qSwVGpQT6sEFcY=w240-h480", "ba": "https://play-lh.googleusercontent.com/vlVAv0UGD-knTIap84gJDkKZlnZjzhgYdAU3W6mRVkzIjc-rxtRcy5EHud3Om2haqzqW9-73AjYnYiuSluy39S4=w240-h480", "cza": "https://play-lh.googleusercontent.com/rZ0kLPx7Y_zRavJ1TImLv3oj0HYRrye8K9wJOuegTIrfxaS2qyGu9tWJcXphO0ELMfj3BgOSG_BPKKVST6zDPg=w240-h480", "endfield": "https://play-lh.googleusercontent.com/l6FVNa293RykBWy88TqEhUakIcGSC8bRygSnKOBgztln48JX-WzMWnrBAETrKZsxDNC4HhwCsvfle_UI7rBE=w240-h480", "ananta": "https://play-lh.googleusercontent.com/VV52RLZ43ZGnMvBL0KVrpgSCb-n5hWEamMmBMLVd3VCK1VwGQCPGQe7XxdM_srQclSxdUVRC4sQKBzXZwch5Yg=w240-h480"};
@@ -1066,7 +1078,13 @@ function calendarTypePanel(){return `<div class="panel gameTypePanel"><button cl
 function typeKey(){return page==='calendar'?'@integrated':filter}
 function chosenTypes(){return gameTypeFilters[typeKey()]||Object.keys(currentTypeChoices())}
 function typeVisible(e){return !redeemHidden(e)&&(!(isGameDashboard()||page==='calendar')||chosenTypes().includes(e.type))}
-function toggleGameType(t){gameTypeFilters[typeKey()]=filterToggle(Object.keys(currentTypeChoices()),chosenTypes(),t);render()}
+function toggleGameType(t){
+ const all=Object.keys(currentTypeChoices()),current=chosenTypes();
+ gameTypeFilters[typeKey()]=page==='calendar'
+  ?all.filter(k=>k===t?!current.includes(k):current.includes(k))
+  :filterToggle(all,current,t);
+ render()
+}
 function resetGameTypes(){delete gameTypeFilters[typeKey()];render()}
 let gameSelectedDates={};
 // Official calendar snapshots are isolated from the editable local event list.
