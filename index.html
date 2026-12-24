@@ -738,7 +738,15 @@ html[data-theme="light"] body.wallpaper-active #main .gameHomeTopline .gameRefer
 #taskEditor [hidden]{display:none!important}
 @media(max-width:540px){.taskBand .taskLine{gap:8px}.taskReset{font-size:12px;max-width:115px;word-break:keep-all}}
 </style>
-</head><body><svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute;pointer-events:none" aria-hidden="true"><defs><filter id="solidWhiteLogo" color-interpolation-filters="sRGB"><feComponentTransfer><feFuncR type="linear" slope="0" intercept="1"/><feFuncG type="linear" slope="0" intercept="1"/><feFuncB type="linear" slope="0" intercept="1"/><feFuncA type="linear" slope="1.55" intercept="0"/></feComponentTransfer></filter></defs></svg><header><div class="logo"><a class="homeLogo" href="#home" onclick="event.preventDefault();filter='all';go('home');window.scrollTo(0,0)" aria-label="GAMETRACKER 홈으로 이동">GAME<b>TRACKER</b></a><small style="font-size:10px;letter-spacing:1px;margin-left:10px" class="hideMobile">made by Kurang</small><small title="Dashboard fix" style="font-size:10px;opacity:.65;margin-left:8px">v2.25</small></div><div class="right"><button id="themeToggle" onclick="toggleTheme()" aria-label="화면 테마 전환"></button><button onclick="go('settings')" aria-label="설정">⚙</button></div></header><div id="wallpaperLayer" aria-hidden="true" hidden><img alt=""></div><div class="layout"><aside><nav id="nav"></nav><button type="button" id="myGamesAdd" class="myGamesAdd" onclick="openNav('games')" title="게임 추가" aria-label="MY GAMES - 게임 추가"><span>MY GAMES</span><span class="myGamesPlus" aria-hidden="true">+</span></button><div id="sidegames"></div></aside><main id="main"></main></div><div class="modal" id="modal"><div class="dialog" id="dialog"></div></div><input type="file" id="importfile" accept="application/json" hidden><script>
+<style>
+[data-section-page="tasks"] .sectionhead h2{display:flex;align-items:center;gap:7px;min-width:0}
+[data-section-page="tasks"] .sectionhead{flex-wrap:wrap;row-gap:8px}
+[data-section-page="tasks"] .sectionhead .right{margin-left:auto}
+.taskLine .taskReset{display:flex;flex-wrap:wrap;justify-content:flex-end;column-gap:4px}
+.taskResetAction:disabled{opacity:.45}
+
+@media(max-width:540px){.taskLine .taskReset{max-width:150px;white-space:nowrap}}
+</style></head><body><svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute;pointer-events:none" aria-hidden="true"><defs><filter id="solidWhiteLogo" color-interpolation-filters="sRGB"><feComponentTransfer><feFuncR type="linear" slope="0" intercept="1"/><feFuncG type="linear" slope="0" intercept="1"/><feFuncB type="linear" slope="0" intercept="1"/><feFuncA type="linear" slope="1.55" intercept="0"/></feComponentTransfer></filter></defs></svg><header><div class="logo"><a class="homeLogo" href="#home" onclick="event.preventDefault();filter='all';go('home');window.scrollTo(0,0)" aria-label="GAMETRACKER 홈으로 이동">GAME<b>TRACKER</b></a><small style="font-size:10px;letter-spacing:1px;margin-left:10px" class="hideMobile">made by Kurang</small><small title="Dashboard fix" style="font-size:10px;opacity:.65;margin-left:8px">v2.25</small></div><div class="right"><button id="themeToggle" onclick="toggleTheme()" aria-label="화면 테마 전환"></button><button onclick="go('settings')" aria-label="설정">⚙</button></div></header><div id="wallpaperLayer" aria-hidden="true" hidden><img alt=""></div><div class="layout"><aside><nav id="nav"></nav><button type="button" id="myGamesAdd" class="myGamesAdd" onclick="openNav('games')" title="게임 추가" aria-label="MY GAMES - 게임 추가"><span>MY GAMES</span><span class="myGamesPlus" aria-hidden="true">+</span></button><div id="sidegames"></div></aside><main id="main"></main></div><div class="modal" id="modal"><div class="dialog" id="dialog"></div></div><input type="file" id="importfile" accept="application/json" hidden><script>
 const defaultIcons={"nte": "https://play-lh.googleusercontent.com/TGl3DdDbi4hty6ooOhEvv_2s5tkpGLbL6derP8y5hK-_Bw--Ve375b08ba9HHQ9ueRpoQ9oye1T_T24BJriLUmw=w240-h480", "azur": "https://play-lh.googleusercontent.com/3RQcMLdaNzl3OpgQPr3cnwwbFeVyZq_iE3bmh7cs9f9YUZnl07MtWxCcKAsfRhrt47DFFAl1IQvyp2CRYIyN1cY=w240-h480", "silver": "https://play-lh.googleusercontent.com/MtgEUppacG78tdQOmd8BfkKCNmK0XsMjO1BNU-cD4hfbbBU1vnfK0Iqieblr8n6eHoG4Ipmls4pUrL1_rQFxYw=w240-h480", "ww": "https://play-lh.googleusercontent.com/S4HjezIFmL17FpPu7Z8VzxZvFMABYUjfLkcrDSEKxpjCYIL3tWLQK76_16SDOTiZlVHm_KeoMawvC7BPcyW_=w240-h480", "zzz": "https://play-lh.googleusercontent.com/N8j-t_IXvDvqFzN3U_19OJPIyAHHgljwVa7TMyCYpdRXRykalU3HKq9u9oPnzDXEkUOX1yyuX16yuWNDrUC_Uw=w240-h480", "genshin": "https://play-lh.googleusercontent.com/YQqyKaXX-63krqsfIzUEJWUWLINxcb5tbS6QVySdxbS7eZV7YB2dUjUvX27xA0TIGtfxQ5v-tQjwlT5tTB-O=w240-h480", "hsr": "https://play-lh.googleusercontent.com/aWrGocSA7hEuk1qAPe7L4T57LvLKrwwH26cK2_LOqxRQMQX7j3uHYojC-EKWgYEV2PdrmE0ahqvvhLhXrAGk6Q=w240-h480", "nikke": "https://play-lh.googleusercontent.com/JK5mejs0bVT_9613gCxNfCjRw_m3JiQ4wC8B8Kt471yu7ThFQazVkCLTfPZ81hnenft7ilaE-qSwVGpQT6sEFcY=w240-h480", "ba": "https://play-lh.googleusercontent.com/vlVAv0UGD-knTIap84gJDkKZlnZjzhgYdAU3W6mRVkzIjc-rxtRcy5EHud3Om2haqzqW9-73AjYnYiuSluy39S4=w240-h480", "cza": "https://play-lh.googleusercontent.com/rZ0kLPx7Y_zRavJ1TImLv3oj0HYRrye8K9wJOuegTIrfxaS2qyGu9tWJcXphO0ELMfj3BgOSG_BPKKVST6zDPg=w240-h480", "endfield": "https://play-lh.googleusercontent.com/l6FVNa293RykBWy88TqEhUakIcGSC8bRygSnKOBgztln48JX-WzMWnrBAETrKZsxDNC4HhwCsvfle_UI7rBE=w240-h480", "ananta": "https://play-lh.googleusercontent.com/VV52RLZ43ZGnMvBL0KVrpgSCb-n5hWEamMmBMLVd3VCK1VwGQCPGQe7XxdM_srQclSxdUVRC4sQKBzXZwch5Yg=w240-h480"};
 function sideIcon(g){const url=defaultIcons[g.id];return `<span class="sideIcon" style="--c:${color(g.id)}"><span class="sideIconFallback" aria-hidden="true">${esc(g.name.slice(0,1))}</span>${url?`<img src="${esc(url)}" alt="" onerror="this.remove()" referrerpolicy="no-referrer">`:""}</span>`}
 const defaultLogos={"cza":"https://m.smilegate.com/assets/img/game/chaoszeronightmare/logo%402x_ko.png","nte": "https://recal.kr/images/gamelogo/nte-kr.webp", "azur": "https://recal.kr/images/gamelogo/azurpromilia-kr.webp", "silver": "https://recal.kr/images/gamelogo/silverpalace-kr.svg", "ww": "https://recal.kr/images/gamelogo/wuwa-kr.webp", "zzz": "https://recal.kr/images/gamelogo/zenless-kr.svg", "genshin": "https://recal.kr/images/gamelogo/genshin-kr-trim.webp", "hsr": "https://recal.kr/images/gamelogo/starrail-kr.webp", "endfield": "https://recal.kr/images/gamelogo/endfield-kr.svg", "nikke": "https://recal.kr/images/gamelogo/nikke-kr.webp", "ba": "https://recal.kr/images/gamelogo/bluearchive-kr.svg", "ananta": "https://recal.kr/images/gamelogo/ananta-kr.webp"};
@@ -750,9 +758,9 @@ function refValue(g,k){return validReference(g[k]??referenceDefaults[g.id]?.[k]?
 function gameReferences(g){return `<span class="gameReferences">${[['website','공식 홈페이지'],['youtube','유튜브'],['arca','아카라이브'],['gallery','갤러리']].map(([k,label])=>{let u=k==='website'?officialSite(g):refValue(g,k),search=false;if(!u&&k==='arca'){u='https://www.google.com/search?q='+encodeURIComponent('site:arca.live/b/ '+g.name+' 채널');search=true}return u?`<a class="officialLink" href="${esc(u)}" target="_blank" rel="noopener noreferrer" title="${search?'아카라이브 채널 검색 (직접 주소는 게임 설정에서 등록) ':label+' (새 탭)'}">${label} <span aria-hidden="true">↗</span></a>`:`<button class="officialLink" onclick="gameForm('${g.id}')" title="게임 설정에서 링크 등록">${label} <span aria-hidden="true">↗</span></button>`}).join('')}</span>`}
 const catalog=[['nte','이환','Neverness to Everness','#635fae'],['azur','아주르 프로밀리아','Azur Promilia','#357d9d'],['silver','실버 팰리스','Silver Palace','#8b6652'],['ww','명조','Wuthering Waves','#397c77'],['zzz','젠레스 존 제로','Zenless Zone Zero','#a28539'],['genshin','원신','Genshin Impact','#487aab'],['hsr','붕괴: 스타레일','Honkai: Star Rail','#795da4'],['cza','카오스 제로 나이트메어','Chaos Zero Nightmare','#9d4c67'],['endfield','명일방주: 엔드필드','Arknights: Endfield','#677d42'],['nikke','승리의 여신: 니케','NIKKE','#8b5368'],['ba','블루 아카이브','Blue Archive','#397ebc'],['ananta','무한대','ANANTA','#596e9a']].map(([id,name,en,color])=>({id,name,en,color,reset:'05:00',weekly:1,image:''}));
 const KEY='gamelog-v1';let state={version:1,games:[],selected:[],tasks:[],events:[]};try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.version===1)state=s}catch(e){};if((state.selected.includes('r1999')||state.tasks.some(t=>t.game==='r1999')||state.events.some(e=>e.game==='r1999'))&&!state.games.some(g=>g.id==='r1999'))state.games.push({id:'r1999',name:'리버스: 1999',en:'Reverse: 1999',color:'#89734b',reset:'05:00',weekly:1,image:''});let page=state.selected.length?'home':'games',filter='all',month=new Date(),search='',calendarSelection=[];const multiPages=['calendar','tasks','code','pickup'];let pageSelections={calendar:[],tasks:[],code:[],pickup:[]};const multi=()=>multiPages.includes(page);const selection=()=>page==='calendar'?calendarSelection:pageSelections[page]||[];const setSelection=a=>{if(page==='calendar')calendarSelection=a;else pageSelections[page]=a};const types={update:'버전 업데이트',pickup:'픽업 일정',event:'이벤트 일정',code:'리딤코드',broadcast:'공식 방송',video:'공식 영상',memo:'개인용 메모'},TYPE_COLORS={code:'#d67ac6',update:'#8c84ff',broadcast:'#5ea7ff',video:'#e06767',event:'#59d7c4',pickup:'#f0af4e',memo:'#8c9db3'},navs={home:'⌂  홈',tasks:'☑  숙제 체크리스트',calendar:'▦  캘린더',pickup:'✦  픽업 일정'};function eventTypeColor(t){return TYPE_COLORS[t]||'#7375e9'}
-const $=id=>document.getElementById(id),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,9),allGames=()=>[...catalog.map(g=>({...g,...state.games.find(x=>x.id===g.id)})),...state.games.filter(g=>!catalog.some(c=>c.id===g.id))].sort((a,b)=>a.name.localeCompare(b.name,"ko")),game=id=>allGames().find(g=>g.id===id)||{name:'알 수 없음',color:'#777777'},visible=id=>state.selected.includes(id)&&(multi()?(!selection().length||selection().includes(id)):(filter==='all'||filter===id)),color=id=>/^#[0-9a-f]{6}$/i.test(game(id).color)?game(id).color:'#777777';function save(){try{const {officialVideos,...localSettings}=state;localStorage.setItem(KEY,JSON.stringify(localSettings))}catch(e){alert('저장 실패: 브라우저 저장 공간을 확인하세요.');return false}}function go(p){if(p!=="pickup")pickupPagePin=null;if(p!=='tasks')taskDeletion.clear();if(p!=='code')redeemDeletion.clear();let next=['event','broadcast'].includes(p)?'calendar':p;if(multiPages.includes(next)&&next!==page){let initial=filter==='all'?[]:[filter];if(next==='calendar')calendarSelection=initial;else pageSelections[next]=initial}const enteringTasks=next==='tasks'&&page!=='tasks';page=next;render();if(enteringTasks)$('main').scrollTop=0}function filterToggle(all,current,item){return current.length===1&&current[0]===item?all:[item]}
+const $=id=>document.getElementById(id),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,9),allGames=()=>[...catalog.map(g=>({...g,...state.games.find(x=>x.id===g.id)})),...state.games.filter(g=>!catalog.some(c=>c.id===g.id))].sort((a,b)=>a.name.localeCompare(b.name,"ko")),game=id=>allGames().find(g=>g.id===id)||{name:'알 수 없음',color:'#777777'},visible=id=>state.selected.includes(id)&&(multi()?(!selection().length||selection().includes(id)):(filter==='all'||filter===id)),color=id=>/^#[0-9a-f]{6}$/i.test(game(id).color)?game(id).color:'#777777';function save(){try{const {officialVideos,...localSettings}=state;localStorage.setItem(KEY,JSON.stringify(localSettings))}catch(e){alert('저장 실패: 브라우저 저장 공간을 확인하세요.');return false}}function go(p){if(p!=="pickup")pickupPagePin=null;if(p!=='code')redeemDeletion.clear();let next=['event','broadcast'].includes(p)?'calendar':p;if(multiPages.includes(next)&&next!==page){let initial=filter==='all'?[]:[filter];if(next==='calendar')calendarSelection=initial;else pageSelections[next]=initial}const enteringTasks=next==='tasks'&&page!=='tasks';page=next;render();if(enteringTasks)$('main').scrollTop=0}function filterToggle(all,current,item){return current.length===1&&current[0]===item?all:[item]}
 function changeFilter(f){if(multi()){const all=selectedGames().map(g=>g.id),a=selection().length?selection().filter(x=>all.includes(x)):all;const next=f==='all'?all:filterToggle(all,a,f);setSelection(next.length===all.length?[]:next);filter='all'}else filter=f;render()}
-function calendarActive(f){return multi()?(f==='all'?(!selection().length||state.selected.every(id=>selection().includes(id))):!selection().length||selection().includes(f)):filter===f}function openGame(id){pickupPagePin=null;if(!state.selected.includes(id))return;redeemDeletion.clear();taskDeletion.clear();filter=id;page="home";render();window.scrollTo(0,0)}function openNav(p){pickupPagePin=null;if(p==='home'){homeSlides.pickup=0;homeSlideTimers.pickup=Date.now()}filter="all";if(multiPages.includes(p)){if(p==='calendar')calendarSelection=[];else pageSelections[p]=[]}go(p);window.scrollTo(0,0)}function selectedGames(){let rank=new Map((state.gameOrder||[]).map((id,i)=>[id,i]));return state.selected.map(game).sort((a,b)=>(rank.get(a.id)??Infinity)-(rank.get(b.id)??Infinity)||a.name.localeCompare(b.name,'ko'))}
+function calendarActive(f){return multi()?(f==='all'?(!selection().length||state.selected.every(id=>selection().includes(id))):!selection().length||selection().includes(f)):filter===f}function openGame(id){pickupPagePin=null;if(!state.selected.includes(id))return;redeemDeletion.clear();filter=id;page="home";render();window.scrollTo(0,0)}function openNav(p){pickupPagePin=null;if(p==='home'){homeSlides.pickup=0;homeSlideTimers.pickup=Date.now()}filter="all";if(multiPages.includes(p)){if(p==='calendar')calendarSelection=[];else pageSelections[p]=[]}go(p);window.scrollTo(0,0)}function selectedGames(){let rank=new Map((state.gameOrder||[]).map((id,i)=>[id,i]));return state.selected.map(game).sort((a,b)=>(rank.get(a.id)??Infinity)-(rank.get(b.id)??Infinity)||a.name.localeCompare(b.name,'ko'))}
 function orderedGames(p){return selectedGames()}
 function sectionControls(){return ''}
 function sectionReset(){return ''}
@@ -1124,31 +1132,64 @@ function overviewDayView(ds){showCalendarDay(ds,true)}
 function dayView(ds){showCalendarDay(ds,true)}
 function taskFoldState(id,active){state.taskCollapsed=state.taskCollapsed||{};let prev=state.taskCollapsed[id],pending=active.filter(t=>!done(t)).map(t=>t.id+':'+period(t)).sort(),complete=active.length>0&&pending.length===0;let record=prev&&typeof prev==='object'?prev:null;let collapsed=record?record.collapsed:(complete&&prev!==false);if(record){if(complete&&!record.complete)collapsed=true;else if(pending.some(k=>!record.pending.includes(k)))collapsed=false;}let next={collapsed:!!collapsed,complete,pending};if(JSON.stringify(prev)!==JSON.stringify(next)){state.taskCollapsed[id]=next;save()}return next}
 function toggleTaskFold(id){let active=state.tasks.filter(t=>t.game===id&&activeTask(t)),record=taskFoldState(id,active);state.taskCollapsed[id]={...record,collapsed:!record.collapsed};save();render()}
-function tasksPage(){let gs=orderedGames("tasks").filter(g=>visible(g.id));return sectionReset("tasks")+gs.map(g=>{let active=state.tasks.filter(t=>t.game===g.id&&activeTask(t)),n=active.filter(done).length,complete=active.length>0&&n===active.length,deleting=taskDeletion.has(g.id),collapsed=!deleting&&taskFoldState(g.id,active).collapsed;return `<div class="panel sortableSection ${collapsed?'taskCollapsed':''}" data-section-page="tasks" data-section-game="${esc(g.id)}"><div class="sectionhead"><h2>${sideIcon(g)}${esc(g.name)}</h2><div class="right">${complete?`<span class="taskComplete is-complete">✓ 숙제 완료 ${n}/${active.length}</span>`:collapsed?`<span class="taskComplete">숙제 ${n}/${active.length}</span>`:''}<button type="button" class="taskFold" ${deleting?'disabled':''} aria-expanded="${!collapsed}" onclick="toggleTaskFold('${g.id}')" title="${collapsed?'펼치기':'접기'}" aria-label="${collapsed?'펼치기':'접기'}"><svg width="16" height="20" viewBox="0 0 16 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${collapsed?'M4 8 L8 12 L12 8':'M4 12 L8 8 L12 12'}"/></svg></button>${taskDeleteControls(g.id)}</div></div>${collapsed?'':groupedTasks(g,deleting)}</div>`}).join('')||'<div class="panel empty">게임에서 게임을 선택하세요.</div>'}
+function tasksPage(){let gs=orderedGames("tasks").filter(g=>visible(g.id));return sectionReset("tasks")+gs.map(g=>{let active=state.tasks.filter(t=>t.game===g.id&&activeTask(t)),n=active.filter(done).length,complete=active.length>0&&n===active.length,collapsed=taskFoldState(g.id,active).collapsed;return `<div class="panel sortableSection ${collapsed?'taskCollapsed':''}" data-section-page="tasks" data-section-game="${esc(g.id)}"><div class="sectionhead"><h2>${sideIcon(g)}${esc(g.name)}<button type="button" class="taskFold"  aria-expanded="${!collapsed}" onclick="toggleTaskFold('${g.id}')" title="${collapsed?'펼치기':'접기'}" aria-label="${collapsed?'펼치기':'접기'}"><svg width="16" height="20" viewBox="0 0 16 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${collapsed?'M4 8 L8 12 L12 8':'M4 12 L8 8 L12 12'}"/></svg></button></h2><div class="right">${complete?`<span class="taskComplete is-complete">✓ 숙제 완료 ${n}/${active.length}</span>`:collapsed?`<span class="taskComplete">숙제 ${n}/${active.length}</span>`:''}${taskResetControls(g.id)}</div></div>${collapsed?'':groupedTasks(g)}</div>`}).join('')||'<div class="panel empty">게임에서 게임을 선택하세요.</div>'}
 function gameOpts(id){return selectedGames().map(g=>`<option value="${g.id}" ${id===g.id?'selected':''}>${esc(g.name)}</option>`).join('')}const taskGroups={daily:'일일',weekly:'주간',monthly:'월간',season:'시즌'};
 const taskGroup=t=>['daily','weekly','monthly'].includes(t.cycle)?t.cycle:'season';
-function resetText(t,g){
- const clock=t.reset||g.reset||'05:00', days='일월화수목금토';
- switch(t.cycle){
-  case 'daily':return clock;
-  case 'weekly':return days[t.weekly??g.weekly??1]+'요일 '+clock;
-  case 'monthly':return '매월 1일 '+clock;
-  case 'biweekly':return '격주 '+days[new Date((t.anchor||'2026-01-05')+'T00:00Z').getUTCDay()]+'요일 '+clock;
-  case 'interval':return t.days+'일마다 '+clock;
-  case 'season':return t.end?t.end.slice(5,16).replace('-','/').replace('T',' ')+' 종료':'종료일 미정';
-  default:return '1회';
+function taskDeadline(t,g,now=Date.now()){
+ if(t.cycle==='once')return null;
+ if(t.cycle==='season'){
+  if(t.start&&+localK(t.start)>now)return {at:+localK(t.start)};
+  return t.end?{at:+localK(t.end)}:null;
+ }
+ const [h,m]=(t.reset||g.reset||'05:00').split(':').map(Number);
+ const offset=(h*60+m-540)*60000,day=86400000;
+ const n=Math.floor((now-offset)/day),date=new Date(n*day);
+ let next=n+1;
+ if(t.cycle==='weekly')next=n+1+((t.weekly??g.weekly??1)-date.getUTCDay()+6)%7;
+ if(t.cycle==='monthly')next=Date.UTC(date.getUTCFullYear(),date.getUTCMonth()+1,1)/day;
+ if(['biweekly','interval'].includes(t.cycle)){
+  const length=t.cycle==='biweekly'?14:Number(t.days);
+  const anchor=Date.parse((t.anchor||'2026-01-05')+'T00:00Z')/day;
+  next=anchor+(Math.floor((n-anchor)/length)+1)*length;
+ }
+ return {at:next*day+offset};
+}
+function remainingTaskTime(at,now){
+ const minutes=Math.max(0,Math.ceil((at-now)/60000)),pad=n=>String(n).padStart(2,'0');
+ const days=Math.max(0,Math.floor((at-now)/86400000));
+ const rest=Math.min(1439,minutes-days*1440);
+ return (days?pad(days)+'일 ':'')+pad(Math.floor(rest/60))+'시간 '+pad(rest%60)+'분 남음';
+}
+function resetCell(t,g){
+ const now=Date.now(),deadline=taskDeadline(t,g,now);
+ if(!deadline||!Number.isFinite(deadline.at))return `<span class="taskReset">${t.cycle==='once'?'1회':'종료일 미정'}</span>`;
+ const {at}=deadline;
+ if(at<=now)return '<span class="taskReset">종료됨</span>';
+ const exact=new Date(at+32400000).toISOString().slice(0,16).replace('T',' ');
+ return `<span class="taskReset" title="${exact} KST" data-until="${at}"><span>${remainingTaskTime(at,now)}</span></span>`;
+}
+function tickTasks(){
+ if(page!=='tasks'||document.hidden)return;
+ const now=Date.now();
+ for(const cell of document.querySelectorAll('.taskReset[data-until]')){
+  const at=Number(cell.dataset.until);
+  if(at<=now&&!sectionDrag&&!$('modal').classList.contains('open')){render();return}
+  const el=cell.firstElementChild,text=remainingTaskTime(at,now);
+  if(el.textContent!==text)el.textContent=text;
  }
 }
-function groupedTasks(g,deleting){
- const items=taskDeleteItems(g.id);
+setInterval(tickTasks,1000);
+document.addEventListener('visibilitychange',tickTasks);
+function groupedTasks(g){
+ const items=tasksForGame(g.id);
  return Object.entries(taskGroups).map(([group,label])=>{
   const rows=items.filter(t=>taskGroup(t)===group),active=rows.filter(activeTask);
   return `<section class="taskBand"><h3>${label}<small>${rows.length?active.filter(done).length+'/'+active.length:'—'}</small></h3>${rows.map(t=>{
-   const id=esc(t.id),name=esc(t.title),isDone=done(t),out=!activeTask(t);
+   const id=esc(t.id),name=esc(t.title),isDone=done(t);
    return `<div class="task taskLine ${isDone?'done':''}">
-    ${deleting?`<input aria-label="${name} 삭제 선택" type="checkbox" ${taskDeletion.get(g.id).has(t.id)?'checked':''} onchange="markTaskDeletion('${esc(g.id)}','${id}',this.checked)">`:`<input aria-label="${name} 완료" type="checkbox" ${isDone?'checked':''} onchange="toggleTask('${id}')">`}
-    ${deleting?`<span class="taskname">${name}</span>`:`<button class="taskname taskEdit" type="button" aria-label="${name} 수정" title="숙제 수정" onclick="taskForm('${id}')">${name}</button>`}
-    <span class="taskReset" title="${esc(t.end&&t.cycle==='season'?t.end.replace('T',' ')+' KST':'한국 시간 기준')}">${out?(t.start&&localK(t.start)>Date.now()?'예정 · ':'종료됨 · '):''}${esc(resetText(t,g))}</span>
+    <input aria-label="${name} 완료" type="checkbox" ${isDone?'checked':''} onchange="toggleTask('${id}')">
+    <button class="taskname taskEdit" type="button" aria-label="${name} 수정" title="숙제 수정" onclick="taskForm('${id}')">${name}</button>
+    ${resetCell(t,g)}
    </div>`;
   }).join('')}</section>`;
  }).join('');
@@ -1195,14 +1236,16 @@ function saveTask(e,id){
 }
 function redeemAvailable(e){return e.type==='code'&&!redeemHidden(e)&&(!e.start||localK(e.start)<=Date.now())&&(!e.end||scheduleEnd(e)>Date.now())}
 const redeemDeletion=new Map();
-const taskDeletion=new Map();
-function taskDeleteItems(gid){return state.tasks.filter(t=>t.game===gid)}
-function startTaskDeletion(gid){if(!taskDeleteItems(gid).length)return;taskDeletion.set(gid,new Set());render()}
-function cancelTaskDeletion(gid){taskDeletion.delete(gid);render()}
-function markTaskDeletion(gid,id,checked){let ids=taskDeletion.get(gid);if(!ids)return;if(checked)ids.add(id);else ids.delete(id);let panel=[...document.querySelectorAll('[data-section-page="tasks"]')].find(el=>el.dataset.sectionGame===gid);let button=panel?.querySelector('.taskDeleteSubmit');if(button)button.disabled=!ids.size;let allButton=panel?.querySelector('.taskSelectAll');if(allButton)allButton.textContent=taskDeleteItems(gid).every(t=>ids.has(t.id))?'전체 해제':'전체 선택'}
-function selectAllTasksForDeletion(gid){let ids=taskDeletion.get(gid);if(!ids)return;let items=taskDeleteItems(gid),all=items.length>0&&items.every(t=>ids.has(t.id));ids.clear();if(!all)items.forEach(t=>ids.add(t.id));render()}
-function deleteSelectedTasks(gid){let ids=taskDeletion.get(gid);if(!ids?.size)return;state.tasks=state.tasks.filter(t=>!(t.game===gid&&ids.has(t.id)));taskDeletion.delete(gid);save();render()}
-function taskDeleteControls(gid){let ids=taskDeletion.get(gid),items=taskDeleteItems(gid);return ids?`<button type="button" class="taskSelectAll" onclick="selectAllTasksForDeletion('${esc(gid)}')">${items.length&&items.every(t=>ids.has(t.id))?'전체 해제':'전체 선택'}</button><button type="button" onclick="cancelTaskDeletion('${esc(gid)}')">취소</button><button type="button" class="danger redeemDeleteStart taskDeleteSubmit" onclick="deleteSelectedTasks('${esc(gid)}')" ${ids.size?'':'disabled'}>삭제</button>`:`<button type="button" class="danger redeemDeleteStart" onclick="startTaskDeletion('${esc(gid)}')" ${items.length?'':'disabled'}>삭제</button>`}
+function tasksForGame(gid){return state.tasks.filter(t=>t.game===gid)}
+function resetGameTasks(gid){
+ const tasks=tasksForGame(gid);
+ if(!tasks.length||!confirm(`${game(gid).name}의 모든 숙제 완료 체크를 해제할까요?\n숙제 목록은 그대로 유지됩니다.`))return;
+ for(const task of tasks)task.checked=null;
+ save();render();
+}
+function taskResetControls(gid){
+ return `<button type="button" class="taskResetAction" onclick="resetGameTasks('${esc(gid)}')" ${tasksForGame(gid).length?'':'disabled'}>초기화</button>`;
+}
 
 function redeemDeleteForm(gid){if(!state.events.some(e=>e.game===gid&&redeemAvailable(e)))return;redeemDeletion.set(gid,new Set());render()}
 function cancelRedeemDeletion(gid){redeemDeletion.delete(gid);render()}
