@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "game": "nte",
-  "verified": "2026-12-24T14:24:41.134152+00:00",
+  "verified": "2026-12-24T15:24:43.162840+00:00",
   "mode": "automatic",
   "events": [
     {
@@ -484,7 +484,7 @@
       },
       "title": "이상 결투",
       "image": "https://neverless.moe/img/1536/plist2-yhglo.perfectworld.com/notice_test5/140ko.jpg",
-      "checked": "2026-12-24"
+      "checked": "2026-12-25"
     },
     "5121610": {
       "row": {
@@ -503,7 +503,7 @@
       },
       "title": "과거의 잔상",
       "image": "https://neverless.moe/img/1536/plist2-yhglo.perfectworld.com/notice_test5/141ko.jpg",
-      "checked": "2026-12-24"
+      "checked": "2026-12-25"
     },
     "5121611": {
       "row": {
@@ -521,7 +521,7 @@
       },
       "title": "제로 동행",
       "image": "https://neverless.moe/img/1536/plist2-yhglo.perfectworld.com/notice_test5/142ko.jpg",
-      "checked": "2026-12-24"
+      "checked": "2026-12-25"
     },
     "5121612": {
       "row": {
@@ -539,7 +539,7 @@
       },
       "title": "활력제 충전",
       "image": "https://neverless.moe/img/1536/plist2-yhglo.perfectworld.com/notice_test5/143ko.jpg",
-      "checked": "2026-12-24"
+      "checked": "2026-12-25"
     },
     "5121613": {
       "row": {
@@ -554,11 +554,12 @@
         "note": "",
         "source": "nte-official",
         "done": false,
-        "startLabel": "버전 업데이트 후"
+        "startLabel": "버전 업데이트 후",
+        "attendance": true
       },
       "title": "시즌 선물",
       "image": "https://neverless.moe/img/1536/plist2-yhglo.perfectworld.com/notice_test5/144ko.jpg",
-      "checked": "2026-12-24"
+      "checked": "2026-12-25"
     }
   }
 }
