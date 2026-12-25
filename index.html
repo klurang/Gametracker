@@ -708,6 +708,10 @@ body.wallpaper-active #main #newsPanel .newsCard,html[data-theme="light"] body.w
 #wallpaperLayer::after{content:"";position:absolute;inset:0;z-index:2;background:#000;opacity:calc(1 - var(--wall-brightness,.7));pointer-events:none}
 .wallPreview>img{filter:brightness(var(--wall-brightness,.7)) blur(var(--wall-blur,0px))}
 #wallpaperLayer>img{position:absolute;inset:0;max-width:none;max-height:none}
+/* Reserve the footer of the original art outside the clipped desktop viewport. */
+@media(min-width:621px), (pointer:fine) and (hover:hover){
+ #wallpaperLayer>img{bottom:auto;height:110%;object-fit:cover;object-position:50% 65%}
+}
 /* Prevent fractional zoom rounding from creating a second, outer desktop scrollbar. Keep genuine content scroll inside main. */
 @media(min-width:901px){.overview-dashboard .layout,.calendar-page .layout{height:calc(var(--ui-vh,1dvh)*100 - 72px - 1px);min-height:0;overflow:hidden}.overview-dashboard .layout>main,.calendar-page .layout>main{height:100%;min-height:0;overflow:auto}.overview-dashboard .layout>aside,.calendar-page .layout>aside{height:100%;min-height:0}}
 @media(min-width:1201px){.game-dashboard .layout{height:calc(var(--ui-vh,1dvh)*100 - 72px - 1px);min-height:0;overflow:hidden}.game-dashboard .layout>aside{height:100%;min-height:0}}
@@ -2219,7 +2223,10 @@ function gameWallpaperAdmin(){const games=allGames().filter(g=>/^[a-zA-Z0-9_-]+$
 const UI_SCALE_KEY='gametracker-ui-scale';
 let uiScaleSettings={mode:'auto',custom:100};
 try{const v=JSON.parse(localStorage.getItem(UI_SCALE_KEY));if(v&&['auto','small','normal','large','custom'].includes(v.mode)){uiScaleSettings={mode:v.mode,custom:Math.max(70,Math.min(130,Math.round((Number(v.custom)||100)/5)*5))}}}catch(e){}
-function uiScaleValue(){const m=uiScaleSettings.mode;if(m==='small')return 80;if(m==='normal')return 100;if(m==='large')return 125;if(m==='custom')return uiScaleSettings.custom;if(window.innerWidth<=900)return 100;return Math.max(70,Math.min(125,Math.round(Math.min(window.innerWidth/2400,window.innerHeight/1200)*20)*5))}
+function uiScaleValue(){const m=uiScaleSettings.mode;if(m==='small')return 80;if(m==='normal')return 100;if(m==='large')return 125;if(m==='custom')return uiScaleSettings.custom;if(window.innerWidth<=620)return 100;if(window.innerWidth<=900)return Math.round(100-45*(window.innerWidth-620)/280);const w=window.innerWidth,h=window.innerHeight;
+ // Limit the effect of short, wide windows. Narrow layouts use the existing stacked panels.
+ const scale=Math.min(w/2400,Math.max(h/1200,w/2880));
+ return Math.max(55,Math.min(125,Math.round(scale*100)))}
 function syncMainGutter(){
  const main=document.getElementById('main');
  if(!main||!matchMedia('(min-width:901px)').matches)return;
