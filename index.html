@@ -1041,7 +1041,7 @@ sideList.addEventListener('drop',e=>{if(!sectionDrag)return;e.preventDefault();l
 document.addEventListener('dragend',endSectionDrag);
 sideList.addEventListener('keydown',e=>{let t=e.target.closest('.gamebtn[data-order-id]');if(!t||!e.altKey||!['ArrowUp','ArrowDown'].includes(e.key))return;e.preventDefault();let id=t.dataset.orderId,gs=selectedGames(),i=gs.findIndex(g=>g.id===id),down=e.key==='ArrowDown',target=gs[i+(down?1:-1)];if(target){reorderGames(id,target.id,down);[...sideList.querySelectorAll('[data-order-id]')].find(x=>x.dataset.orderId===id)?.focus()}});
 function dateK(d=new Date()){return new Date(d.getTime()+9*3600000).toISOString().slice(0,10)}function localK(s){return new Date((/^\d{4}-\d{2}-\d{2}$/.test(s)?s+'T00:00':s)+'+09:00')}function nowK(){return new Date(Date.now()+9*3600000).toISOString().slice(0,16)}function fmt(s){return s?esc(s.replace('T',' ').slice(0,16)):'미정'}function remaining(s){if(!s)return '미정';let ms=localK(s)-Date.now();if(ms<=0)return '종료';let m=Math.ceil(ms/60000);return m>=1440?`D-${Math.ceil(m/1440)}`:m>=60?`${Math.floor(m/60)}시간 ${m%60}분`:`${m}분`}
-function period(t){let g=game(t.game),r=t.reset||g.reset||'05:00', [h,m]=r.split(':').map(Number), d=new Date(Date.now()+9*3600000-(h*60+m)*60000),day=d.toISOString().slice(0,10),n=Math.floor(Date.parse(day+'T00:00:00Z')/86400000);switch(t.cycle){case'daily':return day;case'weekly':return String(n-((d.getUTCDay()-(t.weekly??g.weekly??1)+7)%7));case'interval':case'biweekly':{let a=Math.floor(Date.parse((t.anchor||'2026-01-05')+'T00:00:00Z')/86400000);return String(Math.floor((n-a)/(t.cycle==='interval'?t.days:14)))}case'monthly':return day.slice(0,7);case'season':return t.end||'season';default:return 'once'}}function done(t){return t.checked===period(t)}function activeTask(t){return t.cycle!=='season'||(!t.start||localK(t.start)<=Date.now())&&(!t.end||localK(t.end)>Date.now())}function toggleTask(id){let t=state.tasks.find(x=>x.id===id);t.checked=done(t)?null:period(t);save();render()}
+function period(t){let g=game(t.game),r=t.reset||g.reset||'05:00', [h,m]=r.split(':').map(Number), d=new Date(Date.now()+9*3600000-(h*60+m)*60000),day=d.toISOString().slice(0,10),n=Math.floor(Date.parse(day+'T00:00:00Z')/86400000);switch(t.cycle){case'daily':return day;case'weekly':return String(n-((d.getUTCDay()-(t.weekly??g.weekly??1)+7)%7));case'interval':case'biweekly':{return String(repeatWindow(t,n).index)}case'monthly':return day.slice(0,7);case'season':return t.end||'season';default:return 'once'}}function done(t){return t.checked===period(t)}function activeTask(t){return t.cycle!=='season'||(!t.start||localK(t.start)<=Date.now())&&(!t.end||localK(t.end)>Date.now())}function toggleTask(id){let t=state.tasks.find(x=>x.id===id);t.checked=done(t)?null:period(t);save();render()}
 function modal(title,content){clearSchedulePreview($('scheduleEditor'));$('dialog').innerHTML=`<div class="sectionhead"><h2>${esc(title)}</h2><button onclick="closeModal()">✕</button></div>${content}`;$('modal').classList.add('open')}function closeModal(){clearSchedulePreview($('scheduleEditor'));$('modal').classList.remove('open');clearPickupUpload()} $('modal').onclick=e=>{if(e.target===$('modal'))closeModal()};document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal()});
 function render(){ $('myGamesAdd').setAttribute('aria-current',page==='games'?'page':'false'); document.body.classList.toggle('calendar-page',page==='calendar');document.body.classList.toggle('tasks-page',page==='tasks');document.body.classList.toggle('shared-section-page',['tasks','pickup','calendar'].includes(page));document.body.classList.toggle('game-dashboard',isGameDashboard());document.body.classList.toggle('overview-dashboard',page==='home'&&filter==='all');calendarSelection=calendarSelection.filter(id=>state.selected.includes(id));for(const p of multiPages)pageSelections[p]=pageSelections[p].filter(id=>state.selected.includes(id));if(filter!=="all"&&!state.selected.includes(filter))filter="all"; $('nav').innerHTML=Object.entries(navs).map(([k,v])=>`${k==='tasks'?'<hr class="nav-divider">':''}<button class="${page===k&&(filter==='all'||['calendar','games','settings'].includes(k))?'active':''}" onclick="openNav('${k}')">${v}</button>`).join('');$('sidegames').innerHTML=selectedGames().map(g=>`<button class="gamebtn ${filter===g.id?'active':''}" draggable="${!matchMedia('(max-width:620px)').matches}" data-order-id="${esc(g.id)}" title="${esc(g.name)} · 드래그하여 순서 변경" onclick="openGame('${g.id}')">${sideIcon(g)}<span>${esc(g.name)}</span></button>`).join('')||'<div class="muted" style="padding:10px">선택한 게임이 없습니다.</div>';let title={home:'대시보드',calendar:'통합 캘린더',tasks:'숙제 체크리스트',event:'이벤트 일정',broadcast:'공식 방송 일정',code:'리딤코드',pickup:'픽업 일정',games:'게임',settings:'설정'}[page];let subtitles={code:'게임별 리딤코드를 확인하고 등록하세요.',pickup:'게임별 픽업 일정을 확인하세요.',home:'플레이 중인 게임의 숙제와 일정을 한눈에 확인하세요.',calendar:'모든 게임의 일정을 확인하세요.',tasks:'초기화 주기에 맞춰 자동으로 체크 상태가 갱신됩니다.',games:'플레이할 게임을 선택하세요. 언제든 변경할 수 있습니다.',settings:'개인 데이터와 사이트 설정을 관리합니다.'};if(filter!=='all'&&!['calendar','games','settings'].includes(page))title=esc(game(filter).name)+(page==='home'?'': ' · '+title);let action=page==='pickup'?'':page==='tasks'?`<button class="primary" onclick="taskForm()">＋ 숙제 추가</button>`:types[page]?'':page==='home'?'':page==='calendar'?`<button class="primary" onclick="memoForm()">＋ 일정 추가</button>`:page==='games'?`<button class="primary" onclick="gameForm()">＋ 직접 등록</button>`:'';let isGameHome=page==='home'&&filter!=='all', currentGame=isGameHome?game(filter):null, site=currentGame?officialSite(currentGame):'';let html=`<div class="topline${isGameHome?' gameHomeTopline':''}"><div><h1${isGameHome?' class="gameHomeTitle"':''}>${isGameHome?sideIcon(currentGame)+`<span>${title}</span>`:title}</h1><span class="muted">${filter!=='all'&&!['calendar','games','settings'].includes(page)?'선택한 게임의 정보만 표시합니다.':subtitles[page]||'게임별 일정을 등록하고 관리하세요.'}</span></div>${isGameHome?gameReferences(currentGame):(page==='tasks'&&calNarrow.matches?'':action)}</div>`;let vertical=['tasks','code','pickup','calendar'].includes(page),filters='';if((multi()||filter==='all')&&!['games','settings','home'].includes(page))filters=`<div class="tabs gameFilters"><button class="${calendarActive('all')?'active':''}" aria-pressed="${calendarActive('all')}" onclick="changeFilter('all')">전체 게임</button>${(railSort(page)?orderedGames(page):selectedGames()).map(g=>{let btn=`<button class="${calendarActive(g.id)?'active':''}" aria-pressed="${calendarActive(g.id)}" title="${esc(g.name)}" onclick="changeFilter('${g.id}')">${sideIcon(g)}<span class="filterName">${esc(g.name)}</span></button>`;return btn}).join('')}</div>`;let body=page==='home'?home():page==='calendar'?`<div class="panel integratedCalendar">${calendar()}</div>`:page==='tasks'?tasksPage():page==='games'?gamesPage():page==='settings'?settingsPage():eventPage(page);if(vertical&&body.startsWith('<div class="notice">')){let end=body.indexOf('</div>')+6;var sectionNotice=body.slice(0,end);body=body.slice(end)}html+=vertical?`<div class="sectionFilterLayout"><div class="panel sectionFilterRail">${page==='calendar'||(calNarrow.matches&&['tasks','pickup'].includes(page))?calMenus(filters,action):filters}</div><div class="sectionFilterContent">${body}</div>${page==='calendar'?calendarSearchCard():''}</div>`:filters+body;if(sectionNotice)html+=sectionNotice;$('main').innerHTML=html;syncCalMenu();if(page==='calendar')bindCalendarSearch();syncMainGutter()}
 
@@ -1586,6 +1586,14 @@ function toggleTaskFold(id){let active=state.tasks.filter(t=>t.game===id&&active
 function tasksPage(){let gs=orderedGames("tasks").filter(g=>visible(g.id));return sectionReset("tasks")+gs.map(g=>{let active=state.tasks.filter(t=>t.game===g.id&&activeTask(t)),n=active.filter(done).length,complete=active.length>0&&n===active.length,collapsed=taskFoldState(g.id,active).collapsed;return `<div class="panel sortableSection ${collapsed?'taskCollapsed':''}" data-section-page="tasks" data-section-game="${esc(g.id)}"><div class="sectionhead"><h2>${sideIcon(g)}<button type="button" class="taskGameName" aria-expanded="${!collapsed}" onclick="toggleTaskFold('${g.id}')" title="${collapsed?'펼치기':'접기'}">${esc(g.name)}</button></button></h2><div class="right">${complete?`<span class="taskComplete is-complete">✓ 숙제 완료 ${n}/${active.length}</span>`:collapsed?`<span class="taskComplete">숙제 ${n}/${active.length}</span>`:''}${taskResetControls(g.id)}</div></div>${collapsed?'':groupedTasks(g)}</div>`}).join('')||'<div class="panel empty">게임에서 게임을 선택하세요.</div>'}
 function gameOpts(id){return selectedGames().map(g=>`<option value="${g.id}" ${id===g.id?'selected':''}>${esc(g.name)}</option>`).join('')}const taskGroups={daily:'일일',weekly:'주간',monthly:'월간',season:'시즌',event:'이벤트'};
 const taskGroup=t=>t.group==='event'?'event':['daily','weekly','monthly'].includes(t.cycle)?t.cycle:'season';
+function repeatWindow(t,n){
+ const days=t.cycle==='biweekly'?14:Number(t.days);
+ const dayOf=s=>Date.parse(s+'T00:00Z')/86400000;
+ const anchor=dayOf(t.anchor||'2026-01-05');
+ if(t.firstStart&&n>=dayOf(t.firstStart)&&n<anchor)return {index:'intro',next:anchor};
+ const index=Math.floor((n-anchor)/days);
+ return {index,next:anchor+(index+1)*days};
+}
 function taskDeadline(t,g,now=Date.now()){
  if(t.cycle==='once')return null;
  if(t.cycle==='season'){
@@ -1599,9 +1607,7 @@ function taskDeadline(t,g,now=Date.now()){
  if(t.cycle==='weekly')next=n+1+((t.weekly??g.weekly??1)-date.getUTCDay()+6)%7;
  if(t.cycle==='monthly')next=Date.UTC(date.getUTCFullYear(),date.getUTCMonth()+1,1)/day;
  if(['biweekly','interval'].includes(t.cycle)){
-  const length=t.cycle==='biweekly'?14:Number(t.days);
-  const anchor=Date.parse((t.anchor||'2026-01-05')+'T00:00Z')/day;
-  next=anchor+(Math.floor((n-anchor)/length)+1)*length;
+  next=repeatWindow(t,n).next;
  }
  return {at:next*day+offset};
 }
@@ -1697,6 +1703,7 @@ function saveTask(e,id){
  if(d.days!==undefined)d.days=Number(d.days);
  const i=state.tasks.findIndex(x=>x.id===id),old=state.tasks[i];
  const t={...old,...d,id:id||uid()};
+ if(old&&(old.cycle!==t.cycle||old.anchor!==t.anchor||old.game!==t.game))delete t.firstStart;
  if(old&&(old.game!==t.game||old.cycle!==t.cycle||['reset','weekly','anchor','end','days'].some(k=>(old[k]??'')!==(t[k]??''))))t.checked=null;
  if(i<0)state.tasks.push(t);else state.tasks[i]=t;
  save();closeModal();render();
@@ -2625,12 +2632,16 @@ function installDefaultTasks(){
  const normalize=s=>String(s).normalize('NFC').replace(/\s+/g,'').toLowerCase();
  const pending=[];let renamed=false;
  for(const gid of state.selected){
-  for(const cycle of ['daily','weekly','monthly']){
-   const group=taskDefaults[gid]?.[cycle];
+  for(const category of ['daily','weekly','monthly','season']){
+   const group=taskDefaults[gid]?.[category];
    if(!group||typeof group!=='object'||Array.isArray(group))continue;
-   for(const [slug,title] of Object.entries(group)){
+   for(const [slug,item] of Object.entries(group)){
+    const seasonal=category==='season',title=seasonal?item?.title:item;
+    if(seasonal&&(!item||!Number.isInteger(item.days)||item.days<1||!Number.isFinite(Date.parse(item.anchor))||!/^([01]\d|2[0-3]):[0-5]\d$/.test(item.reset)))continue;
+    const cycle=seasonal?(item.days===14?'biweekly':'interval'):category;
+    const schedule=seasonal?{anchor:item.anchor,reset:item.reset,firstStart:item.firstStart,days:cycle==='interval'?item.days:undefined}:{};
     if(!/^[a-z0-9-]+$/.test(slug)||typeof title!=='string'||!title.trim())continue;
-    const id='default-'+gid+'-'+cycle+'-'+slug;
+    const id='default-'+gid+'-'+category+'-'+slug;
     const previous=taskDefaults._previousTitles?.[id];
     if(previous&&previous!==title){
      const row=state.tasks.find(t=>t.id===id&&t.game===gid&&t.cycle===cycle&&(Array.isArray(previous)?previous:[previous]).includes(t.title));
@@ -2638,8 +2649,8 @@ function installDefaultTasks(){
     }
     if(seen.has(id))continue;
     seen.add(id);
-    const match=t=>t.id===id||(t.game===gid&&t.cycle===cycle&&normalize(t.title)===normalize(title));
-    if(!state.tasks.some(match)&&!pending.some(match))pending.push({id,game:gid,cycle,title:title.trim()});
+    const match=t=>t.id===id||(t.game===gid&&taskGroup(t)===category&&normalize(t.title)===normalize(title));
+    if(!state.tasks.some(match)&&!pending.some(match))pending.push({id,game:gid,cycle,title:title.trim(),...schedule});
    }
   }
  }
