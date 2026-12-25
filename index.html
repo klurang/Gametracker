@@ -1009,7 +1009,7 @@ html[data-theme=light] .taskBand[data-group=event]{--accent:#c94170}
 .movingTasks .taskLine.heldTask{position:relative;z-index:3;transition:none;background:var(--surface,#292c3c);box-shadow:0 5px 16px #0003;border-radius:6px;cursor:grabbing}
 @media(prefers-reduced-motion:reduce){.movingTasks .taskLine{transition:none}}
 </style>
-</head><body><svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute;pointer-events:none" aria-hidden="true"><defs><filter id="solidWhiteLogo" color-interpolation-filters="sRGB"><feComponentTransfer><feFuncR type="linear" slope="0" intercept="1"/><feFuncG type="linear" slope="0" intercept="1"/><feFuncB type="linear" slope="0" intercept="1"/><feFuncA type="linear" slope="1.55" intercept="0"/></feComponentTransfer></filter></defs></svg><header><div class="logo"><a class="homeLogo" href="#home" onclick="event.preventDefault();filter='all';go('home');window.scrollTo(0,0)" aria-label="GAMETRACKER 홈으로 이동">GAME<b>TRACKER</b></a><small style="font-size:10px;letter-spacing:1px;margin-left:10px" class="hideMobile">made by Kurang</small></div><div class="right"><button id="themeToggle" onclick="toggleTheme()" aria-label="화면 테마 전환"></button><button onclick="go('settings')" aria-label="설정">⚙</button></div></header><div id="wallpaperLayer" aria-hidden="true" hidden><img alt=""></div><div class="layout"><aside><nav id="nav"></nav><button type="button" id="myGamesAdd" class="myGamesAdd" onclick="openNav('games')" title="게임 추가" aria-label="MY GAMES - 게임 추가"><span>MY GAMES</span><span class="myGamesPlus" aria-hidden="true">+</span></button><div id="sidegames"></div></aside><main id="main"></main></div><div class="modal" id="modal"><div class="dialog" id="dialog"></div></div><input type="file" id="importfile" accept="application/json" hidden><script>
+<style>#gtLogin{white-space:nowrap;font-size:12px;padding:0 10px;min-height:34px} @media(max-width:640px){header .right{gap:4px}#gtLogin{font-size:11px;padding:0 5px}header .logo{font-size:15px;letter-spacing:1px}header .right button{min-width:30px}}</style></head><body><svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute;pointer-events:none" aria-hidden="true"><defs><filter id="solidWhiteLogo" color-interpolation-filters="sRGB"><feComponentTransfer><feFuncR type="linear" slope="0" intercept="1"/><feFuncG type="linear" slope="0" intercept="1"/><feFuncB type="linear" slope="0" intercept="1"/><feFuncA type="linear" slope="1.55" intercept="0"/></feComponentTransfer></filter></defs></svg><header><div class="logo"><a class="homeLogo" href="#home" onclick="event.preventDefault();filter='all';go('home');window.scrollTo(0,0)" aria-label="GAMETRACKER 홈으로 이동">GAME<b>TRACKER</b></a><small style="font-size:10px;letter-spacing:1px;margin-left:10px" class="hideMobile">made by Kurang</small></div><div class="right"><button id="gtLogin" onclick="gtAccount()">로그인</button><button id="themeToggle" onclick="toggleTheme()" aria-label="화면 테마 전환"></button><button onclick="go('settings')" aria-label="설정">⚙</button></div></header><div id="wallpaperLayer" aria-hidden="true" hidden><img alt=""></div><div class="layout"><aside><nav id="nav"></nav><button type="button" id="myGamesAdd" class="myGamesAdd" onclick="openNav('games')" title="게임 추가" aria-label="MY GAMES - 게임 추가"><span>MY GAMES</span><span class="myGamesPlus" aria-hidden="true">+</span></button><div id="sidegames"></div></aside><main id="main"></main></div><div class="modal" id="modal"><div class="dialog" id="dialog"></div></div><input type="file" id="importfile" accept="application/json" hidden><script id="gtApp" type="text/plain">
 const defaultIcons={"nte": "https://play-lh.googleusercontent.com/TGl3DdDbi4hty6ooOhEvv_2s5tkpGLbL6derP8y5hK-_Bw--Ve375b08ba9HHQ9ueRpoQ9oye1T_T24BJriLUmw=w240-h480", "azur": "https://play-lh.googleusercontent.com/3RQcMLdaNzl3OpgQPr3cnwwbFeVyZq_iE3bmh7cs9f9YUZnl07MtWxCcKAsfRhrt47DFFAl1IQvyp2CRYIyN1cY=w240-h480", "silver": "https://play-lh.googleusercontent.com/MtgEUppacG78tdQOmd8BfkKCNmK0XsMjO1BNU-cD4hfbbBU1vnfK0Iqieblr8n6eHoG4Ipmls4pUrL1_rQFxYw=w240-h480", "ww": "https://play-lh.googleusercontent.com/S4HjezIFmL17FpPu7Z8VzxZvFMABYUjfLkcrDSEKxpjCYIL3tWLQK76_16SDOTiZlVHm_KeoMawvC7BPcyW_=w240-h480", "zzz": "https://play-lh.googleusercontent.com/N8j-t_IXvDvqFzN3U_19OJPIyAHHgljwVa7TMyCYpdRXRykalU3HKq9u9oPnzDXEkUOX1yyuX16yuWNDrUC_Uw=w240-h480", "genshin": "https://play-lh.googleusercontent.com/YQqyKaXX-63krqsfIzUEJWUWLINxcb5tbS6QVySdxbS7eZV7YB2dUjUvX27xA0TIGtfxQ5v-tQjwlT5tTB-O=w240-h480", "hsr": "https://play-lh.googleusercontent.com/aWrGocSA7hEuk1qAPe7L4T57LvLKrwwH26cK2_LOqxRQMQX7j3uHYojC-EKWgYEV2PdrmE0ahqvvhLhXrAGk6Q=w240-h480", "nikke": "https://play-lh.googleusercontent.com/JK5mejs0bVT_9613gCxNfCjRw_m3JiQ4wC8B8Kt471yu7ThFQazVkCLTfPZ81hnenft7ilaE-qSwVGpQT6sEFcY=w240-h480", "ba": "https://play-lh.googleusercontent.com/vlVAv0UGD-knTIap84gJDkKZlnZjzhgYdAU3W6mRVkzIjc-rxtRcy5EHud3Om2haqzqW9-73AjYnYiuSluy39S4=w240-h480", "cza": "https://play-lh.googleusercontent.com/rZ0kLPx7Y_zRavJ1TImLv3oj0HYRrye8K9wJOuegTIrfxaS2qyGu9tWJcXphO0ELMfj3BgOSG_BPKKVST6zDPg=w240-h480", "endfield": "https://play-lh.googleusercontent.com/l6FVNa293RykBWy88TqEhUakIcGSC8bRygSnKOBgztln48JX-WzMWnrBAETrKZsxDNC4HhwCsvfle_UI7rBE=w240-h480", "ananta": "https://play-lh.googleusercontent.com/VV52RLZ43ZGnMvBL0KVrpgSCb-n5hWEamMmBMLVd3VCK1VwGQCPGQe7XxdM_srQclSxdUVRC4sQKBzXZwch5Yg=w240-h480"};
 function sideIcon(g){const url=defaultIcons[g.id];return `<span class="sideIcon" style="--c:${color(g.id)}"><span class="sideIconFallback" aria-hidden="true">${esc(g.name.slice(0,1))}</span>${url?`<img src="${esc(url)}" alt="" onerror="this.remove()" referrerpolicy="no-referrer">`:""}</span>`}
 const defaultLogos={"cza":"https://m.smilegate.com/assets/img/game/chaoszeronightmare/logo%402x_ko.png","nte": "https://recal.kr/images/gamelogo/nte-kr.webp", "azur": "https://recal.kr/images/gamelogo/azurpromilia-kr.webp", "silver": "https://recal.kr/images/gamelogo/silverpalace-kr.svg", "ww": "https://recal.kr/images/gamelogo/wuwa-kr.webp", "zzz": "https://recal.kr/images/gamelogo/zenless-kr.svg", "genshin": "https://recal.kr/images/gamelogo/genshin-kr-trim.webp", "hsr": "https://recal.kr/images/gamelogo/starrail-kr.webp", "endfield": "https://recal.kr/images/gamelogo/endfield-kr.svg", "nikke": "https://recal.kr/images/gamelogo/nikke-kr.webp", "ba": "https://recal.kr/images/gamelogo/bluearchive-kr.svg", "ananta": "https://recal.kr/images/gamelogo/ananta-kr.webp"};
@@ -1020,8 +1020,8 @@ function validReference(u){try{let p=new URL(u);return ['https:','http:'].includ
 function refValue(g,k){return validReference(g[k]??referenceDefaults[g.id]?.[k]??'')}
 function gameReferences(g){return `<span class="gameReferences">${[['website','공식 홈페이지'],['youtube','유튜브'],['arca','아카라이브'],['gallery','갤러리']].map(([k,label])=>{let u=k==='website'?officialSite(g):refValue(g,k),search=false;if(!u&&k==='arca'){u='https://www.google.com/search?q='+encodeURIComponent('site:arca.live/b/ '+g.name+' 채널');search=true}return u?`<a class="officialLink" href="${esc(u)}" target="_blank" rel="noopener noreferrer" title="${search?'아카라이브 채널 검색 (직접 주소는 게임 설정에서 등록) ':label+' (새 탭)'}">${label} <span aria-hidden="true">↗</span></a>`:`<button class="officialLink" onclick="gameForm('${g.id}')" title="게임 설정에서 링크 등록">${label} <span aria-hidden="true">↗</span></button>`}).join('')}</span>`}
 const catalog=[['nte','이환','Neverness to Everness','#635fae'],['azur','아주르 프로밀리아','Azur Promilia','#357d9d'],['silver','실버 팰리스','Silver Palace','#8b6652'],['ww','명조','Wuthering Waves','#397c77'],['zzz','젠레스 존 제로','Zenless Zone Zero','#a28539'],['genshin','원신','Genshin Impact','#487aab'],['hsr','붕괴: 스타레일','Honkai: Star Rail','#795da4'],['cza','카오스 제로 나이트메어','Chaos Zero Nightmare','#9d4c67'],['endfield','명일방주: 엔드필드','Arknights: Endfield','#677d42'],['nikke','승리의 여신: 니케','NIKKE','#8b5368'],['ba','블루 아카이브','Blue Archive','#397ebc'],['ananta','무한대','ANANTA','#596e9a']].map(([id,name,en,color])=>({id,name,en,color,reset:'05:00',weekly:1,image:''}));
-const KEY='gamelog-v1';let state={version:1,games:[],selected:[],tasks:[],events:[]};try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.version===1)state=s}catch(e){};if((state.selected.includes('r1999')||state.tasks.some(t=>t.game==='r1999')||state.events.some(e=>e.game==='r1999'))&&!state.games.some(g=>g.id==='r1999'))state.games.push({id:'r1999',name:'리버스: 1999',en:'Reverse: 1999',color:'#89734b',reset:'05:00',weekly:1,image:''});let page=state.selected.length?'home':'games',filter='all',month=new Date(),search='',calendarSelection=[];const multiPages=['calendar','tasks','code','pickup'];let pageSelections={calendar:[],tasks:[],code:[],pickup:[]};const multi=()=>multiPages.includes(page);const selection=()=>page==='calendar'?calendarSelection:pageSelections[page]||[];const setSelection=a=>{if(page==='calendar')calendarSelection=a;else pageSelections[page]=a};const types={update:'버전 업데이트',pickup:'픽업 일정',event:'이벤트 일정',code:'리딤코드',broadcast:'공식 방송',video:'공식 영상',memo:'개인용 메모'},TYPE_COLORS={code:'#d67ac6',update:'#8c84ff',broadcast:'#5ea7ff',video:'#e06767',event:'#59d7c4',pickup:'#f0af4e',memo:'#8c9db3'},navs={home:'⌂  홈',tasks:'☑  숙제 체크리스트',calendar:'▦  캘린더',pickup:'✦  픽업 일정'};function eventTypeColor(t){return TYPE_COLORS[t]||'#7375e9'}
-const $=id=>document.getElementById(id),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,9),allGames=()=>[...catalog.map(g=>({...g,...state.games.find(x=>x.id===g.id)})),...state.games.filter(g=>!catalog.some(c=>c.id===g.id))].sort((a,b)=>a.name.localeCompare(b.name,"ko")),game=id=>allGames().find(g=>g.id===id)||{name:'알 수 없음',color:'#777777'},visible=id=>state.selected.includes(id)&&(multi()?(!selection().length||selection().includes(id)):(filter==='all'||filter===id)),color=id=>/^#[0-9a-f]{6}$/i.test(game(id).color)?game(id).color:'#777777';function save(){try{const {officialVideos,...localSettings}=state;localStorage.setItem(KEY,JSON.stringify(localSettings))}catch(e){alert('저장 실패: 브라우저 저장 공간을 확인하세요.');return false}}function go(p){if(calMenu)switchCalMenu('');if(p!=="pickup")pickupPagePin=null;if(p!=='code')redeemDeletion.clear();let next=['event','broadcast'].includes(p)?'calendar':p;if(multiPages.includes(next)&&next!==page){let initial=filter==='all'?[]:[filter];if(next==='calendar')calendarSelection=initial;else pageSelections[next]=initial}const enteringTasks=next==='tasks'&&page!=='tasks';page=next;render();if(enteringTasks||next==='pickup'&&matchMedia('(min-width:901px)').matches)$('main').scrollTop=0}function filterToggle(all,current,item){return current.length===1&&current[0]===item?all:[item]}
+const KEY='gamelog-v1'+gtScope;let state={version:1,games:[],selected:[],tasks:[],events:[]};try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.version===1)state=s}catch(e){};if((state.selected.includes('r1999')||state.tasks.some(t=>t.game==='r1999')||state.events.some(e=>e.game==='r1999'))&&!state.games.some(g=>g.id==='r1999'))state.games.push({id:'r1999',name:'리버스: 1999',en:'Reverse: 1999',color:'#89734b',reset:'05:00',weekly:1,image:''});let page=state.selected.length?'home':'games',filter='all',month=new Date(),search='',calendarSelection=[];const multiPages=['calendar','tasks','code','pickup'];let pageSelections={calendar:[],tasks:[],code:[],pickup:[]};const multi=()=>multiPages.includes(page);const selection=()=>page==='calendar'?calendarSelection:pageSelections[page]||[];const setSelection=a=>{if(page==='calendar')calendarSelection=a;else pageSelections[page]=a};const types={update:'버전 업데이트',pickup:'픽업 일정',event:'이벤트 일정',code:'리딤코드',broadcast:'공식 방송',video:'공식 영상',memo:'개인용 메모'},TYPE_COLORS={code:'#d67ac6',update:'#8c84ff',broadcast:'#5ea7ff',video:'#e06767',event:'#59d7c4',pickup:'#f0af4e',memo:'#8c9db3'},navs={home:'⌂  홈',tasks:'☑  숙제 체크리스트',calendar:'▦  캘린더',pickup:'✦  픽업 일정'};function eventTypeColor(t){return TYPE_COLORS[t]||'#7375e9'}
+const $=id=>document.getElementById(id),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,9),allGames=()=>[...catalog.map(g=>({...g,...state.games.find(x=>x.id===g.id)})),...state.games.filter(g=>!catalog.some(c=>c.id===g.id))].sort((a,b)=>a.name.localeCompare(b.name,"ko")),game=id=>allGames().find(g=>g.id===id)||{name:'알 수 없음',color:'#777777'},visible=id=>state.selected.includes(id)&&(multi()?(!selection().length||selection().includes(id)):(filter==='all'||filter===id)),color=id=>/^#[0-9a-f]{6}$/i.test(game(id).color)?game(id).color:'#777777';function save(){try{const {officialVideos,...localSettings}=state;localStorage.setItem(KEY,JSON.stringify(localSettings));window.gtNotify?.()}catch(e){alert('저장 실패: 브라우저 저장 공간을 확인하세요.');return false}}function go(p){if(calMenu)switchCalMenu('');if(p!=="pickup")pickupPagePin=null;if(p!=='code')redeemDeletion.clear();let next=['event','broadcast'].includes(p)?'calendar':p;if(multiPages.includes(next)&&next!==page){let initial=filter==='all'?[]:[filter];if(next==='calendar')calendarSelection=initial;else pageSelections[next]=initial}const enteringTasks=next==='tasks'&&page!=='tasks';page=next;render();if(enteringTasks||next==='pickup'&&matchMedia('(min-width:901px)').matches)$('main').scrollTop=0}function filterToggle(all,current,item){return current.length===1&&current[0]===item?all:[item]}
 function changeFilter(f){if(multi()){const all=selectedGames().map(g=>g.id),a=selection().length?selection().filter(x=>all.includes(x)):all;const next=f==='all'?all:filterToggle(all,a,f);setSelection(next.length===all.length?[]:next);filter='all'}else filter=f;render()}
 function calendarActive(f){return multi()?(f==='all'?(!selection().length||state.selected.every(id=>selection().includes(id))):!selection().length||selection().includes(f)):filter===f}function openGame(id){pickupPagePin=null;if(!state.selected.includes(id))return;redeemDeletion.clear();filter=id;page="home";render();window.scrollTo(0,0)}function openNav(p){pickupPagePin=null;if(p==='home'){homeSlides.pickup=0;homeSlideTimers.pickup=Date.now()}filter="all";if(multiPages.includes(p)){if(p==='calendar')calendarSelection=[];else pageSelections[p]=[]}go(p);window.scrollTo(0,0)}function selectedGames(){let rank=new Map((state.gameOrder||[]).map((id,i)=>[id,i]));return state.selected.map(game).sort((a,b)=>(rank.get(a.id)??Infinity)-(rank.get(b.id)??Infinity)||a.name.localeCompare(b.name,'ko'))}
 function orderedGames(p){return selectedGames()}
@@ -1286,13 +1286,13 @@ function pickupStartText(e){if(e.startLabel&&e.start)return esc(e.start.slice(0,
 function pickupKindLabel(e){return e&&e.type==='pickup'&&pickupKindChoices[e.pickupKind]?pickupKindChoices[e.pickupKind]:''}
 function pickupKindTag(e){let label=pickupKindLabel(e);if(!label)return '';let cls='pickupKind-'+e.pickupKind;return `<span class="pickupKindTag ${cls}">${label}</span>`}
 let gameTypeFilters={};
-const calTypesKey='gametracker.calendar.types.v1';
+const calTypesKey='gametracker.calendar.types.v1'+gtScope;
 try{
  const saved=JSON.parse(localStorage.getItem(calTypesKey));
  const keys=[...Object.keys(gameTypeChoices),'memo'];
  if(Array.isArray(saved)&&saved.every(k=>keys.includes(k)))gameTypeFilters['@integrated']=keys.filter(k=>saved.includes(k));
 }catch{}
-function saveCalTypes(){
+function saveCalTypes(){window.gtNotify?.();
  if(page!=='calendar')return;
  try{
   const types=chosenTypes();
@@ -1760,7 +1760,7 @@ function usedRedeemHistory(){
 }
 function deleteUsedHistory(button,scope){const gid=button.dataset.historyGame,key=button.dataset.key;const rows=usedRedeemHistory().filter(e=>scope==='all'||(scope==='game'?e.game===gid:redeemKey(e)===key));if(!rows.length||!confirm('사용 완료 기록 '+rows.length+'개를 삭제할까요?'))return;const keys=new Set(rows.map(redeemKey));state.deletedRedeemKeys=[...new Set([...(state.deletedRedeemKeys||[]),...keys])];state.retiredRedeems=(state.retiredRedeems||[]).filter(k=>!keys.has(k));state.events=state.events.filter(e=>!(e.type==='code'&&e.done&&keys.has(redeemKey(e))));save();render()}
 function usedRedeemSettings(){const rows=usedRedeemHistory(),groups=new Map();for(const e of rows){if(!groups.has(e.game))groups.set(e.game,[]);groups.get(e.game).push(e)}return `<div class="panel"><div class="sectionhead"><h2>사용 완료된 리딤코드</h2><span class="pill">${rows.length}개</span></div><p class="muted">사용 완료 72시간 후 리딤코드 창에서 숨겨지며, 만료일이 지나면 기록도 삭제됩니다.</p><details ${usedHistoryOpen.main?'open':''}><summary style="cursor:pointer" onclick="usedHistoryOpen.main=!this.parentElement.open">사용 완료 기록 보기</summary>${rows.length?`<div class="right" style="margin:10px 0"><button class="danger" onclick="deleteUsedHistory(this,'all')">전체 기록 삭제</button></div>${[...groups].map(([gid,items])=>`<details style="margin:8px 0;padding:10px;border:1px solid var(--border,#7775);border-radius:8px" ${usedHistoryOpen.games.has(gid)?'open':''}><summary data-history-game="${esc(gid)}" onclick="this.parentElement.open?usedHistoryOpen.games.delete(this.dataset.historyGame):usedHistoryOpen.games.add(this.dataset.historyGame)" style="cursor:pointer">${sideIcon(game(gid))}${esc(game(gid).name)} · ${items.length}개</summary><div class="right" style="margin:8px 0"><button class="danger" data-history-game="${esc(gid)}" onclick="deleteUsedHistory(this,'game')">게임 기록 삭제</button></div>${items.map(e=>`<div class="entry"><div class="grow"><div class="name"><code>${esc(e.code||e.title)}</code></div><small>${e.legacy?'이전 삭제 기록 · 사용 시각 미상':`사용 완료: ${fmt(new Date(e.usedAt+9*3600000).toISOString().slice(0,16))}`}${e.end?' · 만료: '+fmt(e.end):''}</small></div><span class="tag">${e.legacy||redeemHidden(e)?'숨김':'사용 완료'}</span><button class="danger" data-key="${esc(redeemKey(e))}" onclick="deleteUsedHistory(this,'one')">삭제</button></div>`).join('')}</details>`).join('')}`:'<div class="empty">사용 완료된 리딤코드가 없습니다.</div>'}</details></div>`}
-function toggleEvent(id){let e=state.events.find(e=>e.id===id);if(!e)return;e.done=!e.done;if(e.type==='code'){if(e.done)e.usedAt=Date.now();else delete e.usedAt;}save();closeModal();render()}async function copyCode(id){let e=state.events.find(e=>e.id===id);try{await navigator.clipboard.writeText(e.code||e.title);alert('복사했습니다.')}catch{prompt('코드를 복사하세요.',e.code||e.title)}}function togglePickupFold(id){state.pickupCollapsed=state.pickupCollapsed||{};state.pickupCollapsed[id]=!state.pickupCollapsed[id];save();render()}
+function toggleEvent(id){let e=state.events.find(e=>e.id===id);if(!e)return;e.done=!e.done;if(state.cloudDone)delete state.cloudDone[id];if(e.type==='code'){if(e.done)e.usedAt=Date.now();else delete e.usedAt;}save();closeModal();render()}async function copyCode(id){let e=state.events.find(e=>e.id===id);try{await navigator.clipboard.writeText(e.code||e.title);alert('복사했습니다.')}catch{prompt('코드를 복사하세요.',e.code||e.title)}}function togglePickupFold(id){state.pickupCollapsed=state.pickupCollapsed||{};state.pickupCollapsed[id]=!state.pickupCollapsed[id];save();render()}
 function pickupGroups(items,now){let valid=items.filter(e=>!e.done&&(!e.end||scheduleEnd(e)>now));return [['진행 중',valid.filter(e=>!e.start||localK(e.start)<=now).sort(pickupOrder)],['예정',valid.filter(e=>e.start&&localK(e.start)>now).sort(pickupOrder)]]}
 function pickupPageGallery(gid,label,list){const n=list.length,key='list|'+gid+'|'+label,pin=pickupPagePin?.gid===gid?list.findIndex(e=>String(e.id)===pickupPagePin.id):-1,i=pin>=0?pin:pickupClamp(pickupStackIndices[key]||0,n);return `<div class="pickupPageColumn"><div class="sectionhead"><h3 class="pickupStatusHeading" data-status="${label==='예정'?'upcoming':'active'}"><span class="pickupStatusLabel">${label}</span></h3></div>${n?`<div class="pickupStack" data-group="${esc(label)}" data-index="${i}" data-count="${n}" data-key="${esc(key)}"><div class="pickupStackStage" data-single="${n===1}" ondragstart="event.preventDefault()" onpointerdown="pickupDragStart(event)" onpointermove="pickupDragMove(event)" onpointerup="pickupDragEnd(event)" onpointercancel="pickupDragCancel(event)" onclick="pickupDragClick(event)">${list.map((e,j)=>{let d=j-i;return `<div class="pickupStackCard" data-card="${j}" style="--offset:${d};--scale:1;--opacity:${Math.abs(d)>2?0:1};z-index:${100-Math.abs(d)}" ${d?'data-side="true" aria-hidden="true"':''}><div class="pickupCardContent" ${d?'inert':''}>${pickupBannerEntry(e,label==='예정')}</div></div>`}).join('')}</div></div>`:'<div class="empty">등록된 항목이 없습니다.</div>'}${n?`<div class="pickupStackNav pickupPageNav" data-nav-key="${esc(key)}"><button type="button" aria-label="이전 픽업" onclick="movePickupStack(this.closest('.pickupPageColumn').querySelector('.pickupStack'),-1)" ${n<2?'disabled':''}>‹</button><small>${i+1} / ${n}</small><button type="button" aria-label="다음 픽업" onclick="movePickupStack(this.closest('.pickupPageColumn').querySelector('.pickupStack'),1)" ${n<2?'disabled':''}>›</button></div>`:''}</div>`}
 function eventPage(type){let es=state.events.filter(e=>visible(e.game)&&e.type===type).sort((a,b)=>(a.start||a.end||'9999').localeCompare(b.start||b.end||'9999'));let sections=(items)=>['진행 중 / 예정','종료 / 완료'].map((label,i)=>`<div class="eventGroup"><h3>${label}</h3>${items.filter(e=>Number(!!(e.done||(e.end&&scheduleEnd(e)<=Date.now())||(e.type==='broadcast'&&e.start&&localK(e.start)<Date.now()&&!e.end)))===i).map(entry).join('')||'<div class="empty">등록된 항목이 없습니다.</div>'}</div>`).join('');if(type==='pickup')return sectionReset(type)+(orderedGames(type).filter(g=>visible(g.id)).map(g=>{let collapsed=!!state.pickupCollapsed?.[g.id],items=es.filter(e=>e.game===g.id),now=Date.now(),groups=pickupGroups(items,now);return `<div class="panel sortableSection pickupPagePanel ${groups.every(([,l])=>!l.length)?'pickupPageEmpty':''} ${collapsed?'taskCollapsed':''}" data-section-page="pickup" data-section-game="${esc(g.id)}"><div class="sectionhead"><h2>${sideIcon(g)}${esc(g.name)}</h2><div class="right"><button type="button" class="taskFold" aria-expanded="${!collapsed}" onclick="togglePickupFold('${g.id}')" title="${collapsed?'펼치기':'접기'}" aria-label="${collapsed?'펼치기':'접기'}"><svg width="16" height="20" viewBox="0 0 16 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${collapsed?'M4 8 L8 12 L12 8':'M4 12 L8 8 L12 12'}"/></svg></button></div></div>${collapsed?'':`<div class="pickupPageColumns">${groups.map(([label,list])=>pickupPageGallery(g.id,label,list)).join('')}</div>`}</div>`}).join('')||'<div class="empty">게임을 선택하세요.</div>');if(!['code','pickup'].includes(type))return `<div class="panel">${sections(es)}</div>`;return sectionReset(type)+(orderedGames(type).filter(g=>visible(g.id)).map(g=>`<div class="panel sortableSection" data-section-page="${type}" data-section-game="${esc(g.id)}"><div class="sectionhead"><h2>${sectionControls(type,g)}${sideIcon(g)}${esc(g.name)}</h2><div class="right">${type==='code'?redeemDeleteControls(g.id,es.some(e=>e.game===g.id&&redeemAvailable(e))):''}</div></div>${type==='code'?(es.filter(e=>e.game===g.id&&redeemAvailable(e)).sort(redeemOrder).map(e=>redeemEntry(e)).join('')||'<div class="empty">사용 가능한 리딤코드가 없습니다.</div>'):sections(es.filter(e=>e.game===g.id))}</div>`).join('')||'<div class="empty">게임을 선택하세요.</div>')}
@@ -2115,17 +2115,17 @@ async function latestAdminStatus(){
 async function adminRefresh(){if(!adminUnlocked)return;refreshWallManifest();const ticket=++adminRequest;const result=await Promise.all(['nte','silver','azur','ww','codes','news','videos','status'].map(async key=>{try{if(key==='status')return [key,await latestAdminStatus()];const r=await fetch('./data/'+key+'.json',{cache:'no-store'});if(!r.ok)throw Error('HTTP '+r.status);const d=await r.json();if(d.schema!==1||(key==='status'?(!d.collectors||typeof d.collectors!=='object'):(key==='news'?(!Array.isArray(d.items)):(!Array.isArray(d.events)||(!['codes','videos'].includes(key)&&d.game!==key)))))throw Error('Invalid feed');return [key,d]}catch(e){return [key,{error:true}]}}));if(!adminUnlocked||ticket!==adminRequest)return;adminFeeds=Object.fromEntries(result);if(page==='settings'){const el=document.getElementById('adminPanel');if(el)el.outerHTML=adminSettings()}}
 
 /* Static wallpapers: private IndexedDB image; shared game images from deployment manifest. */
-const WALL_KEY='gametracker-wallpaper-prefs',WALL_DEFAULT={opacity:70,brightness:70,blur:0};
+const WALL_KEY='gametracker-wallpaper-prefs'+gtScope,WALL_DEFAULT={opacity:70,brightness:70,blur:0};
 const WALL_RANGES={opacity:[0,100],brightness:[0,100],blur:[0,20]};
 let wallPrefs={...WALL_DEFAULT},personalWallUrl='',wallManifest={},wallManifestLoaded=false,wallTarget='',wallLoadToken=0,wallPersonalBusy=false,wallPersonalError='',wallDbPromise;
 let adminWallGame='nte',adminWallPrepared=null,adminWallToken=0,adminWallBusy=false,adminWallError='';
 try{const p=JSON.parse(localStorage.getItem(WALL_KEY));for(const k of Object.keys(WALL_DEFAULT)){if(typeof p?.[k]==='number'&&Number.isFinite(p[k]))wallPrefs[k]=Math.max(WALL_RANGES[k][0],Math.min(WALL_RANGES[k][1],Math.round(p[k])))}}catch{}
 function wallCss(){const root=document.documentElement;root.style.setProperty('--wall-alpha',wallPrefs.opacity/100);root.style.setProperty('--wall-brightness',wallPrefs.brightness/100);root.style.setProperty('--wall-blur',wallPrefs.blur+'px');root.style.setProperty('--wall-filter',wallPrefs.blur>0?'blur('+wallPrefs.blur+'px)':'none');root.style.setProperty('--wall-image-scale',wallPrefs.blur>0?1.035:1)}
-function setWallPref(k,v){if(!Object.hasOwn(WALL_RANGES,k)||!Number.isFinite(Number(v)))return;wallPrefs[k]=Math.max(WALL_RANGES[k][0],Math.min(WALL_RANGES[k][1],Math.round(Number(v))));try{localStorage.setItem(WALL_KEY,JSON.stringify(Object.fromEntries(Object.entries(wallPrefs).filter(([key,value])=>value!==WALL_DEFAULT[key]))))}catch{}wallCss();const out=$('wallValue-'+k);if(out)out.textContent=wallPrefs[k]+(k==='blur'?'px':'%')}
+function setWallPref(k,v){window.gtNotify?.();if(!Object.hasOwn(WALL_RANGES,k)||!Number.isFinite(Number(v)))return;wallPrefs[k]=Math.max(WALL_RANGES[k][0],Math.min(WALL_RANGES[k][1],Math.round(Number(v))));try{localStorage.setItem(WALL_KEY,JSON.stringify(Object.fromEntries(Object.entries(wallPrefs).filter(([key,value])=>value!==WALL_DEFAULT[key]))))}catch{}wallCss();const out=$('wallValue-'+k);if(out)out.textContent=wallPrefs[k]+(k==='blur'?'px':'%')}
 function resetWallPrefs(){for(const k of Object.keys(WALL_DEFAULT))setWallPref(k,WALL_DEFAULT[k]);render()}
-function wallDb(){if(!wallDbPromise)wallDbPromise=new Promise((resolve,reject)=>{const r=indexedDB.open('gametracker-wallpapers',1);r.onupgradeneeded=()=>{if(!r.result.objectStoreNames.contains('images'))r.result.createObjectStore('images')};r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);r.onblocked=()=>reject(Error('이미지 저장소가 사용 중입니다.'))}).catch(e=>{wallDbPromise=null;throw e});return wallDbPromise}
-async function wallRead(key='personal'){const db=await wallDb();return new Promise((resolve,reject)=>{const r=db.transaction('images','readonly').objectStore('images').get(key);r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)})}
-async function wallWrite(blob,key='personal'){const db=await wallDb();return new Promise((resolve,reject)=>{const t=db.transaction('images','readwrite'),s=t.objectStore('images');if(blob)s.put(blob,key);else s.delete(key);t.oncomplete=()=>resolve();t.onabort=t.onerror=()=>reject(t.error||Error('저장 실패'))})}
+function wallDb(guest=false){if(guest)return new Promise((ok,no)=>{const r=indexedDB.open("gametracker-wallpapers",1);r.onupgradeneeded=()=>r.result.createObjectStore("images");r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});if(!wallDbPromise)wallDbPromise=new Promise((resolve,reject)=>{const r=indexedDB.open('gametracker-wallpapers'+gtScope,1);r.onupgradeneeded=()=>{if(!r.result.objectStoreNames.contains('images'))r.result.createObjectStore('images')};r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);r.onblocked=()=>reject(Error('이미지 저장소가 사용 중입니다.'))}).catch(e=>{wallDbPromise=null;throw e});return wallDbPromise}
+async function wallRead(key='personal',guest=false){const db=await wallDb(guest);return new Promise((resolve,reject)=>{const r=db.transaction('images','readonly').objectStore('images').get(key);r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)})}
+async function wallWrite(blob,key='personal',silent=false){const db=await wallDb();return new Promise((resolve,reject)=>{const t=db.transaction('images','readwrite'),s=t.objectStore('images');if(blob)s.put(blob,key);else s.delete(key);t.oncomplete=()=>{resolve();if(!silent)gtFile(key,blob)};t.onabort=t.onerror=()=>reject(t.error||Error('저장 실패'))})}
 function replacePersonalWall(blob){const old=personalWallUrl;personalWallUrl=blob?URL.createObjectURL(blob):'';if(old){wallCache.delete(old);URL.revokeObjectURL(old)}applyWallpaper()}
 async function initPersonalWall(){try{const blob=await wallRead();if(blob instanceof Blob&&!wallPersonalBusy)replacePersonalWall(blob)}catch{wallPersonalError='브라우저 이미지 저장소를 불러올 수 없습니다.'}if(page==='settings'&&!wallPersonalBusy)render()}
 async function toStaticWallpaper(file,maxWidth=3840,maxHeight=2160){if(!file||file.size>40*1024*1024)throw Error('40MB 이하 JPG, PNG, WebP 이미지를 선택하세요.');const b=new Uint8Array(await file.arrayBuffer()),view=new DataView(b.buffer);const str=(i,n)=>String.fromCharCode(...b.subarray(i,i+n));const jpg=b[0]===255&&b[1]===216&&b[2]===255,png=b.length>=24&&str(0,8)==='\x89PNG\r\n\x1a\n',webp=b.length>=16&&str(0,4)==='RIFF'&&str(8,4)==='WEBP';if(!jpg&&!png&&!webp)throw Error('JPG, PNG, WebP 정지 이미지만 지원합니다.');if(png){for(let i=8;i+12<=b.length;){const n=view.getUint32(i),type=str(i+4,4);if(type==='acTL')throw Error('움직이는 이미지는 지원하지 않습니다.');if(n>b.length-i-12)break;i+=12+n}}if(webp){for(let i=12;i+8<=b.length;){const type=str(i,4),n=view.getUint32(i+4,true);if(type==='ANIM'||type==='ANMF'||(type==='VP8X'&&(b[i+8]&2)))throw Error('움직이는 이미지는 지원하지 않습니다.');if(n>b.length-i-8)break;i+=8+n+(n%2)}}const url=URL.createObjectURL(file);try{const img=new Image();img.src=url;await img.decode();const w=img.naturalWidth,h=img.naturalHeight;if(!w||!h||w*h>80000000)throw Error('이미지 해상도가 너무 큽니다.');const scale=Math.min(1,maxWidth/w,maxHeight/h),canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(w*scale));canvas.height=Math.max(1,Math.round(h*scale));canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height);const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/webp',.88));if(!blob||blob.type!=='image/webp')throw Error('WebP 변환을 지원하지 않는 브라우저입니다.');return {blob,w:canvas.width,h:canvas.height}}finally{URL.revokeObjectURL(url)}}
@@ -2334,7 +2334,7 @@ function mergeSilver(payload){
   if(state.silverSeen.includes(incoming.id))continue;
   if(!state.selected.includes('silver'))continue;
   let duplicate=state.events.some(e=>e.game==='silver'&&e.type===incoming.type&&(e.type==='code'?redeemKey(e)===redeemKey(incoming):e.title===incoming.title&&(e.start||'').slice(0,10)===(incoming.start||'').slice(0,10)));
-  if(!duplicate)state.events.push({...incoming});state.silverSeen.push(incoming.id);changed=true;
+  if(!duplicate)state.events.push({...incoming,...(state.cloudDone?.[incoming.id]?{done:true,usedAt:state.cloudDone[incoming.id]}:{})});state.silverSeen.push(incoming.id);changed=true;
  }
  if(changed)save();return changed;
 }
@@ -2492,7 +2492,7 @@ function mergeAzur(payload){
   if(state.azurSeen.includes(incoming.id))continue;
   if(!state.selected.includes('azur'))continue;
   let duplicate=state.events.some(e=>e.game==='azur'&&e.type===incoming.type&&(e.type==='code'?redeemKey(e)===redeemKey(incoming):e.title===incoming.title&&(e.start||'').slice(0,10)===(incoming.start||'').slice(0,10)));
-  if(!duplicate)state.events.push({...incoming});state.azurSeen.push(incoming.id);changed=true;
+  if(!duplicate)state.events.push({...incoming,...(state.cloudDone?.[incoming.id]?{done:true,usedAt:state.cloudDone[incoming.id]}:{})});state.azurSeen.push(incoming.id);changed=true;
  }
  if(changed)save();return changed;
 }
@@ -2511,7 +2511,7 @@ function mergeWw(payload){
   if(state.wwSeen.includes(incoming.id))continue;
   if(!state.selected.includes('ww'))continue;
   let duplicate=state.events.some(e=>e.game==='ww'&&e.type===incoming.type&&(e.type==='code'?redeemKey(e)===redeemKey(incoming):e.title===incoming.title&&(e.start||'').slice(0,10)===(incoming.start||'').slice(0,10)));
-  if(!duplicate)state.events.push({...incoming});state.wwSeen.push(incoming.id);changed=true;
+  if(!duplicate)state.events.push({...incoming,...(state.cloudDone?.[incoming.id]?{done:true,usedAt:state.cloudDone[incoming.id]}:{})});state.wwSeen.push(incoming.id);changed=true;
  }
  if(changed)save();return changed;
 }
@@ -2528,7 +2528,7 @@ function mergeNte(payload){
   if(state.nteSeen.includes(incoming.id))continue;
   if(!state.selected.includes('nte'))continue;
   let duplicate=state.events.some(e=>e.game==='nte'&&e.type===incoming.type&&(e.type==='code'?redeemKey(e)===redeemKey(incoming):e.title===incoming.title&&(e.start||'').slice(0,10)===(incoming.start||'').slice(0,10)));
-  if(!duplicate)state.events.push({...incoming});state.nteSeen.push(incoming.id);changed=true;
+  if(!duplicate)state.events.push({...incoming,...(state.cloudDone?.[incoming.id]?{done:true,usedAt:state.cloudDone[incoming.id]}:{})});state.nteSeen.push(incoming.id);changed=true;
  }
  if(changed)save();return changed;
 }
@@ -2540,7 +2540,7 @@ async function refreshNte(){
 function backfillNteBanners(){let changed=false;for(const e of state.events){if(e.source==='nte-official'&&!e.image&&nteBannerDefaults[e.id]){e.image=nteBannerDefaults[e.id];changed=true}}if(changed)save()}
 const pickupKindDefaults={'nte-28b3364a3c850a1b42f2':'new','nte-ee2c4103b78c3f0369dd':'rerun'};
 function backfillPickupKinds(){let changed=false;for(const e of state.events){if(e.type==='pickup'&&e.pickupKind===undefined&&pickupKindDefaults[e.id]){e.pickupKind=pickupKindDefaults[e.id];changed=true}}if(changed)save()}
-function mergeCodes(payload){if(payload.schema!==1||!Array.isArray(payload.events))throw Error('invalid code feed');let changed=false;purgeUsedRedeems();for(const e of payload.events){if(!['nte','silver','ww'].includes(e.game)||e.type!=='code'||!/^gf-[a-f0-9]{20}$/.test(e.id)||! /^[A-Za-z0-9_-]{4,64}$/.test(e.code)||typeof e.active!=='boolean')continue;if(expiredRedeem(e)&&(state.retiredRedeems||[]).includes(redeemKey(e))){state.retiredRedeems=state.retiredRedeems.filter(k=>k!==redeemKey(e));changed=true}let old=state.events.find(x=>x.type==='code'&&redeemKey(x)===redeemKey(e));if(old&&old.done&&expiredRedeem(e)){state.events=state.events.filter(x=>x!==old);changed=true;continue}if(old){if(old.source==='gachafeed'){if(!e.active&&!old.done){state.events=state.events.filter(x=>x!==old);changed=true}else if(e.active&&old.end!==e.end){old.end=e.end||'';changed=true}}continue}if(!e.active||!state.selected.includes(e.game)||redeemSuppressed(e)||expiredRedeem(e))continue;state.events.push({id:e.id,game:e.game,type:'code',title:e.code,code:e.code,start:'',end:e.end||'',url:e.game==='ww'?'https://gachafeed.moe/wuwa/codes/':e.game==='silver'?'https://gachafeed.moe/silverpalace/codes/':'https://gachafeed.moe/nte/codes/',note:e.note||'',source:'gachafeed',done:false});changed=true}if(changed)save();return changed}
+function mergeCodes(payload){if(payload.schema!==1||!Array.isArray(payload.events))throw Error('invalid code feed');let changed=false;purgeUsedRedeems();for(const e of payload.events){if(!['nte','silver','ww'].includes(e.game)||e.type!=='code'||!/^gf-[a-f0-9]{20}$/.test(e.id)||! /^[A-Za-z0-9_-]{4,64}$/.test(e.code)||typeof e.active!=='boolean')continue;if(expiredRedeem(e)&&(state.retiredRedeems||[]).includes(redeemKey(e))){state.retiredRedeems=state.retiredRedeems.filter(k=>k!==redeemKey(e));changed=true}let old=state.events.find(x=>x.type==='code'&&redeemKey(x)===redeemKey(e));if(old&&old.done&&expiredRedeem(e)){state.events=state.events.filter(x=>x!==old);changed=true;continue}if(old){if(old.source==='gachafeed'){if(!e.active&&!old.done){state.events=state.events.filter(x=>x!==old);changed=true}else if(e.active&&old.end!==e.end){old.end=e.end||'';changed=true}}continue}if(!e.active||!state.selected.includes(e.game)||redeemSuppressed(e)||expiredRedeem(e))continue;state.events.push({id:e.id,game:e.game,type:'code',title:e.code,code:e.code,start:'',end:e.end||'',url:e.game==='ww'?'https://gachafeed.moe/wuwa/codes/':e.game==='silver'?'https://gachafeed.moe/silverpalace/codes/':'https://gachafeed.moe/nte/codes/',note:e.note||'',source:'gachafeed',done:!!state.cloudDone?.[e.id],usedAt:state.cloudDone?.[e.id]});changed=true}if(changed)save();return changed}
 async function refreshCodes(){if(location.protocol==='file:')return;try{let r=await fetch('./data/codes.json',{cache:'no-store'});if(!r.ok)throw Error('HTTP');const d=await r.json();if(d.schema!==1||!Array.isArray(d.events))throw Error("invalid code feed");const officialChanged=storeOfficialCalendar("codes",d);if(mergeCodes(d)||officialChanged)render()}catch(e){console.warn('Code feed unavailable',e)}}
 
 // Single viewport swipe: adjacent content follows the pointer; no stacked cards.
@@ -2670,4 +2670,209 @@ async function loadDefaultTasks(){
 }
 
 const originalRender=render;render=function(){purgeUsedRedeems();mergeSilver(silverPayload);mergeAzur(azurPayload);mergeWw(wwPayload);backfillNteBanners();backfillPickupKinds();mergeNte({...NTE_SEED,events:NTE_SEED.events.filter(e=>!(state.nteSeen||[]).includes(e.id))});const key=isGameDashboard()?filter:null;if(gameEventClock.game!==key)gameEventClock={game:key,at:Date.now()};const oldJump=document.querySelector(".pickupJumpSpacer"),jumpHeight=page==='pickup'&&pickupPagePin&&oldJump?oldJump.style.height:null;const previous=document.querySelector('.gameCalendarLayout');const same=key&&previous&&previous.dataset.scrollGame===key;const offsets=same?Array.from(previous.querySelectorAll('.gameDayList,.detailPanelBody'),el=>el.scrollTop):[];const meters=readMeters();originalRender();animateMeters(meters);applyWallpaper();if(jumpHeight){const target=document.querySelector(".pickupJumpTarget")?.closest(".pickupPagePanel");if(target){const spacer=document.createElement("div");spacer.className="pickupJumpSpacer";spacer.setAttribute("aria-hidden","true");spacer.style.height=jumpHeight;target.parentElement.appendChild(spacer)}}applyImages();const next=document.querySelector('.gameCalendarLayout');if(key&&next){next.dataset.scrollGame=key;next.querySelectorAll('.gameDayList,.detailPanelBody').forEach((el,i)=>{if(i!==0&&offsets[i]!=null)el.scrollTop=offsets[i]});if(same&&previous.dataset.scrollDay===gameDay()&&offsets[0]!=null)next.querySelector('.gameDayList').scrollTop=offsets[0];next.dataset.scrollDay=gameDay()}};wallCss();render();loadDefaultTasks();loadEventImages();initPersonalWall();refreshWallManifest();setInterval(refreshWallManifest,300000);window.addEventListener("scroll",syncWallpaperGeometry,{passive:true});$('sidegames').addEventListener('pointerover',e=>{const btn=e.target.closest('button[data-order-id]');if(btn)warmWallpaper(sharedWallUrl(btn.dataset.orderId))},{passive:true});refreshSharedBanners();refreshPickupBannerLibrary();setInterval(refreshPickupBannerLibrary,300000);refreshNteBanners();setInterval(refreshNteBanners,300000);refreshNte();refreshSilver();refreshAzur();refreshWw();refreshNews();refreshCodes();refreshVideos();setInterval(refreshVideos,300000);setInterval(refreshCodes,300000);setInterval(refreshNews,300000);setInterval(autoNews,500);setInterval(refreshNte,3600000);setInterval(refreshSilver,3600000);setInterval(refreshAzur,3600000);setInterval(refreshWw,3600000);let lastRedeemHiddenCount=state.events.filter(e=>redeemHidden(e)).length;setInterval(()=>{const changed=purgeUsedRedeems(),count=state.events.filter(e=>redeemHidden(e)).length;if((changed||count!==lastRedeemHiddenCount)&&!$('modal').classList.contains('open')){lastRedeemHiddenCount=count;render()}},30000);homeSlideTimers.pickup=homeSlideTimers.event=Date.now();setInterval(autoHomeSlides,500);setInterval(autoGameEvents,500);setInterval(autoPickupPage,500);document.addEventListener('visibilitychange',()=>{gameEventClock.at=Date.now()});setInterval(()=>{if(!taskDrag&&!sectionDrag&&!singleDrag&&!pickupDrag&&!Array.from(document.querySelectorAll('.pickupPageColumn .pickupStack')).some(p=>pickupAnimations.has(p))&&!Array.from(document.querySelectorAll('.overviewSlide,.gameEventCarousel,.gameCompactCalendar,.overviewCalendar,.integratedCalendar,#newsPanel')).some(singleSlideBusy)&&!$('modal').classList.contains('open')&&!['games','settings'].includes(page))render()},60000);
-</script></body></html>
+
+const gtButton=$('gtLogin'),gtBaseKey='gt-base'+gtScope,gtFilesKey='gt-files'+gtScope;
+let gtBase=JSON.parse(localStorage.getItem(gtBaseKey)||'null'),gtFiles=JSON.parse(localStorage.getItem(gtFilesKey)||'{}'),gtBusy=false,gtTimer,gtPending=false,gtStopped=false;
+function gtStatus(msg){
+ gtButton.textContent=gtUser?'☁ '+msg:'로그인';
+ gtButton.title=gtUser?msg+' · 계정 관리':'Google로 로그인';
+}
+async function gtAccount(){
+ try{
+ await gtConnect();
+ if(!gtUser){
+ const {error}=await gtClient.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+location.pathname}});
+ if(error)throw error;return
+ }
+ const {data}=await gtClient.auth.getSession();
+ if(confirm((data.session?.user.email||'Google 계정')+' · '+gtButton.textContent+'\n로그아웃할까요? 이 브라우저의 비로그인 기록으로 돌아갑니다.')){
+ if(gtBusy||(gtBase&&!gtEqual(gtProfile(),gtBase.data)&&!confirm('전송하지 못한 변경 사항이 이 기기에 남습니다. 그래도 로그아웃할까요?'))){alert('동기화가 끝나지 않았습니다. 확인을 누르면 다시 시도합니다.');gtSync();return}
+ gtStopped=true;const {error}=await gtClient.auth.signOut({scope:'local'});if(error)throw error;location.reload()
+ }else gtSync()
+ }catch(e){gtStopped=false;alert('계정 연결 실패 · '+e.message)}
+}
+function gtChanged(){
+ if(!gtUser||gtStopped)return;
+ clearTimeout(gtTimer);gtTimer=setTimeout(gtSync,650)
+}
+function gtIndex(rows){return Object.fromEntries(rows.map(x=>[x.id,x]))}
+function gtSet(a=[]){return Object.fromEntries(a.map(x=>[x,true]))}
+function gtProfile(s=state,suffix=gtScope){
+ const doneMap={...(s.cloudDone||{})};
+ for(const e of s.events)if(e.source!=='manual'){
+ if(e.done)doneMap[e.id]=e.usedAt||true;else delete doneMap[e.id]
+ }
+ return JSON.parse(JSON.stringify({
+ schema:1,games:gtIndex(s.games),selected:gtSet(s.selected),order:s.gameOrder||s.selected,
+ tasks:gtIndex(s.tasks),taskOrder:s.tasks.map(t=>t.id),installed:gtSet(s.installedTaskKeys),
+ manual:gtIndex(s.events.filter(e=>e.source==='manual')),doneMap,
+ retired:gtSet(s.retiredRedeems),deleted:gtSet(s.deletedRedeemKeys),
+ types:JSON.parse(localStorage.getItem('gametracker.calendar.types.v1'+suffix)||'null'),
+ prefs:JSON.parse(localStorage.getItem('gametracker-wallpaper-prefs'+suffix)||'{}'),
+ files:gtFiles
+ }))
+}
+const gtObj=x=>x&&typeof x==='object'&&!Array.isArray(x);
+function gtEqual(a,b){
+ if(a===b)return true;
+ if(Array.isArray(a)&&Array.isArray(b))return a.length===b.length&&a.every((x,i)=>gtEqual(x,b[i]));
+ return !!(gtObj(a)&&gtObj(b)&&Object.keys(a).length===Object.keys(b).length&&Object.keys(a).every(k=>Object.hasOwn(b,k)&&gtEqual(a[k],b[k])))
+}
+function gtMerge(base,local,remote,path=''){
+ if(gtEqual(local,base))return remote;
+ if(gtEqual(remote,base)||gtEqual(local,remote))return local;
+ if(gtObj(local)&&gtObj(remote)&&(gtObj(base)||base===undefined)){
+ return Object.fromEntries([...new Set([...Object.keys(local),...Object.keys(remote)])].map(k=>[k,gtMerge(base?.[k],local[k],remote[k],path+'/'+k)]).filter(([,v])=>v!==undefined))
+ }
+ if(['/taskOrder','/order'].includes(path)){
+ const common=base.filter(k=>local.includes(k)&&remote.includes(k));
+ const l=local.filter(k=>common.includes(k)),r=remote.filter(k=>common.includes(k));
+ if(gtEqual(l,common)||gtEqual(r,common)||gtEqual(l,r))return [...new Set(gtEqual(l,common)?[...remote,...local]:[...local,...remote])]
+ }
+ return confirm('두 기기에서 같은 항목을 변경했습니다. 이 기기의 변경을 유지할까요?\n취소하면 서버 기록을 사용합니다.\n'+(local?.title||remote?.title||path))?local:remote
+}
+function gtApply(d){
+ const ordered=(ids,obj)=>[...new Set([...ids,...Object.keys(obj)])].filter(k=>Object.hasOwn(obj,k));
+ const needsFeed=d.order.some(k=>!state.selected.includes(k));state.selected=ordered(d.order,d.selected);state.gameOrder=d.order.slice();
+ state.games=Object.values(d.games);state.tasks=ordered(d.taskOrder,d.tasks).map(k=>d.tasks[k]);
+ state.installedTaskKeys=Object.keys(d.installed);state.retiredRedeems=Object.keys(d.retired);state.deletedRedeemKeys=Object.keys(d.deleted);
+ state.cloudDone={...d.doneMap};
+ state.events=state.events.filter(e=>e.source!=='manual'&&!Object.hasOwn(d.manual,e.id)).concat(Object.values(d.manual));
+ gtMark();
+ if(d.types)gameTypeFilters['@integrated']=d.types;else delete gameTypeFilters['@integrated'];
+ localStorage.setItem(calTypesKey,JSON.stringify(d.types));localStorage.setItem(WALL_KEY,JSON.stringify(d.prefs));
+ wallPrefs={...WALL_DEFAULT,...d.prefs};wallCss();
+ gtFiles={...d.files};localStorage.setItem(gtFilesKey,JSON.stringify(gtFiles));
+ if(save()===false)throw Error('브라우저 저장 공간 부족');
+ installDefaultTasks();
+ if(page==='games'&&state.selected.length&&!gtBase)page='home';
+ if(filter!=='all'&&!state.selected.includes(filter))filter='all';
+ render();if(needsFeed){refreshNte();refreshCodes()}
+}
+function gtMark(){
+ for(const e of state.events)if(e.source!=='manual'){
+ const stamp=state.cloudDone?.[e.id];e.done=!!stamp;
+ if(typeof stamp==='number')e.usedAt=stamp;else delete e.usedAt
+ }
+}
+const gtBucket=()=>gtClient.storage.from('gametracker-images');
+function gtFile(key,blob){
+ if(!gtUser)return;
+ if(blob)gtFiles[key]=crypto.randomUUID()+'.webp';else delete gtFiles[key];
+ localStorage.setItem(gtFilesKey,JSON.stringify(gtFiles));gtChanged()
+}
+async function gtImages(files,upload){
+ for(const [key,id] of Object.entries(files)){
+ if(!/^(personal|event-[a-z0-9]+)$/.test(key)||!/^[-a-f0-9]+\.webp$/.test(id))throw Error('이미지 경로 오류');
+ const path=gtUser+'/'+id,marker='gt-img:'+gtUser+':'+key;
+ if(localStorage.getItem(marker)===id)continue;
+ if(upload){
+ const blob=await wallRead(key);if(!blob)throw Error('이미지 없음');
+ const {error}=await gtBucket().upload(path,blob,{contentType:'image/webp'});
+ if(error&&String(error.statusCode)!=='409')throw error
+ }else{
+ const {data,error}=await gtBucket().download(path);if(error)throw error;
+ if(gtFiles[key]!==id)continue;
+ await wallWrite(data,key,true);
+ if(key==='personal')replacePersonalWall(data)
+ }
+ localStorage.setItem(marker,id)
+ }
+}
+async function gtImport(){
+ const guest=JSON.parse(localStorage.getItem('gamelog-v1')||'null');
+ if(!guest||!confirm('이 계정의 첫 동기화입니다. 이 기기의 MY GAMES, 숙제, 개인 일정, 완료 기록, 필터와 개인 이미지를 복사할까요?\n취소하면 빈 계정으로 시작합니다. 비로그인 원본은 유지됩니다.'))return gtProfile();
+ const d=gtProfile(guest,'');d.files={};
+ for(const key of ['personal',...Object.values(d.manual).map(eventImageKey).filter(Boolean)]){
+ const blob=await wallRead(key,true);if(blob){await wallWrite(blob,key,true);d.files[key]=crypto.randomUUID()+'.webp'}
+ }
+ return d
+}
+function gtPaused(){return $('modal').classList.contains('open')||taskDrag||wallPersonalBusy}
+async function gtSync(){
+ if(!gtUser||gtStopped)return;
+ if(gtBusy||gtPaused()){gtPending=true;return}
+ gtBusy=true;gtPending=false;
+ const table=()=>gtClient.from('gametracker_data'),match=q=>q.eq('user_id',gtUser).eq('category','profile-v1');
+ try{
+ const read=await match(table().select('revision,data')).maybeSingle();if(read.error)throw read.error;
+ let row=read.data;
+ if(!row&&gtBase)throw Error('서버 기록 확인 필요');
+ if(row&&row.data?.schema!==1)throw Error('지원하지 않는 형식');
+ if(row){
+ for(const group of [row.data.games,row.data.tasks,row.data.manual]){
+ if(!gtObj(group)||Object.entries(group).some(([k,v])=>k!==v.id||!/^[a-zA-Z0-9_-]+$/.test(k)))throw Error('데이터 형식 오류')
+ }
+ }
+ const local=gtProfile();
+ const next=!row?await gtImport():!gtBase?row.data:gtMerge(gtBase.data,local,row.data);
+ if(!row||!gtEqual(next,row.data)){
+ gtStatus('저장 중');
+ await gtImages(Object.fromEntries(Object.entries(next.files).filter(([k,v])=>row?.data.files[k]!==v)),true);
+ const result=await (row?match(table().update({data:next})).eq('revision',row.revision):table().insert({user_id:gtUser,category:'profile-v1',data:next})).select('revision,data').maybeSingle();
+ if(result.error?.code==='23505'){gtPending=true;return}
+ if(result.error)throw result.error;
+ if(!result.data){gtPending=true;return}
+ row=result.data
+ }
+ if(gtPaused()){gtPending=true;return}
+ const current=gtProfile(),merged=gtMerge(local,current,row.data);
+ if(!gtEqual(current,merged)){
+ const clear=gtFiles.personal&&!merged.files.personal;
+ gtApply(merged);
+ if(clear){await wallWrite(null,'personal',true);replacePersonalWall(null)}
+ }
+ localStorage.setItem(gtBaseKey,JSON.stringify(row));gtBase=row;
+ await gtImages(row.data.files,false);
+ await loadEventImages();
+ if(gtFiles.personal&&!personalWallUrl)await initPersonalWall();
+ gtStatus('연동됨')
+ }catch(e){console.warn('계정 동기화',e.message);gtStatus('연결 오류');gtButton.title=e.message;if(!gtBase&&!gtStopped){gtStopped=true;if(confirm('계정 데이터를 불러오지 못했습니다. '+e.message+'\n확인을 누르면 다시 시도하고, 취소하면 로그아웃합니다.'))location.reload();else{await gtClient.auth.signOut({scope:'local'});location.reload()}}}
+ finally{gtBusy=false;document.querySelector('.layout').inert=!gtBase;if(gtPending&&!gtPaused())gtChanged()}
+}
+gtStatus('연결 중');
+if(gtUser){
+ if(!gtBase)document.querySelector('.layout').inert=true;
+ gtSync();
+ gtClient.channel('profile-'+gtUser).on('postgres_changes',{event:'*',schema:'public',table:'gametracker_data',filter:'user_id=eq.'+gtUser},gtChanged).subscribe();
+ window.addEventListener('online',gtChanged);
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)gtChanged()});
+ setInterval(()=>{if(!document.hidden&&!gtBusy&&(gtPending||!gtBase||!gtEqual(gtProfile(),gtBase.data)))gtSync()},3500);
+ setInterval(()=>{if(!document.hidden)gtSync()},90000)
+}
+
+window.gtNotify=gtChanged;
+</script><script>
+const cloudURL='https://rjvlwkrexutfjhozhmmr.supabase.co',cloudKey='sb_publishable_GxpxLDejckb1YQk5LCvb5g_WfjEGGsI',authKey='gt-auth-v1';
+let gtClient,gtUser='',gtScope='',gtSdk;
+function gtConnect(){
+ if(!gtSdk)gtSdk=new Promise((ok,no)=>{
+ const tag=document.createElement('script');
+ tag.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';
+ tag.onerror=()=>no(Error('로그인 모듈을 불러올 수 없어.'));
+ tag.onload=()=>{try{gtClient=supabase.createClient(cloudURL,cloudKey,{auth:{storageKey:authKey,flowType:'pkce'}});ok()}catch(e){no(e)}};
+ document.head.append(tag)
+ });
+ return gtSdk
+}
+async function gtBoot(){
+ const callback=new URL(location.href).searchParams.has('code')&&localStorage.getItem(authKey+'-code-verifier');
+ if(localStorage.getItem(authKey)||callback){
+ try{
+ await Promise.race([gtConnect(),new Promise((_,no)=>setTimeout(no,9000))]);
+ const {data,error}=await gtClient.auth.getSession();
+ if(error)throw error;
+ gtUser=data.session?.user.id||'';
+ if(gtUser)gtScope=':'+gtUser;
+ if(callback&&!gtUser)alert('로그인 실패. Google 설정과 리디렉션 주소를 확인해 주세요.');
+ }catch{alert('계정에 연결하지 못했습니다. 이 기기의 비로그인 모드로 열립니다.')}
+ }
+ const s=document.createElement('script');s.textContent=document.getElementById('gtApp').textContent;document.body.append(s);
+ if(gtClient)gtClient.auth.onAuthStateChange((event,session)=>{
+ if((session?.user.id||'')!==gtUser&&['SIGNED_OUT','SIGNED_IN'].includes(event))location.reload()
+ })
+}
+window.addEventListener('storage',e=>{if(e.key===authKey&&(JSON.parse(e.newValue||'null')?.user?.id||'')!==gtUser)location.reload()});
+gtBoot()
+</script>
+</body></html>
