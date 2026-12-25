@@ -43,6 +43,27 @@
     }
   },
   "details": {
+    "244": {
+      "checked": 1798183477.5557566,
+      "rows": [
+        {
+          "id": "silver-146a13a5dd7e825b804f",
+          "game": "silver",
+          "type": "update",
+          "title": "1.0 버전 정식 출시",
+          "start": "2026-12-14T12:00",
+          "end": "",
+          "url": "https://silverpalace.elementagames.com/ko-kr/newsDetail?id=244",
+          "source": "silver-official",
+          "code": "",
+          "note": "",
+          "done": false,
+          "preview": false
+        }
+      ],
+      "scopedTags": true,
+      "releaseChecked": true
+    },
     "27": {
       "checked": 1798169081.9971125,
       "rows": [],
@@ -134,27 +155,6 @@
           "image": "https://s.elementagames.com/official/image/20261209/695f90b569ae4765aa27d301ed882013.png",
           "imageSource": "https://silverpalace.elementagames.com/ko-kr/newsDetail?id=306",
           "imageKind": "official-card"
-        }
-      ],
-      "scopedTags": true,
-      "releaseChecked": true
-    },
-    "244": {
-      "checked": 1798158274.7435467,
-      "rows": [
-        {
-          "id": "silver-146a13a5dd7e825b804f",
-          "game": "silver",
-          "type": "update",
-          "title": "1.0 버전 정식 출시",
-          "start": "2026-12-14T12:00",
-          "end": "",
-          "url": "https://silverpalace.elementagames.com/ko-kr/newsDetail?id=244",
-          "source": "silver-official",
-          "code": "",
-          "note": "",
-          "done": false,
-          "preview": false
         }
       ],
       "scopedTags": true,
