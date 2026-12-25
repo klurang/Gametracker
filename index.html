@@ -795,7 +795,7 @@ html[data-theme=light] .taskBandHead small{color:#606884}
  .layout>aside .myGamesAdd{flex:none;margin:0;white-space:nowrap;padding:8px 10px;font-size:12px;gap:6px}
  .layout>aside #sidegames .gamebtn[data-order-id]{flex:none;width:auto;margin:0;min-height:42px;gap:6px;padding:5px 8px;white-space:nowrap;cursor:pointer;font-size:13px}
  .layout>aside #sidegames .sideIcon{width:26px;height:26px;flex:0 0 26px}
- body.game-dashboard #wallpaperLayer{position:fixed;inset:0!important;height:100vh;height:100lvh;width:100%;bottom:auto!important}
+ #wallpaperLayer{position:fixed;inset:0!important;height:100vh;height:100lvh;width:100%;bottom:auto!important}
  body.game-dashboard #main{padding:8px;min-width:0}
  #main .gameHomeTopline{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px;align-items:center;margin:0 0 8px}
  #main .gameHomeTopline>div{min-width:0}
@@ -2150,7 +2150,7 @@ function cachedWallpaper(url,priority='high'){
 }
 function warmWallpaper(url){if(!url||wallCache.has(url)||Array.from(wallCache.values()).filter(x=>!x.ready).length>=2)return;cachedWallpaper(url,'low').promise.catch(()=>{})}
 function scheduleWallpaperWarmup(){if(wallWarmScheduled||document.hidden)return;wallWarmScheduled=true;const run=()=>{wallWarmScheduled=false;if(document.hidden)return;const urls=selectedGames().map(g=>sharedWallUrl(g.id)).filter(u=>u&&u!==wallTarget&&!wallCache.has(u));for(const u of urls.slice(0,Math.max(0,WALL_CACHE_LIMIT-wallCache.size)))warmWallpaper(u)};if(typeof requestIdleCallback==='function')requestIdleCallback(run,{timeout:2500});else setTimeout(run,800)}
-function syncWallpaperGeometry(){if(wallGeometryFrame)return;wallGeometryFrame=requestAnimationFrame(()=>{wallGeometryFrame=0;const layer=$('wallpaperLayer');if(!layer||layer.hidden)return;if(isGameDashboard()&&matchMedia('(max-width:620px)').matches){layer.style.top='0px';layer.style.left='0px';return}const z=uiScaleValue()/100,main=$('main'),aside=document.querySelector('.layout>aside'),head=document.querySelector('header');const a=aside.getBoundingClientRect(),m=main.getBoundingClientRect();const stacked=a.right>=window.innerWidth-20;const left=(stacked?0:Math.max(0,a.right)/z)+'px',top=(Math.max(head.getBoundingClientRect().bottom,stacked?m.top:0,0)/z)+'px';if(layer.style.left!==left)layer.style.left=left;if(layer.style.top!==top)layer.style.top=top})}
+function syncWallpaperGeometry(){if(wallGeometryFrame)return;wallGeometryFrame=requestAnimationFrame(()=>{wallGeometryFrame=0;const layer=$('wallpaperLayer');if(!layer||layer.hidden)return;if(matchMedia('(max-width:620px)').matches){layer.style.top='0px';layer.style.left='0px';return}const z=uiScaleValue()/100,main=$('main'),aside=document.querySelector('.layout>aside'),head=document.querySelector('header');const a=aside.getBoundingClientRect(),m=main.getBoundingClientRect();const stacked=a.right>=window.innerWidth-20;const left=(stacked?0:Math.max(0,a.right)/z)+'px',top=(Math.max(head.getBoundingClientRect().bottom,stacked?m.top:0,0)/z)+'px';if(layer.style.left!==left)layer.style.left=left;if(layer.style.top!==top)layer.style.top=top})}
 /* Only game-to-game wallpaper changes slide; the dashboard content stays still. */
 let wallShownGame=null,wallTransition=null;
 function stopWallpaperTransition(layer){const running=wallTransition;if(!running)return;wallTransition=null;for(const a of running.animations)a.cancel();if(layer.contains(running.incoming))layer.replaceChildren(running.incoming)}
