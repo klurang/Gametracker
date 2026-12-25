@@ -992,16 +992,18 @@ html[data-theme=light] .taskBand[data-group=event]{--accent:#c94170}
  .todayDigit{text-box:trim-both cap alphabetic;transform:none}
 }
 .progressGames{display:flex;gap:7px;overflow-x:auto;scrollbar-width:thin;flex:none;padding:2px 0 8px;border-bottom:1px solid var(--border,#383b48)}
-.progressGames button{display:grid;place-items:center;padding:3px;background:transparent;border:2px solid transparent;opacity:.64;flex:none;border-radius:10px}
+.progressGames button{display:grid;place-items:center;padding:0;background:transparent;border:2px solid transparent;opacity:.64;flex:none;border-radius:10px}
 .progressGames button[aria-pressed=true]{border-color:#938bff;background:#9084ff25;opacity:1}
 .progressGames button:hover{opacity:1}
-.progressGames .sideIcon{width:29px;height:29px;margin:0}
+#main .progressGames .sideIcon{width:44px;height:44px;flex:0 0 44px;margin:0;border-radius:8px}
+#main .progressGames .sideIcon img{border-radius:8px}
+#main .progressGames .sideIconFallback{font-size:20px}
 .overviewProgress .overviewTask{margin:9px 0}
 .overviewTask svg{width:16px;height:16px;color:#988fff}
 .overviewTask:first-child svg{color:#ffbb52}
 .overviewTask:last-child svg{color:#52c8ac}
 .taskMatrix .taskBand .taskLine{grid-template-columns:minmax(0,1fr) 28px auto;user-select:none;-webkit-user-select:none}
-.taskCheck .taskname{-webkit-touch-callout:none;cursor:pointer}
+.taskLine .taskCheck .taskname{-webkit-touch-callout:none;cursor:grab;touch-action:none;flex:0 1 auto}
 .heldTask .taskCheck .taskname{cursor:grabbing}
 .movingTasks .taskLine{transition:transform .17s ease-out}
 .movingTasks .taskLine.heldTask{position:relative;z-index:3;transition:none;background:var(--surface,#292c3c);box-shadow:0 5px 16px #0003;border-radius:6px;cursor:grabbing}
@@ -1211,7 +1213,7 @@ document.addEventListener('pointerdown',e=>{
  const r=name.closest('.taskLine'),rows=[...r.parentElement.querySelectorAll('.taskLine')],i=rows.indexOf(r);
  if(rows.length<2)return;
  const d=taskDrag={id:e.pointerId,r,rows,i,j:i,start:e.clientY,x:e.clientX,y:e.clientY,active:false};
- d.timer=setTimeout(()=>beginTaskDrag(d),370)
+
 });
 document.addEventListener('touchmove',e=>{
  if(taskDrag?.active&&e.cancelable)e.preventDefault()
@@ -1238,9 +1240,7 @@ function trackTask(){
 document.addEventListener('pointermove',e=>{
  const d=taskDrag;if(!d||e.pointerId!==d.id)return;
  d.y=e.clientY;
- if(!d.active&&Math.hypot(e.clientX-d.x,d.y-d.start)>8){
-  clearTimeout(d.timer);taskDrag=null;blockTaskClick=true
- }
+ if(!d.active&&Math.abs(d.y-d.start)>=4)beginTaskDrag(d)
 });
 function beginTaskDrag(d){
  if(taskDrag!==d)return;
@@ -1255,7 +1255,7 @@ function beginTaskDrag(d){
 function finishTaskDrag(e){
  if(e.type==='lostpointercapture'&&e.target!==taskDrag?.r)return;
  const d=taskDrag;if(!d||e.pointerId!==d.id)return;
- clearTimeout(d.timer);taskDrag=null;if(!d.active)return;blockTaskClick=true;
+ taskDrag=null;if(!d.active)return;blockTaskClick=true;
  cancelAnimationFrame(d.frame);
  const b=d.r.getBoundingClientRect(),parent=d.r.parentElement;
  if(e.type==='pointerup'&&d.i!==d.j){
@@ -1653,7 +1653,7 @@ function groupedTasks(g){
    ${rows.map(t=>{
    const id=esc(t.id),name=esc(t.title),isDone=done(t);
    return `<div data-task-id="${id}" class="task taskLine ${isDone?'done':''}">
-    <label class="taskCheck"><input type="checkbox" ${isDone?'checked':''} onchange="toggleTask('${id}')"><span class="taskname" title="길게 눌러 순서 변경">${name}</span></label>
+    <label class="taskCheck"><input type="checkbox" ${isDone?'checked':''} onchange="toggleTask('${id}')"><span class="taskname" title="드래그로 순서 변경">${name}</span></label>
     <button class="taskPencil" type="button" aria-label="${name} 수정" title="숙제 수정" onclick="taskForm('${id}')"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M4 16 16 4a2.8 2.8 0 0 1 4 4L8 20l-5 1zM14 6l4 4"/></svg></button>
     ${resetCell(t,g)}
    </div>`;
