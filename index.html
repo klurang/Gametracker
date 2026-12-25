@@ -991,6 +991,21 @@ html[data-theme=light] .taskBand[data-group=event]{--accent:#c94170}
 @supports(text-box:trim-both cap alphabetic){
  .todayDigit{text-box:trim-both cap alphabetic;transform:none}
 }
+.progressGames{display:flex;gap:7px;overflow-x:auto;scrollbar-width:thin;flex:none;padding:2px 0 8px;border-bottom:1px solid var(--border,#383b48)}
+.progressGames button{display:grid;place-items:center;padding:3px;background:transparent;border:2px solid transparent;opacity:.64;flex:none;border-radius:10px}
+.progressGames button[aria-pressed=true]{border-color:#938bff;background:#9084ff25;opacity:1}
+.progressGames button:hover{opacity:1}
+.progressGames .sideIcon{width:29px;height:29px;margin:0}
+.overviewProgress .overviewTask{margin:9px 0}
+.overviewTask svg{width:16px;height:16px;color:#988fff}
+.overviewTask:first-child svg{color:#ffbb52}
+.overviewTask:last-child svg{color:#52c8ac}
+.taskMatrix .taskBand .taskLine{grid-template-columns:minmax(0,1fr) 28px auto;user-select:none;-webkit-user-select:none}
+.taskCheck .taskname{-webkit-touch-callout:none;cursor:pointer}
+.heldTask .taskCheck .taskname{cursor:grabbing}
+.movingTasks .taskLine{transition:transform .17s ease-out}
+.movingTasks .taskLine.heldTask{position:relative;z-index:3;transition:none;background:var(--surface,#292c3c);box-shadow:0 5px 16px #0003;border-radius:6px;cursor:grabbing}
+@media(prefers-reduced-motion:reduce){.movingTasks .taskLine{transition:none}}
 </style>
 </head><body><svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute;pointer-events:none" aria-hidden="true"><defs><filter id="solidWhiteLogo" color-interpolation-filters="sRGB"><feComponentTransfer><feFuncR type="linear" slope="0" intercept="1"/><feFuncG type="linear" slope="0" intercept="1"/><feFuncB type="linear" slope="0" intercept="1"/><feFuncA type="linear" slope="1.55" intercept="0"/></feComponentTransfer></filter></defs></svg><header><div class="logo"><a class="homeLogo" href="#home" onclick="event.preventDefault();filter='all';go('home');window.scrollTo(0,0)" aria-label="GAMETRACKER 홈으로 이동">GAME<b>TRACKER</b></a><small style="font-size:10px;letter-spacing:1px;margin-left:10px" class="hideMobile">made by Kurang</small></div><div class="right"><button id="themeToggle" onclick="toggleTheme()" aria-label="화면 테마 전환"></button><button onclick="go('settings')" aria-label="설정">⚙</button></div></header><div id="wallpaperLayer" aria-hidden="true" hidden><img alt=""></div><div class="layout"><aside><nav id="nav"></nav><button type="button" id="myGamesAdd" class="myGamesAdd" onclick="openNav('games')" title="게임 추가" aria-label="MY GAMES - 게임 추가"><span>MY GAMES</span><span class="myGamesPlus" aria-hidden="true">+</span></button><div id="sidegames"></div></aside><main id="main"></main></div><div class="modal" id="modal"><div class="dialog" id="dialog"></div></div><input type="file" id="importfile" accept="application/json" hidden><script>
 const defaultIcons={"nte": "https://play-lh.googleusercontent.com/TGl3DdDbi4hty6ooOhEvv_2s5tkpGLbL6derP8y5hK-_Bw--Ve375b08ba9HHQ9ueRpoQ9oye1T_T24BJriLUmw=w240-h480", "azur": "https://play-lh.googleusercontent.com/3RQcMLdaNzl3OpgQPr3cnwwbFeVyZq_iE3bmh7cs9f9YUZnl07MtWxCcKAsfRhrt47DFFAl1IQvyp2CRYIyN1cY=w240-h480", "silver": "https://play-lh.googleusercontent.com/MtgEUppacG78tdQOmd8BfkKCNmK0XsMjO1BNU-cD4hfbbBU1vnfK0Iqieblr8n6eHoG4Ipmls4pUrL1_rQFxYw=w240-h480", "ww": "https://play-lh.googleusercontent.com/S4HjezIFmL17FpPu7Z8VzxZvFMABYUjfLkcrDSEKxpjCYIL3tWLQK76_16SDOTiZlVHm_KeoMawvC7BPcyW_=w240-h480", "zzz": "https://play-lh.googleusercontent.com/N8j-t_IXvDvqFzN3U_19OJPIyAHHgljwVa7TMyCYpdRXRykalU3HKq9u9oPnzDXEkUOX1yyuX16yuWNDrUC_Uw=w240-h480", "genshin": "https://play-lh.googleusercontent.com/YQqyKaXX-63krqsfIzUEJWUWLINxcb5tbS6QVySdxbS7eZV7YB2dUjUvX27xA0TIGtfxQ5v-tQjwlT5tTB-O=w240-h480", "hsr": "https://play-lh.googleusercontent.com/aWrGocSA7hEuk1qAPe7L4T57LvLKrwwH26cK2_LOqxRQMQX7j3uHYojC-EKWgYEV2PdrmE0ahqvvhLhXrAGk6Q=w240-h480", "nikke": "https://play-lh.googleusercontent.com/JK5mejs0bVT_9613gCxNfCjRw_m3JiQ4wC8B8Kt471yu7ThFQazVkCLTfPZ81hnenft7ilaE-qSwVGpQT6sEFcY=w240-h480", "ba": "https://play-lh.googleusercontent.com/vlVAv0UGD-knTIap84gJDkKZlnZjzhgYdAU3W6mRVkzIjc-rxtRcy5EHud3Om2haqzqW9-73AjYnYiuSluy39S4=w240-h480", "cza": "https://play-lh.googleusercontent.com/rZ0kLPx7Y_zRavJ1TImLv3oj0HYRrye8K9wJOuegTIrfxaS2qyGu9tWJcXphO0ELMfj3BgOSG_BPKKVST6zDPg=w240-h480", "endfield": "https://play-lh.googleusercontent.com/l6FVNa293RykBWy88TqEhUakIcGSC8bRygSnKOBgztln48JX-WzMWnrBAETrKZsxDNC4HhwCsvfle_UI7rBE=w240-h480", "ananta": "https://play-lh.googleusercontent.com/VV52RLZ43ZGnMvBL0KVrpgSCb-n5hWEamMmBMLVd3VCK1VwGQCPGQe7XxdM_srQclSxdUVRC4sQKBzXZwch5Yg=w240-h480"};
@@ -1134,7 +1149,127 @@ async function refreshSharedBanners(){if(location.protocol==='file:'){bannerShar
 const pickupOfficialX=Object.freeze({nte:'https://x.com/NTE_KO',silver:'https://x.com/SilverPalace_KO',azur:'https://x.com/AzurPromiliaKR',ww:'https://x.com/WW_KR_Official',zzz:'https://x.com/ZZZ_KO',genshin:'https://x.com/genshinimpactkr',hsr:'https://x.com/honkaisr_kr',cza:'https://x.com/CZN_Official_KR',endfield:'https://x.com/AKEndfieldKR',nikke:'https://x.com/NIKKE_kr',ba:'https://x.com/KR_BlueArchive',ananta:'https://x.com/Ananta_KOR'});
 function eventBanner(e,mode,homePickup=false,upcomingPickup=false){if(!['pickup','event'].includes(e.type))return '';let u=bannerUrl(e);if(!u)return '';let img=`<img class="scheduleBanner scheduleBanner-${mode}" src="${esc(u)}" alt="${esc(e.title)} 배너" decoding="async" ${e.type==='event'?`onload="this.classList.toggle('portraitEventBanner',this.naturalHeight>this.naturalWidth)"`:''} onerror="this.closest('.scheduleBannerWrap').hidden=true">`;if(homePickup&&e.type==='pickup')return `<a class="scheduleBannerWrap scheduleBannerWrap-${mode}" href="#pickup" data-pickup-id="${esc(e.id)}" data-pickup-game="${esc(e.game)}" onclick="event.preventDefault();openPickupFromHome(this.dataset.pickupId,this.dataset.pickupGame)" title="${esc(e.title)} · 픽업 일정으로 이동">${img}</a>`;let officialX=upcomingPickup&&mode==='list'&&e.type==='pickup'&&Object.hasOwn(pickupOfficialX,e.game)?pickupOfficialX[e.game]:'';let link=officialX||(/^https?:\/\//i.test(e.url||'')?e.url:u);return `<a class="scheduleBannerWrap scheduleBannerWrap-${mode}" href="${esc(link)}" target="_blank" rel="noopener noreferrer" title="${esc(e.title)} · ${officialX?'공식 X 열기':'출처 열기'}">${img}</a>`;}
 function homeSlide(type,items){if(type==='pickup')items=state.events.filter(e=>state.selected.includes(e.game)&&overviewPickupActive(e)).sort(pickupOrder);let title=type==='pickup'?'픽업 일정':'이벤트',n=items.length,i=n?((homeSlides[type]||0)%n):0,e=items[i];return `<section class="panel overviewSlide ${type==='event'?'overviewEvent':''}" data-slide-type="${type}" data-slide-count="${n}"><div class="sectionhead"><h2>${title}</h2>${n?`<div class="right slideControls"><button aria-label="이전 ${title}" onclick="moveHomeSlide('${type}',-1,${n})" ${n<2?'disabled':''}>‹</button><small>${i+1} / ${n}</small><button aria-label="다음 ${title}" onclick="moveHomeSlide('${type}',1,${n})" ${n<2?'disabled':''}>›</button></div>`:''}</div><div class="overviewBody">${e?`${type==='event'?eventBanner(e,'slide'): ''}<div class="slideDetails">${type==='event'?`<div class="slideGame">${sideIcon(game(e.game))}<span>${esc(game(e.game).name)}</span></div>`:''}${type==='pickup'?eventBanner(e,'slide'):''}<div class="slideTitleLine"><div class="slideTitle">${/^https?:\/\//i.test(e.url||'')?`<a class="slideTitleLink" href="${esc(e.url)}" target="_blank" rel="noopener noreferrer">${esc(e.title)}</a>`:esc(e.title)}</div>${type==='pickup'?pickupKindTag(e):''}</div><div class="${type==='pickup'?'homePickupFooter':''}"><div class="slideMeta">${e.start?pickupStartText(e):''}${e.start&&(e.end||['pickup','event'].includes(e.type))?' ~ ':''}${e.end?pickupEndText(e):['pickup','event'].includes(e.type)?'미정':''}</div>${type==='pickup'?`<div class="slideGame">${sideIcon(game(e.game))}<span>${esc(game(e.game).name)}</span></div>`:''}</div>${type==='event'?`<div class="slideMeta">${e.start&&localK(e.start)>Date.now()?'예정 · '+remaining(e.start):'진행 중'+(e.end?' · '+scheduleRemaining(e):'')}</div>`:''}${type!=='pickup'&&e.note?`<div class="muted">${esc(e.note)}</div>`:''}</div>`:`<div class="empty">등록된 ${type==='pickup'?'픽업':'이벤트'}가 없습니다.</div>`}</div></section>`}
-function home(){if(filter!=='all')return compactGameHome();let now=Date.now(),ts=state.tasks.filter(t=>visible(t.game)&&activeTask(t)),es=state.events.filter(e=>visible(e.game)),valid=e=>!e.done&&(!e.end||scheduleEnd(e)>now),ordered=items=>items.sort((a,b)=>Number(!!a.start&&localK(a.start)>now)-Number(!!b.start&&localK(b.start)>now)||(a.end||a.start||'9999').localeCompare(b.end||b.start||'9999')),broadcast=es.filter(e=>e.type==='broadcast'&&e.start&&localK(e.start)>now).sort((a,b)=>a.start.localeCompare(b.start));return `<div class="overviewGrid"><section class="panel overviewCalendar">${calendar()}</section><div class="overviewRight">${homeSlide('pickup',overviewSlideItems('pickup',now))}<section class="panel overviewBroadcast"><h2>예정된 방송</h2><div class="overviewBody">${broadcast.map(e=>`<div class="overviewBroadcastRow">${sideIcon(game(e.game))}<div><strong>${esc(e.title)}<br>${esc(e.release)}</strong><small>${esc(game(e.game).name)} · ${fmt(e.start)}</small></div><small>${remaining(e.start)}</small></div>`).join('')||'<div class="empty">예정된 방송이 없습니다.</div>'}</div></section><section class="panel overviewProgress"><div class="sectionhead"><h2>숙제 진행률</h2></div><div class="overviewRemaining"><span class="muted">남은 숙제</span><strong>${ts.filter(t=>!done(t)).length}<small> 개</small></strong></div><div class="overviewBody">${selectedGames().filter(g=>visible(g.id)).map(g=>{let a=ts.filter(t=>t.game===g.id),n=a.filter(done).length;return `<div class="overviewTask"><div class="line"><span>${sideIcon(g)}${esc(g.name)}</span><small>${n}/${a.length}</small></div><div class="progress"><i style="width:${a.length?n/a.length*100:0}%"></i></div></div>`}).join('')||'<div class="empty">MY GAMES에서 게임을 추가하세요.</div>'}</div></section></div><div class="overviewLower">${newsPanel()}</div></div>`}
+let progressGame='',taskDrag=null;
+function homeProgress(items){
+ const games=selectedGames();
+ if(!games.length)return '<div class="empty">MY GAMES에서 게임을 추가하세요.</div>';
+ const gameId=games.some(g=>g.id===progressGame)?progressGame:games[0].id;
+ return `<div class="progressGames">${games.map(g=>`<button type="button" title="${esc(g.name)}" aria-label="${esc(g.name)}" aria-pressed="${g.id===gameId}" data-progress-game="${esc(g.id)}" onclick="selectProgressGame(this)">${sideIcon(g)}</button>`).join('')}</div>
+ <div class="overviewBody">${['daily','weekly','season'].map(group=>{
+ const a=items.filter(t=>t.game===gameId&&taskGroup(t)===group),n=a.filter(done).length;
+ return `<div class="overviewTask"><div class="line"><span>${taskSymbol(group)}${taskGroups[group]}</span><small>${n}/${a.length}</small></div><div class="progress"><i data-meter="home-${group}" style="width:${a.length?n/a.length*100:0}%"></i></div></div>`
+ }).join('')}</div>`
+}
+function selectProgressGame(btn){
+ const bar=btn.parentElement,offset=bar.scrollLeft;
+ progressGame=btn.dataset.progressGame;
+ const before=readMeters();
+ const section=btn.closest('.overviewProgress');
+ section.querySelector('.overviewBody').remove();
+ bar.outerHTML=homeProgress(state.tasks.filter(activeTask));
+ section.querySelector('.progressGames').scrollLeft=offset;
+ animateMeters(before);
+}
+function readMeters(){
+ return new Map([...document.querySelectorAll('[data-meter]')].map(el=>[el.dataset.meter,el.offsetWidth/Math.max(1,el.parentElement.clientWidth)*100]))
+}
+function animateMeters(before){
+ if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+ for(const el of document.querySelectorAll('[data-meter]')){
+  const old=before.get(el.dataset.meter),end=parseFloat(el.style.width);
+  if(old===undefined||Math.abs(old-end)<.3)continue;
+  el.animate([{width:old+'%'},{width:end+'%'}],{duration:360,easing:'cubic-bezier(.2,.75,.3,1)'});
+  el.parentElement.parentElement.querySelector('small')?.animate([{opacity:.45},{opacity:1}],{duration:260})
+ }
+}
+function saveTaskOrder(rows,from,to){
+ const tasks=rows.map(r=>state.tasks.find(t=>t.id===r.dataset.taskId));
+ if(tasks.some(t=>!t)||from===to)return;
+ const slots=tasks.map(t=>state.tasks.indexOf(t));
+ tasks.splice(to,0,tasks.splice(from,1)[0]);
+ slots.forEach((slot,i)=>state.tasks[slot]=tasks[i]);save()
+}
+document.addEventListener('keydown',e=>{
+ const h=e.target.closest('.taskCheck input');if(!h||!['ArrowUp','ArrowDown'].includes(e.key))return;
+ e.preventDefault();const r=h.closest('.taskLine'),rows=[...r.parentElement.querySelectorAll('.taskLine')],i=rows.indexOf(r),j=i+(e.key==='ArrowUp'?-1:1);
+ if(!rows[j])return;
+ saveTaskOrder(rows,i,j);rows[j][j>i?'after':'before'](r);h.focus()
+});
+let blockTaskClick=false;
+document.addEventListener('click',e=>{
+ if(blockTaskClick&&e.detail&&e.target.closest('.taskLine')){
+  e.preventDefault();e.stopImmediatePropagation();blockTaskClick=false
+ }
+},true);
+document.addEventListener('contextmenu',e=>{
+ if(e.target.closest('.taskCheck .taskname'))e.preventDefault()
+});
+document.addEventListener('pointerdown',e=>{
+ blockTaskClick=false;
+ const name=e.target.closest('.taskCheck .taskname');
+ if(!name||taskDrag||!e.isPrimary||e.button!==0)return;
+ const r=name.closest('.taskLine'),rows=[...r.parentElement.querySelectorAll('.taskLine')],i=rows.indexOf(r);
+ if(rows.length<2)return;
+ const d=taskDrag={id:e.pointerId,r,rows,i,j:i,start:e.clientY,x:e.clientX,y:e.clientY,active:false};
+ d.timer=setTimeout(()=>beginTaskDrag(d),370)
+});
+document.addEventListener('touchmove',e=>{
+ if(taskDrag?.active&&e.cancelable)e.preventDefault()
+},{passive:false});
+window.addEventListener('blur',()=>{if(taskDrag)finishTaskDrag({pointerId:taskDrag.id,type:'pointercancel'})});
+function trackTask(){
+ const d=taskDrag;if(!d?.active)return;
+ if(!d.r.isConnected){taskDrag=null;return}
+ const main=$('main'),scroller=main.scrollHeight>main.clientHeight&&getComputedStyle(main).overflowY==='auto'?main:document.scrollingElement;
+ const top=Math.max(document.querySelector('header').getBoundingClientRect().bottom,scroller.getBoundingClientRect().top);
+ const speed=d.y<top+35?-9:d.y>innerHeight-35?9:0;
+ if(speed&&((speed<0&&d.j>0)||(speed>0&&d.j<d.rows.length-1)))scroller.scrollTop+=speed;
+ const base=d.rows[0].parentElement.getBoundingClientRect().top;
+ const delta=Math.max(d.rect[0].top-d.rect[d.i].top,Math.min(d.rect.at(-1).bottom-d.rect[d.i].bottom,d.y-d.start+d.base-base));
+ let j=d.i;
+ d.rect.forEach((b,k)=>{if(k<d.i&&d.rect[d.i].top+delta<b.mid)j=Math.min(j,k);if(k>d.i&&d.rect[d.i].bottom+delta>b.mid)j=Math.max(j,k)});
+ d.j=j;
+ d.rows.forEach((row,k)=>{
+  const move=k===d.i?delta:k>d.i&&k<=j?-d.height:k<d.i&&k>=j?d.height:0;
+  row.style.transform='translateY('+move/d.zoom+'px)'
+ });
+ d.frame=requestAnimationFrame(trackTask);
+}
+document.addEventListener('pointermove',e=>{
+ const d=taskDrag;if(!d||e.pointerId!==d.id)return;
+ d.y=e.clientY;
+ if(!d.active&&Math.hypot(e.clientX-d.x,d.y-d.start)>8){
+  clearTimeout(d.timer);taskDrag=null;blockTaskClick=true
+ }
+});
+function beginTaskDrag(d){
+ if(taskDrag!==d)return;
+ if(!d.r.isConnected){taskDrag=null;return}
+ d.active=true;d.r.setPointerCapture(d.id);
+ d.base=d.r.parentElement.getBoundingClientRect().top;
+ d.zoom=uiScaleValue()/100;
+ d.rect=d.rows.map(row=>{const b=row.getBoundingClientRect();return {top:b.top,bottom:b.bottom,mid:b.top+b.height/2}});
+ d.height=d.rect[d.i].bottom-d.rect[d.i].top;
+ d.r.parentElement.classList.add('movingTasks');d.r.classList.add('heldTask');trackTask()
+}
+function finishTaskDrag(e){
+ if(e.type==='lostpointercapture'&&e.target!==taskDrag?.r)return;
+ const d=taskDrag;if(!d||e.pointerId!==d.id)return;
+ clearTimeout(d.timer);taskDrag=null;if(!d.active)return;blockTaskClick=true;
+ cancelAnimationFrame(d.frame);
+ const b=d.r.getBoundingClientRect(),parent=d.r.parentElement;
+ if(e.type==='pointerup'&&d.i!==d.j){
+  saveTaskOrder(d.rows,d.i,d.j);
+  d.rows[d.j][d.j>d.i?'after':'before'](d.r)
+ }
+ parent.classList.remove('movingTasks');d.r.classList.remove('heldTask');
+ d.rows.forEach(row=>row.style.transform='');
+ const dy=(b.top-d.r.getBoundingClientRect().top)/d.zoom;
+ if(!matchMedia('(prefers-reduced-motion: reduce)').matches)d.r.animate([{transform:'translateY('+dy+'px)'},{transform:'none'}],{duration:160,easing:'ease-out'})
+}
+for(const ev of ['pointerup','pointercancel','lostpointercapture'])document.addEventListener(ev,finishTaskDrag);
+
+function home(){if(filter!=='all')return compactGameHome();let now=Date.now(),ts=state.tasks.filter(t=>visible(t.game)&&activeTask(t)),es=state.events.filter(e=>visible(e.game)),valid=e=>!e.done&&(!e.end||scheduleEnd(e)>now),ordered=items=>items.sort((a,b)=>Number(!!a.start&&localK(a.start)>now)-Number(!!b.start&&localK(b.start)>now)||(a.end||a.start||'9999').localeCompare(b.end||b.start||'9999')),broadcast=es.filter(e=>e.type==='broadcast'&&e.start&&localK(e.start)>now).sort((a,b)=>a.start.localeCompare(b.start));return `<div class="overviewGrid"><section class="panel overviewCalendar">${calendar()}</section><div class="overviewRight">${homeSlide('pickup',overviewSlideItems('pickup',now))}<section class="panel overviewBroadcast"><h2>예정된 방송</h2><div class="overviewBody">${broadcast.map(e=>`<div class="overviewBroadcastRow">${sideIcon(game(e.game))}<div><strong>${esc(e.title)}<br>${esc(e.release)}</strong><small>${esc(game(e.game).name)} · ${fmt(e.start)}</small></div><small>${remaining(e.start)}</small></div>`).join('')||'<div class="empty">예정된 방송이 없습니다.</div>'}</div></section><section class="panel overviewProgress"><div class="sectionhead"><h2>숙제 진행률</h2></div>${homeProgress(ts)}</section></div><div class="overviewLower">${newsPanel()}</div></div>`}
 const gameTypeChoices={update:'버전 업데이트',broadcast:'공식 방송',video:'공식 영상',event:'이벤트 일정',pickup:'픽업 일정',code:'리딤코드'};
 const gameTypeColors={update:'#9395ff',pickup:'#e6a657',event:'#56b89b',code:'#da83ac',broadcast:'#65a9e8',video:'#e34d4d',memo:'#8c9db3'};
 const pickupKindChoices={new:'신규',rerun:'복각',collab:'콜라보'};
@@ -1514,11 +1649,11 @@ function groupedTasks(g){
   return `<section class="taskBand" data-group="${group}">
    <div class="taskBandHead"><h3>${taskSymbol(group)}${label} <small>${count} / ${total}</small></h3>
    <button type="button" onclick="resetGameTasks('${esc(g.id)}','${group}')" ${rows.length?'':'disabled'}>${label} 체크 초기화</button></div>
-   <div role="progressbar" aria-label="${label} 숙제 진행률" aria-valuenow="${total?Math.round(count*100/total):0}" class="taskMeter ${total&&total===count?'full':''}"><div style="width:${total?count*100/total:0}%"></div></div>
+   <div role="progressbar" aria-label="${label} 숙제 진행률" aria-valuenow="${total?Math.round(count*100/total):0}" class="taskMeter ${total&&total===count?'full':''}"><div data-meter="${esc(g.id)}-${group}" style="width:${total?count*100/total:0}%"></div></div>
    ${rows.map(t=>{
    const id=esc(t.id),name=esc(t.title),isDone=done(t);
-   return `<div class="task taskLine ${isDone?'done':''}">
-    <label class="taskCheck"><input type="checkbox" ${isDone?'checked':''} onchange="toggleTask('${id}')"><span class="taskname">${name}</span></label>
+   return `<div data-task-id="${id}" class="task taskLine ${isDone?'done':''}">
+    <label class="taskCheck"><input type="checkbox" ${isDone?'checked':''} onchange="toggleTask('${id}')"><span class="taskname" title="길게 눌러 순서 변경">${name}</span></label>
     <button class="taskPencil" type="button" aria-label="${name} 수정" title="숙제 수정" onclick="taskForm('${id}')"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M4 16 16 4a2.8 2.8 0 0 1 4 4L8 20l-5 1zM14 6l4 4"/></svg></button>
     ${resetCell(t,g)}
    </div>`;
@@ -2498,7 +2633,7 @@ function installDefaultTasks(){
     const id='default-'+gid+'-'+cycle+'-'+slug;
     const previous=taskDefaults._previousTitles?.[id];
     if(previous&&previous!==title){
-     const row=state.tasks.find(t=>t.id===id&&t.game===gid&&t.cycle===cycle&&t.title===previous);
+     const row=state.tasks.find(t=>t.id===id&&t.game===gid&&t.cycle===cycle&&(Array.isArray(previous)?previous:[previous]).includes(t.title));
      if(row){row.title=title.trim();renamed=true}
     }
     if(seen.has(id))continue;
@@ -2523,5 +2658,5 @@ async function loadDefaultTasks(){
  if(installDefaultTasks()&&['home','tasks'].includes(page))render();
 }
 
-const originalRender=render;render=function(){purgeUsedRedeems();mergeSilver(silverPayload);mergeAzur(azurPayload);mergeWw(wwPayload);backfillNteBanners();backfillPickupKinds();mergeNte({...NTE_SEED,events:NTE_SEED.events.filter(e=>!(state.nteSeen||[]).includes(e.id))});const key=isGameDashboard()?filter:null;if(gameEventClock.game!==key)gameEventClock={game:key,at:Date.now()};const oldJump=document.querySelector(".pickupJumpSpacer"),jumpHeight=page==='pickup'&&pickupPagePin&&oldJump?oldJump.style.height:null;const previous=document.querySelector('.gameCalendarLayout');const same=key&&previous&&previous.dataset.scrollGame===key;const offsets=same?Array.from(previous.querySelectorAll('.gameDayList,.detailPanelBody'),el=>el.scrollTop):[];originalRender();applyWallpaper();if(jumpHeight){const target=document.querySelector(".pickupJumpTarget")?.closest(".pickupPagePanel");if(target){const spacer=document.createElement("div");spacer.className="pickupJumpSpacer";spacer.setAttribute("aria-hidden","true");spacer.style.height=jumpHeight;target.parentElement.appendChild(spacer)}}applyImages();const next=document.querySelector('.gameCalendarLayout');if(key&&next){next.dataset.scrollGame=key;next.querySelectorAll('.gameDayList,.detailPanelBody').forEach((el,i)=>{if(i!==0&&offsets[i]!=null)el.scrollTop=offsets[i]});if(same&&previous.dataset.scrollDay===gameDay()&&offsets[0]!=null)next.querySelector('.gameDayList').scrollTop=offsets[0];next.dataset.scrollDay=gameDay()}};wallCss();render();loadDefaultTasks();loadEventImages();initPersonalWall();refreshWallManifest();setInterval(refreshWallManifest,300000);window.addEventListener("scroll",syncWallpaperGeometry,{passive:true});$('sidegames').addEventListener('pointerover',e=>{const btn=e.target.closest('button[data-order-id]');if(btn)warmWallpaper(sharedWallUrl(btn.dataset.orderId))},{passive:true});refreshSharedBanners();refreshPickupBannerLibrary();setInterval(refreshPickupBannerLibrary,300000);refreshNteBanners();setInterval(refreshNteBanners,300000);refreshNte();refreshSilver();refreshAzur();refreshWw();refreshNews();refreshCodes();refreshVideos();setInterval(refreshVideos,300000);setInterval(refreshCodes,300000);setInterval(refreshNews,300000);setInterval(autoNews,500);setInterval(refreshNte,3600000);setInterval(refreshSilver,3600000);setInterval(refreshAzur,3600000);setInterval(refreshWw,3600000);let lastRedeemHiddenCount=state.events.filter(e=>redeemHidden(e)).length;setInterval(()=>{const changed=purgeUsedRedeems(),count=state.events.filter(e=>redeemHidden(e)).length;if((changed||count!==lastRedeemHiddenCount)&&!$('modal').classList.contains('open')){lastRedeemHiddenCount=count;render()}},30000);homeSlideTimers.pickup=homeSlideTimers.event=Date.now();setInterval(autoHomeSlides,500);setInterval(autoGameEvents,500);setInterval(autoPickupPage,500);document.addEventListener('visibilitychange',()=>{gameEventClock.at=Date.now()});setInterval(()=>{if(!sectionDrag&&!singleDrag&&!pickupDrag&&!Array.from(document.querySelectorAll('.pickupPageColumn .pickupStack')).some(p=>pickupAnimations.has(p))&&!Array.from(document.querySelectorAll('.overviewSlide,.gameEventCarousel,.gameCompactCalendar,.overviewCalendar,.integratedCalendar,#newsPanel')).some(singleSlideBusy)&&!$('modal').classList.contains('open')&&!['games','settings'].includes(page))render()},60000);
+const originalRender=render;render=function(){purgeUsedRedeems();mergeSilver(silverPayload);mergeAzur(azurPayload);mergeWw(wwPayload);backfillNteBanners();backfillPickupKinds();mergeNte({...NTE_SEED,events:NTE_SEED.events.filter(e=>!(state.nteSeen||[]).includes(e.id))});const key=isGameDashboard()?filter:null;if(gameEventClock.game!==key)gameEventClock={game:key,at:Date.now()};const oldJump=document.querySelector(".pickupJumpSpacer"),jumpHeight=page==='pickup'&&pickupPagePin&&oldJump?oldJump.style.height:null;const previous=document.querySelector('.gameCalendarLayout');const same=key&&previous&&previous.dataset.scrollGame===key;const offsets=same?Array.from(previous.querySelectorAll('.gameDayList,.detailPanelBody'),el=>el.scrollTop):[];const meters=readMeters();originalRender();animateMeters(meters);applyWallpaper();if(jumpHeight){const target=document.querySelector(".pickupJumpTarget")?.closest(".pickupPagePanel");if(target){const spacer=document.createElement("div");spacer.className="pickupJumpSpacer";spacer.setAttribute("aria-hidden","true");spacer.style.height=jumpHeight;target.parentElement.appendChild(spacer)}}applyImages();const next=document.querySelector('.gameCalendarLayout');if(key&&next){next.dataset.scrollGame=key;next.querySelectorAll('.gameDayList,.detailPanelBody').forEach((el,i)=>{if(i!==0&&offsets[i]!=null)el.scrollTop=offsets[i]});if(same&&previous.dataset.scrollDay===gameDay()&&offsets[0]!=null)next.querySelector('.gameDayList').scrollTop=offsets[0];next.dataset.scrollDay=gameDay()}};wallCss();render();loadDefaultTasks();loadEventImages();initPersonalWall();refreshWallManifest();setInterval(refreshWallManifest,300000);window.addEventListener("scroll",syncWallpaperGeometry,{passive:true});$('sidegames').addEventListener('pointerover',e=>{const btn=e.target.closest('button[data-order-id]');if(btn)warmWallpaper(sharedWallUrl(btn.dataset.orderId))},{passive:true});refreshSharedBanners();refreshPickupBannerLibrary();setInterval(refreshPickupBannerLibrary,300000);refreshNteBanners();setInterval(refreshNteBanners,300000);refreshNte();refreshSilver();refreshAzur();refreshWw();refreshNews();refreshCodes();refreshVideos();setInterval(refreshVideos,300000);setInterval(refreshCodes,300000);setInterval(refreshNews,300000);setInterval(autoNews,500);setInterval(refreshNte,3600000);setInterval(refreshSilver,3600000);setInterval(refreshAzur,3600000);setInterval(refreshWw,3600000);let lastRedeemHiddenCount=state.events.filter(e=>redeemHidden(e)).length;setInterval(()=>{const changed=purgeUsedRedeems(),count=state.events.filter(e=>redeemHidden(e)).length;if((changed||count!==lastRedeemHiddenCount)&&!$('modal').classList.contains('open')){lastRedeemHiddenCount=count;render()}},30000);homeSlideTimers.pickup=homeSlideTimers.event=Date.now();setInterval(autoHomeSlides,500);setInterval(autoGameEvents,500);setInterval(autoPickupPage,500);document.addEventListener('visibilitychange',()=>{gameEventClock.at=Date.now()});setInterval(()=>{if(!taskDrag&&!sectionDrag&&!singleDrag&&!pickupDrag&&!Array.from(document.querySelectorAll('.pickupPageColumn .pickupStack')).some(p=>pickupAnimations.has(p))&&!Array.from(document.querySelectorAll('.overviewSlide,.gameEventCarousel,.gameCompactCalendar,.overviewCalendar,.integratedCalendar,#newsPanel')).some(singleSlideBusy)&&!$('modal').classList.contains('open')&&!['games','settings'].includes(page))render()},60000);
 </script></body></html>
