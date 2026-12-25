@@ -1,26 +1,106 @@
 {
   "nte": {
-    "daily": {"activity":"탐색안내서 활약도 100","pixel":"본성 픽셀 소모","cafe":"별미카페 관리","furniture":"이상가구 보상 수령"},
-    "weekly": {"pilgrimage":"이상순례 3회","vitality":"도시활력제 소모"},
-    "monthly": {"market":"마켓 교환"}
+    "daily": {
+      "activity": "탐색안내서 활약도 100",
+      "pixel": "본성 픽셀 소모",
+      "cafe": "별미카페 관리",
+      "furniture": "이상가구 보상 수령"
+    },
+    "weekly": {
+      "pilgrimage": "이상순례 3회",
+      "vitality": "도시활력제 소모"
+    },
+    "monthly": {
+      "market": "마켓 교환"
+    },
+    "season": {
+      "orbit": {
+        "title": "궤도 너머",
+        "anchor": "2026-12-17",
+        "reset": "06:00",
+        "days": 14
+      }
+    }
   },
   "silver": {
-    "daily": {"tour":"도시 유람 100","energy":"기력 소모","free-plan":"자유 일정표 소모","estate":"부동산 수익 수령"},
-    "weekly": {"eternity":"영원과 찰나 3회","hotel":"힐베르트 호텔 주간포인트"},
-    "monthly": {"sand":"사고의 모래 교환"}
+    "daily": {
+      "tour": "도시 유람 100",
+      "energy": "기력 소모",
+      "free-plan": "자유 일정표 소모",
+      "estate": "부동산 수익 수령"
+    },
+    "weekly": {
+      "eternity": "영원과 찰나 3회",
+      "hotel": "힐베르트 호텔 주간포인트"
+    },
+    "monthly": {
+      "sand": "사고의 모래 교환"
+    },
+    "season": {
+      "brainstorm": {
+        "title": "브레인 스토밍",
+        "anchor": "2027-01-11",
+        "reset": "05:00",
+        "days": 14,
+        "firstStart": "2026-12-14"
+      }
+    }
   },
   "azur": {
-    "daily": {"missions":"일일 미션 100","essence":"원초의 정수 소모","housing":"하우징 관리"},
-    "weekly": {"missions":"주간 미션 100","crisis-trace":"재앙의 잔영 3회","crisis":"위기 토벌"},
-    "monthly": {"stars":"별자국 교환"}
+    "daily": {
+      "missions": "일일 미션 100",
+      "essence": "원초의 정수 소모",
+      "housing": "하우징 관리"
+    },
+    "weekly": {
+      "missions": "주간 미션 100",
+      "crisis-trace": "재앙의 잔영 3회",
+      "crisis": "위기 토벌"
+    },
+    "monthly": {
+      "stars": "별자국 교환"
+    },
+    "season": {
+      "ruins": {
+        "title": "차원의 유적",
+        "anchor": "2026-12-22",
+        "reset": "05:00",
+        "days": 14
+      }
+    }
   },
   "ww": {
-    "daily": {"guide":"솔라리스 가이드 100","waveplate":"결정 웨이브 플레이트 소모"},
-    "weekly": {"chorus":"군가의 중주 3회","journey":"주간 여행"},
-    "monthly": {"coral":"잔진의 산호 교환"}
+    "daily": {
+      "guide": "솔라리스 가이드 100",
+      "waveplate": "결정 웨이브 플레이트 소모"
+    },
+    "weekly": {
+      "chorus": "군가의 중주 3회",
+      "journey": "주간 여행"
+    },
+    "monthly": {
+      "coral": "잔진의 산호 교환"
+    },
+    "season": {
+      "tower": {
+        "title": "역경의 탑",
+        "anchor": "2026-12-07",
+        "reset": "05:00",
+        "days": 28
+      },
+      "depths": {
+        "title": "죽음의 노래 바닷속 폐허",
+        "anchor": "2026-12-21",
+        "reset": "05:00",
+        "days": 28
+      }
+    }
   },
   "_previousTitles": {
-    "default-silver-weekly-hotel": ["힐베르트 호텔 공적","힐베르트 호텔 공정"],
+    "default-silver-weekly-hotel": [
+      "힐베르트 호텔 공적",
+      "힐베르트 호텔 공정"
+    ],
     "default-silver-weekly-eternity": "영원과 찰나",
     "default-azur-weekly-crisis-trace": "재앙의 잔영"
   }
