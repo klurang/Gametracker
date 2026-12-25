@@ -104,8 +104,21 @@
       "url": "https://gachafeed.moe/nte/codes/",
       "source": "gachafeed",
       "note": ""
+    },
+    {
+      "id": "gf-bf0da47fb54fbee21218",
+      "game": "silver",
+      "type": "code",
+      "title": "SHIBUYA",
+      "code": "SHIBUYA",
+      "end": "",
+      "expiryDate": "",
+      "active": true,
+      "url": "https://gachafeed.moe/silverpalace/codes/",
+      "source": "gachafeed",
+      "note": "만료일 미확인 · 게임 내 사용 미검증"
     }
   ],
   "mode": "rss",
-  "checked": "2026-12-25T10:53:41.765997+00:00"
+  "checked": "2026-12-25T18:08:46.779699+00:00"
 }
