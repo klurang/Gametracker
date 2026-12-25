@@ -6,7 +6,7 @@
   },
   "silver": {
     "daily": {"tour":"도시 유람 100","energy":"기력 소모","free-plan":"자유 일정표 소모","estate":"부동산 수익 수령"},
-    "weekly": {"eternity":"영원과 찰나 3회","hotel":"힐베르트 호텔 공적"},
+    "weekly": {"eternity":"영원과 찰나 3회","hotel":"힐베르트 호텔 주간포인트"},
     "monthly": {"sand":"사고의 모래 교환"}
   },
   "azur": {
@@ -20,6 +20,7 @@
     "monthly": {"coral":"잔진의 산호 교환"}
   },
   "_previousTitles": {
+    "default-silver-weekly-hotel": ["힐베르트 호텔 공적","힐베르트 호텔 공정"],
     "default-silver-weekly-eternity": "영원과 찰나",
     "default-azur-weekly-crisis-trace": "재앙의 잔영"
   }
