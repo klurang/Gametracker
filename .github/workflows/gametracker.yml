@@ -257,6 +257,9 @@ jobs:
       - run: |
           mkdir -p _site/data
           cp index.html _site/
+          if [ -f manifest.webmanifest ]; then
+            cp manifest.webmanifest favicon.ico icon-{64,180,192,512}.png _site/
+          fi
           cp data/default-tasks.json _site/data/
           cp data/ww.json _site/data/
           if [ -d data/ww-banners ]; then cp -r data/ww-banners _site/data/; fi
