@@ -12,4 +12,33 @@ def mark_attendance(row, heading, body=''):
         LABEL.search(label) or REWARD.search(re.sub(r'\s+', '', body[:4000]))
     ):
         row['attendance'] = True
+    return classify_task(row, heading, body)
+
+# Only affects checklist eligibility. Keep official calendar events intact.
+TASK_EXCLUDE = re.compile(
+    r'드롭스|drops|웹이벤트|웹페이지에서참여|이벤트페이지에서.{0,18}(?:참여|로그인|응모)|'
+    r'(?:sns|커뮤니티|공식카페|디스코드|리트윗|공유|댓글|인증샷)이벤트|'
+    r'복귀(?:유저|이용자|방랑자|초대|이벤트|지원|혜택|보상|자전용)|사전(?:예약|뽑기)보상|'
+    r'(?:시즌|배틀|프리미엄|유료)패스|패스(?:구매|해제)|누적(?:충전|결제)|첫충전|'
+    r'충전(?:금액|이벤트|보상)|(?:패키지|유료상품|유료재화|코스튬|스킨)(?:구매|판매|할인)|'
+    r'결제(?:금액|이벤트|보상)|(?:상품별|경품별)획득확률|(?:상품|경품)의가중치|'
+    r'첫(?:회|1회)는?무료.{0,110}(?:소모|필요).{0,80}(?:늘어|증가)|'
+    r'상시(?:콘텐츠|이벤트)|영구오픈', re.I)
+TASK_NAMES = {'nte': ('시즌패스','스페셜아트토이','시즌선물'),
+              'silver': ('탐정의지령','별을줍는밤'),
+              'azur': ('프로밀리아패스','변화의고리'), 'ww': ('선약방송국',)}
+# Per-game, per-notice override. True includes and False excludes.
+TASK_OVERRIDES = {}
+
+def classify_task(row, heading, body):
+    label = re.sub(r'\s+', '', row.get('title','')+' '+heading)
+    text = re.sub(r'\s+', '', body or '')
+    override = TASK_OVERRIDES.get((row.get('game'), row.get('id')))
+    if override is not None:
+        row['taskEligible'] = override
+    elif (row.get('attendance') or row.get('returnEvent') or row.get('topUpEvent')
+          or any(n in label for n in TASK_NAMES.get(row.get('game'), ()))
+          or TASK_EXCLUDE.search(label) or TASK_EXCLUDE.search(text)
+          or re.search(r'(?:웹|공식홈페이지|외부사이트)(?:이벤트)?페이지.{0,30}(?:참여|보상수령|로그인)',text)):
+        row['taskEligible'] = False
     return row
