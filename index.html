@@ -452,7 +452,7 @@ html[data-theme="light"] .pickupListSpread .pickupBannerPlaceholder,
 html[data-theme="light"] .gamePickupPanel .pickupBannerPlaceholder {background:#e8eaf1;border-color:#d5d8e2}
 html[data-theme="light"] .pickupListSpread .pickupCardFooter .tag {background:#e8e8fa;color:#42449c;border-color:#d4d5ef}
 
-.overviewSlide[data-slide-type="pickup"],#newsPanel{overflow:hidden;position:relative}.overviewSlide[data-slide-type="pickup"]>.overviewBody,#newsPanel>.newsCards{touch-action:pan-y;cursor:grab;user-select:none;position:relative;isolation:isolate}.overviewSlide[data-slide-type="pickup"] img,#newsPanel img{-webkit-user-drag:none}
+.overviewSlide[data-slide-type="pickup"],#newsPanel{overflow:hidden;position:relative}.overviewSlide[data-slide-type="pickup"]>.overviewBody,#newsPanel .newsViewport{touch-action:pan-y;cursor:grab;user-select:none;position:relative;isolation:isolate}.overviewSlide[data-slide-type="pickup"] img,#newsPanel img{-webkit-user-drag:none}
 </style><style>
 .overviewCalendar .dayPager .pagerRows{height:22px;min-height:22px;gap:0;overflow:hidden;scrollbar-width:none;scroll-behavior:auto}
 .overviewCalendar .dayPager .pagerRows::-webkit-scrollbar{display:none}
@@ -1064,7 +1064,8 @@ header .homeLogo{gap:10px}
  .overviewCalendar.panel{padding-block:10px}
 }
 </style><style>
-#newsPanel .newsCards{grid-auto-rows:minmax(0,1fr)}
+#newsPanel .newsViewport{flex:1;min-height:0;overflow:clip;position:relative}
+#newsPanel .newsCards{position:absolute;inset:0;width:100%;height:100%;margin:0;will-change:transform;grid-auto-rows:minmax(0,1fr)}
 #newsPanel .newsCard{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;container-type:inline-size}
 #newsPanel .newsCard img{grid-row:1}
 #newsPanel .newsCard strong,#newsPanel .newsCard img:not([hidden])+strong{display:block;grid-row:2;transform:none;width:100%;min-width:0;padding:4px 2px 2px;line-height:1.35}
@@ -1112,7 +1113,7 @@ function validUpcomingNews(e){
  return !!e&&e.source==='INVEN'&&e.verified===true&&e.category==='출시 확정'&&e.precision==='day'&&typeof e.release==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(e.release)&&e.release>dateK();
 }
 function upcomingNews(){return newsData.items.filter(validUpcomingNews).slice(0,15)}
-function newsPanel(){const items=upcomingNews(),n=Math.ceil(items.length/3);newsIndex=n?newsIndex%n:0;return `<section class="panel overviewSlide newsPanel" id="newsPanel"><div class="sectionhead"><h2>신작 게임 소식</h2><div class="right slideControls"><button aria-label="이전 신작" onclick="moveNews(-1)" ${n<2?'disabled':''}>‹</button><small>${n?newsIndex+1:0} / ${n}</small><button aria-label="다음 신작" onclick="moveNews(1)" ${n<2?'disabled':''}>›</button></div></div><div class="newsCards">${items.slice(newsIndex*3,newsIndex*3+3).map(e=>`<a class="newsCard" title="${esc(e.title)} · ${esc(e.release)}" aria-label="${esc(e.title)} · ${esc(e.release)}" href="${esc(e.url)}" target="_blank" rel="noopener noreferrer">${e.image?`<img src="${esc(e.image)}" alt="${esc(e.title)}" referrerpolicy="no-referrer" onerror="this.hidden=true">`:''}<strong><span class="newsName">${esc(e.title)}</span><span class="newsDate">${esc(e.release)}</span></strong></a>`).join('')||'<div class="empty">수집된 출시 예정 게임이 없습니다.</div>'}</div></section>`}
+function newsPanel(){const items=upcomingNews(),n=Math.ceil(items.length/3);newsIndex=n?newsIndex%n:0;return `<section class="panel overviewSlide newsPanel" id="newsPanel"><div class="sectionhead"><h2>신작 게임 소식</h2><div class="right slideControls"><button aria-label="이전 신작" onclick="moveNews(-1)" ${n<2?'disabled':''}>‹</button><small>${n?newsIndex+1:0} / ${n}</small><button aria-label="다음 신작" onclick="moveNews(1)" ${n<2?'disabled':''}>›</button></div></div><div class="newsViewport"><div class="newsCards">${items.slice(newsIndex*3,newsIndex*3+3).map(e=>`<a class="newsCard" title="${esc(e.title)} · ${esc(e.release)}" aria-label="${esc(e.title)} · ${esc(e.release)}" href="${esc(e.url)}" target="_blank" rel="noopener noreferrer">${e.image?`<img src="${esc(e.image)}" alt="${esc(e.title)}" referrerpolicy="no-referrer" onerror="this.hidden=true">`:''}<strong><span class="newsName">${esc(e.title)}</span><span class="newsDate">${esc(e.release)}</span></strong></a>`).join('')||'<div class="empty">수집된 출시 예정 게임이 없습니다.</div>'}</div></div></section>`}
 function moveNews(step){const n=Math.ceil(upcomingNews().length/3);if(n<2)return;newsClock=Date.now();const p=document.getElementById('newsPanel');if(p)singleSlideGo(p,'news',step)}
 function autoNews(){const p=document.getElementById('newsPanel');if(!p||document.hidden||$('modal').classList.contains('open')||singleSlideBusy(p)||p.matches(':hover')||p.contains(document.activeElement)){newsClock=Date.now();return}if(Date.now()-newsClock>=3000)moveNews(1)}
 async function refreshNews(){if(location.protocol==='file:')return;try{const r=await fetch('./data/news.json',{cache:'no-store'});if(!r.ok)throw Error('HTTP');const d=await r.json();if(d.schema!==1||!Array.isArray(d.items))throw Error('schema');d.items=d.items.filter(e=>validUpcomingNews(e)&&typeof e.title==='string'&&typeof e.category==='string'&&typeof e.source==='string'&&typeof e.image==='string'&&(!e.image||/^https:\/\//.test(e.image))&&/^https:\/\/www\.inven\.co\.kr\/webzine\/calendar\/(?:game\/\d+\/?|\d{4}\/\d{2}\/?|)$/.test(e.url) && e.source==='INVEN').slice(0,15);if(JSON.stringify(d)===JSON.stringify(newsData)&&!newsError)return;newsData=d;newsError=false;newsIndex=0;newsClock=Date.now()}catch{newsError=true}const p=document.getElementById('newsPanel');if(p&&!singleSlideBusy(p))p.outerHTML=newsPanel()}
@@ -2789,12 +2790,13 @@ async function refreshCodes(){if(location.protocol==='file:')return;try{let r=aw
 // Single viewport swipe: adjacent content follows the pointer; no stacked cards.
 const singleSlideJobs=new WeakMap();let singleDrag=null,singleSuppress=null;
 function singleSlideBusy(panel){return singleSlideJobs.has(panel)||singleDrag?.panel===panel}
-function singleSlideBody(panel,kind){return panel.querySelector(({event:':scope > .detailPanelBody',calendar:':scope > .calendar',homePickup:':scope > .overviewBody',news:':scope > .newsCards'})[kind])}
+function singleSlideBody(panel,kind){return panel.querySelector(({event:':scope > .detailPanelBody',calendar:':scope > .calendar',homePickup:':scope > .overviewBody',news:':scope > .newsViewport > .newsCards:not(.singleSlideGhost)'})[kind])}
 function singleWrap(i,n){return n?((i%n)+n)%n:0}
 function singleSlideCount(kind){return kind==='event'?gameEventItems().length:kind==='homePickup'?overviewSlideItems('pickup').length:kind==='news'?Math.ceil(upcomingNews().length/3):Infinity}
 function singleSlideMarkup(kind,step){if(kind==='homePickup'||kind==='news'){const old=kind==='news'?newsIndex:homeSlides.pickup;const t=document.createElement('template');try{if(kind==='news'){newsIndex=singleWrap(old+step,singleSlideCount(kind));t.innerHTML=newsPanel()}else{homeSlides.pickup=singleWrap(old+step,singleSlideCount(kind));t.innerHTML=homeSlide('pickup',overviewSlideItems('pickup'))}return t.content.querySelector(kind==='news'?'.newsCards':'.overviewBody').innerHTML}finally{if(kind==='news')newsIndex=old;else homeSlides.pickup=old}}const old=month;try{month=new Date(old.getFullYear(),old.getMonth()+step,1);return calendar()}finally{month=old}}
 function singleSlideGhost(panel,kind,step,body){const ghost=body.cloneNode(false);ghost.classList.add('singleSlideGhost');ghost.removeAttribute('id');ghost.setAttribute('aria-hidden','true');ghost.inert=true;const markup=singleSlideMarkup(kind,step);if(kind==='calendar'){const t=document.createElement('template');t.innerHTML=markup;ghost.innerHTML=t.content.querySelector('.calendar').innerHTML}else ghost.innerHTML=markup;return ghost}
 function singleSlideFrame(panel,kind){const body=singleSlideBody(panel,kind);if(!body)return null;
+ if(kind==='news')return {panel,kind,body,layer:body.parentElement,w:Math.max(1,body.getBoundingClientRect().width),ghosts:new Map(),key:filter,pageKey:page};
  if(kind==='event'){
   const current=body.querySelector(':scope > .detailItem'),items=gameEventItems();
   if(!current||items.length<2)return null;
@@ -2826,7 +2828,7 @@ function paintEventCards(f,pos){
  f.pos=pos;
 }
 function slideOffset(f,n,pos){
- if(f.kind!=='calendar')return 'translateX('+((n-pos)*100)+'%)';
+ if(f.kind!=='calendar'&&f.kind!=='news')return 'translateX('+((n-pos)*100)+'%)';
  const ratio=window.devicePixelRatio||1;
  const dx=Math.round((n-pos)*f.w*ratio)/ratio;
  return 'translateX('+(100*dx/f.w)+'%)';
@@ -2835,6 +2837,13 @@ function singleSlidePaint(f,pos){if(!f.panel.isConnected)return;
  if(f.kind==='event')return paintEventCards(f,pos);
  const lo=Math.floor(pos),hi=Math.ceil(pos);for(const [n,g] of f.ghosts)if(n!==lo&&n!==hi){g.remove();f.ghosts.delete(n)}for(const n of new Set([lo,hi])){if(n===0)continue;let g=f.ghosts.get(n);if(!g){g=singleSlideGhost(f.panel,f.kind,n,f.body);f.ghosts.set(n,g);f.layer.append(g)}g.style.transform=slideOffset(f,n,pos)}f.body.style.transform=slideOffset(f,0,pos);f.body.style.visibility=Math.abs(pos)>=1?'hidden':'';f.pos=pos}
 function singleSlideClean(f,keep){
+ if(f.kind==='news'){
+  for(const card of [f.body,...f.ghosts.values()])if(card!==(keep||f.body))card.remove();
+  const row=keep||f.body;
+  row.classList.remove('singleSlideGhost','singleSlideDragging');
+  row.style.transform='';row.style.visibility='';row.removeAttribute('aria-hidden');row.inert=false;
+  singleSlideJobs.delete(f.panel);return;
+ }
  if(f.kind==='event'){
   for(const card of [f.current,...f.ghosts.values()])if(card!==(keep||f.current))card.remove();
   const card=keep||f.current;
@@ -2843,6 +2852,15 @@ function singleSlideClean(f,keep){
  }
  f.layer.remove();f.body.style.transform='';f.body.style.visibility='';f.body.classList.remove('singleSlideDragging');singleSlideJobs.delete(f.panel)}
 function singleSlideCommit(f,step){
+ if(f.kind==='news'){
+  const keep=step&&f.panel.isConnected&&page===f.pageKey&&filter===f.key&&f.ghosts.get(step);
+  singleSlideClean(f,keep);
+  if(keep){
+   newsIndex=singleWrap(newsIndex+step,singleSlideCount('news'));newsClock=Date.now();
+   f.panel.querySelector('.slideControls small').textContent=(newsIndex+1)+' / '+singleSlideCount('news')
+  }
+  return
+ }
  if(f.kind==='event'){
   const valid=f.panel.isConnected&&filter===f.key&&page===f.pageKey&&isGameDashboard();
   const keep=valid&&step?f.ghosts.get(step):null;
@@ -2857,7 +2875,7 @@ function singleSlideCommit(f,step){
   }else f.panel.outerHTML=gameEventSlide(items);
   applyImages();return;
  }
- singleSlideClean(f);if(!step||!f.panel.isConnected||filter!==f.key||page!==f.pageKey|| (page!=='home'&&!(page==='calendar'&&f.kind==='calendar')))return;if(f.kind==='news'){newsIndex=singleWrap(newsIndex+step,singleSlideCount('news'));newsClock=Date.now();f.panel.outerHTML=newsPanel();return}if(f.kind==='homePickup'){homeSlides.pickup=singleWrap((homeSlides.pickup||0)+step,singleSlideCount('homePickup'));homeSlideTimers.pickup=Date.now();f.panel.outerHTML=homeSlide('pickup',overviewSlideItems('pickup'));applyImages();return}if(f.kind==='calendar'){month=new Date(month.getFullYear(),month.getMonth()+step,1);render();return}if(!isGameDashboard())return;month=new Date(month.getFullYear(),month.getMonth()+step,1);render()}
+ singleSlideClean(f);if(!step||!f.panel.isConnected||filter!==f.key||page!==f.pageKey|| (page!=='home'&&!(page==='calendar'&&f.kind==='calendar')))return;if(f.kind==='homePickup'){homeSlides.pickup=singleWrap((homeSlides.pickup||0)+step,singleSlideCount('homePickup'));homeSlideTimers.pickup=Date.now();f.panel.outerHTML=homeSlide('pickup',overviewSlideItems('pickup'));applyImages();return}if(f.kind==='calendar'){month=new Date(month.getFullYear(),month.getMonth()+step,1);render();return}if(!isGameDashboard())return;month=new Date(month.getFullYear(),month.getMonth()+step,1);render()}
 function singleSlideAnimate(f,target){const start=f.pos||0,t0=performance.now(),duration=Math.min(650,250+Math.abs(target-start)*115),token={};f.anim=token;f.target=target;singleSlideJobs.set(f.panel,f);function tick(now){if(f.anim!==token)return;if(!f.panel.isConnected){singleSlideClean(f);return}const t=Math.min(1,(now-t0)/duration);singleSlidePaint(f,start+(target-start)*(1-Math.pow(1-t,3)));if(t<1)requestAnimationFrame(tick);else{f.anim=null;singleSlideCommit(f,target)}}requestAnimationFrame(tick)}
 function singleSlideGo(panel,kind,step){if(singleSlideBusy(panel)||singleSlideCount(kind)<2)return;const f=singleSlideFrame(panel,kind);if(f)singleSlideAnimate(f,step)}
 document.addEventListener('pointerdown',e=>{if(e.button!==0||!['home','calendar'].includes(page)||singleDrag||(e.target.closest('button,input,.dayPagerArrows')&&!(e.pointerType==='touch'&&e.target.closest('.overviewCalendar .dayPagerArrows'))))return;const panel=e.target.closest('.gameEventCarousel,.gameCompactCalendar,.overviewCalendar,.integratedCalendar,.overviewSlide[data-slide-type="pickup"],#newsPanel');if(!panel)return;const kind=panel.matches('.gameEventCarousel')?'event':panel.matches('#newsPanel')?'news':panel.matches('.overviewSlide')?'homePickup':'calendar';const body=singleSlideBody(panel,kind),f=singleSlideJobs.get(panel);if(!body||singleSlideCount(kind)<2)return;const r=(f?f.layer:body).getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)return;if(singleSuppress?.panel===panel)singleSuppress=null;const d={panel,kind,body,id:e.pointerId,x:e.clientX,y:e.clientY,samples:[[performance.now(),e.clientX]],active:false,base:f?.pos||0,f,resume:f?.target};if(f){f.anim=null;d.active=true;panel.setPointerCapture(e.pointerId);body.classList.add('singleSlideDragging')}singleDrag=d;gameEventClock.at=Date.now()});
