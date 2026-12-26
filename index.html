@@ -1235,7 +1235,7 @@ function azurPreviewBanner(e){return e.game==='azur'&&e.type==='pickup'&&/^\.\/d
 function defaultBannerUrl(e){return eventImageUrls.get(eventImageKey(e))||officialPickupBanner(e)||cachedManualPickup(e)||legacyNteBanner(e)?.url||validBannerUrl(e.image===undefined?nteBannerDefaults[e.id]:e.image)||azurPreviewBanner(e)}
 async function refreshNteBanners(){if(location.protocol==='file:')return;try{const r=await fetch('./data/nte-banner-index.json',{cache:'no-store'});if(!r.ok)return;const d=await r.json();if(d.schema!==1||!d.entries||typeof d.entries!=='object')return;const next={};for(const [k,v] of Object.entries(d.entries)){if(['preview','official'].includes(v?.kind)&&/^\.\/data\/nte-banners\/[a-f0-9]{24}\.(?:png|jpg|webp)$/.test(v.url))next[k]=v}if(JSON.stringify(next)!==JSON.stringify(nteAutoBanners)){nteAutoBanners=next;if(!$('modal').classList.contains('open'))render()}}catch(e){console.warn('NTE banner data unavailable',e)}}
 function registeredEventBanner(e){return e.type==='event'?pickupBannerLibrary.eventEntries?.[bannerKey(e)]||'':''}
-function bannerUrl(e){if(e.game==="endfield"&&e.cachedSource===e.image&&e.cachedBanner&&validBannerUrl(e.cachedBanner)&&!bannerOverride(e)&&!registeredEventBanner(e))return e.cachedBanner;const registered=registeredEventBanner(e);if(registered)return registered;const official=officialPickupBanner(e);if(official)return official;let o=bannerOverride(e);return o?.mode==='hide'?'':cachedManualPickup(e)||(o?.mode==='custom'?validBannerUrl(o.url)||defaultBannerUrl(e):defaultBannerUrl(e))}
+function bannerUrl(e){if(e.game==='endfield'&&e.type==='event'&&(e.imageKind==='guide'||String(e.image||'').includes('/_version_briefing/')))return registeredEventBanner(e)||'';if(e.game==="endfield"&&e.cachedSource===e.image&&e.cachedBanner&&validBannerUrl(e.cachedBanner)&&!bannerOverride(e)&&!registeredEventBanner(e))return e.cachedBanner;const registered=registeredEventBanner(e);if(registered)return registered;const official=officialPickupBanner(e);if(official)return official;let o=bannerOverride(e);return o?.mode==='hide'?'':cachedManualPickup(e)||(o?.mode==='custom'?validBannerUrl(o.url)||defaultBannerUrl(e):defaultBannerUrl(e))}
 async function refreshSharedBanners(){if(location.protocol==='file:'){bannerSharedReady=true;return}try{const r=await fetch('./data/banner-overrides.json',{cache:'no-store'});if(r.status===404){bannerSharedReady=true;return}if(!r.ok)throw Error('HTTP '+r.status);const d=await r.json();if(d.schema!==1||!d.overrides||typeof d.overrides!=='object'||Array.isArray(d.overrides))throw Error('invalid banner data');let clean={};for(const [k,v] of Object.entries(d.overrides)){if(!/^[a-zA-Z0-9_-]+:(pickup|event):[a-zA-Z0-9_-]+$/.test(k))continue;if(v?.mode==='hide')clean[k]={mode:'hide'};else if(v?.mode==='custom'&&validBannerUrl(v.url))clean[k]={mode:'custom',url:validBannerUrl(v.url)}}sharedBannerOverrides=clean;bannerSharedReady=true;if(!$('modal').classList.contains('open'))render()}catch(e){console.warn('Shared banner data unavailable',e)}}
 
 const pickupOfficialX=Object.freeze({nte:'https://x.com/NTE_KO',silver:'https://x.com/SilverPalace_KO',azur:'https://x.com/AzurPromiliaKR',ww:'https://x.com/WW_KR_Official',zzz:'https://x.com/ZZZ_KO',genshin:'https://x.com/genshinimpactkr',hsr:'https://x.com/honkaisr_kr',cza:'https://x.com/CZN_Official_KR',endfield:'https://x.com/AKEndfieldKR',nikke:'https://x.com/NIKKE_kr',ba:'https://x.com/KR_BlueArchive',ananta:'https://x.com/Ananta_KOR'});
@@ -1382,10 +1382,10 @@ function pickupKindCompare(a,b){return a.type==='pickup'&&b.type==='pickup'?(a.s
 function pickupOrder(a,b){return pickupKindCompare(a,b)||String(a.title||'').localeCompare(String(b.title||''),'ko')}
 // Date-only Silver pickup deadlines use the observed Korean-server cutoff, not a confirmed time.
 function unverifiedEnd(e){return (e.type==='event'||e.type==='pickup')&&/^\d{4}-\d{2}-\d{2}$/.test(e.end||'')&&String(e.note||'').startsWith('시간대 확인 필요')}
-function scheduleEnd(e){return unverifiedEnd(e)?new Date(+localK(e.end)+86400000):localK(e.end)}
-function scheduleRemaining(e){return unverifiedEnd(e)?(scheduleEnd(e)<=Date.now()?'종료':'시간 미확정'):remaining(e.end)}
+function scheduleEnd(e){return e.versionEndKind||unverifiedEnd(e)?new Date(+localK(e.end)+86400000):localK(e.end)}
+function scheduleRemaining(e){if(e.versionEndKind){const days=Math.round((localK(e.end)-localK(dateK()))/86400000);return days>0?days+'일 남음':days===0?'점검 전까지':'종료'}return unverifiedEnd(e)?(scheduleEnd(e)<=Date.now()?'종료':'시간 미확정'):remaining(e.end)}
 function silverPickupTime(e){if(unverifiedEnd(e))return {...e,estimatedPickupEnd:false};if(e.game!=='silver'||e.type!=='pickup')return e;const estimated=/^\d{4}-\d{2}-\d{2}$/.test(e.end||'');return {...e,end:estimated?e.end+'T11:59':e.end,estimatedPickupEnd:estimated};}
-function pickupEndText(e){return fmt(e.end)+(unverifiedEnd(e)?' (시간 미확정)':'');}
+function pickupEndText(e){if(e.versionEndKind)return fmt(e.end)+' 점검 전'+(e.versionEndKind==='estimated'?' (예상)':'');return fmt(e.end)+(unverifiedEnd(e)?' (시간 미확정)':'');}
 function pickupStartText(e){if(e.startLabel&&e.start)return esc(e.start.slice(0,10)+' '+e.startLabel);return e.preview&&e.start?e.start.slice(0,10)+' 버전 업데이트 후':fmt(e.start)}
 function pickupKindLabel(e){return e&&e.type==='pickup'&&pickupKindChoices[e.pickupKind]?pickupKindChoices[e.pickupKind]:''}
 function pickupKindTag(e){let label=pickupKindLabel(e);if(!label)return '';let cls='pickupKind-'+e.pickupKind;return `<span class="pickupKindTag ${cls}">${label}</span>`}
@@ -1453,7 +1453,20 @@ let gameSelectedDates={};
 // Official calendar snapshots are isolated from the editable local event list.
 function invalidOfficialUpdate(e){return e.game==='azur'&&e.type==='update'&&e.source==='azur-official'&&!/\d+\.\d+\s*버전/.test(e.title||'')}
 function officialCalendarStore(){if(!state.officialCalendar||typeof state.officialCalendar!=='object'||Array.isArray(state.officialCalendar))state.officialCalendar={};return state.officialCalendar}
+function nextVersionEstimate(start){return dateK(new Date(+localK(start.slice(0,10))+42*86400000))}
+function resolveVersionEnds(key,events){
+ const updates=events.filter(e=>e?.game===key&&e.type==='update'&&e.start&&Number.isFinite(+localK(e.start))&&!invalidOfficialUpdate(e)).sort((a,b)=>a.start.localeCompare(b.start));
+ for(const e of events){
+  if(!e?.untilUpdate||e.game!==key||!e.start||!['event','pickup'].includes(e.type))continue;
+  if(e.end&&!e.versionEndKind)continue;
+  const day=e.start.slice(0,10),next=updates.find(u=>u.start.slice(0,10)>day),base=updates.filter(u=>u.start.slice(0,10)<=day).at(-1);
+  if(next?.maintenance){e.end=next.maintenance;e.versionEndKind='';continue}
+  const end=next?.start.slice(0,10)||(base&&nextVersionEstimate(base.start));
+  if(end&&end>day){e.end=end;e.versionEndKind=next?'announced':'estimated'}
+ }
+}
 function storeOfficialCalendar(key,payload){
+ if(Array.isArray(payload?.events)&&key!=='codes')resolveVersionEnds(key,payload.events);
  const store=officialCalendarStore();
  const rows=payload.events.filter(e=>e&&!invalidOfficialUpdate(e)&&typeof e.id==='string'&&(typeof e.title==='string'||(key==='codes'&&typeof e.code==='string'))&&Object.hasOwn(types,e.type)&&(key==='codes'?e.type==='code'&&e.active===true&&['nte','silver','ww','endfield'].includes(e.game):e.game===key&&new RegExp('^'+key+'-[a-f0-9]{20}$').test(e.id))).map(e=>{const row={...(key==='silver'?silverPickupTime(e):e),done:false};delete row.usedAt;if(key==='codes'){row.title=e.code||e.title;row.start='';}return row});
  if(JSON.stringify(store[key])===JSON.stringify(rows))return false;
@@ -1581,7 +1594,7 @@ function calendarCellSort(items,ds){
  return items.sort((a,b)=>(order[a.type]??6)-(order[b.type]??6)||gameRank(a)-gameRank(b)||(a.type==='video'&&b.type==='video'?(b.start||'').localeCompare(a.start||'')||name(a,b):pickupKindCompare(a,b)||name(a,b)||(a.start||'').localeCompare(b.start||'')));
 }
 function calendarDetailSort(items,ds){const rank=new Map(selectedGames().map((g,i)=>[g.id,i]));const special=e=>e.type==='broadcast'?0:e.type==='code'?1:e.type==='video'?2:3;const phase=e=>e.start?.slice(0,10)===ds?0:e.end?.slice(0,10)===ds?2:1;const days=e=>{const n=(Date.parse((e.end||e.start||'').slice(0,10)+'T00:00:00Z')-Date.parse(ds+'T00:00:00Z'))/86400000;return Number.isFinite(n)?Math.max(0,n):Infinity};const gameRank=e=>rank.get(e.game)??Infinity;const name=(a,b)=>String(a.title||'').localeCompare(String(b.title||''),'ko');const sorted=items.sort((a,b)=>{const sp=special(a)-special(b);if(sp)return sp;if(a.type==='code'&&b.type==='code')return redeemOrder(a,b)||gameRank(a)-gameRank(b);if(a.type==='video'&&b.type==='video')return ({video:0,short:1,unknown:2}[videoKind(a)]-({video:0,short:1,unknown:2}[videoKind(b)]))||(b.start||'').localeCompare(a.start||'')||name(a,b);const gr=gameRank(a)-gameRank(b);if(gr)return gr;if(a.type==='broadcast'&&b.type==='broadcast')return (a.start||'').localeCompare(b.start||'')||name(a,b);const ph=phase(a)-phase(b);if(ph)return ph;const cat=calendarPriority(a,ds)-calendarPriority(b,ds);if(cat)return cat;if(a.type==='pickup'&&b.type==='pickup')return pickupOrder(a,b);const d=days(a)-days(b);return (d||0)||name(a,b)});const groups=new Map();for(const e of sorted)if(e.type==='pickup'){const key=e.game+'|'+phase(e);if(!groups.has(key))groups.set(key,[]);groups.get(key).push(e)}for(const list of groups.values())list.sort(pickupOrder);return sorted.map(e=>e.type==='pickup'?groups.get(e.game+'|'+phase(e)).shift():e)}
-function calendarEventLabel(e,ds){if(e.type!=='event'&&e.type!=='pickup')return e.title+(e.type==='update'&&e.preview&&e.start?.slice(0,10)>dateK()?' · 예정':'');const start=e.start?.slice(0,10)===ds,end=e.end?.slice(0,10)===ds;return e.title+(start&&end?' · 시작/종료':start?' · 시작':end?' · 종료':'')}
+function calendarEventLabel(e,ds){if(e.type!=='event'&&e.type!=='pickup')return e.title+(e.type==='update'&&e.preview&&e.start?.slice(0,10)>dateK()?' · 예정':'');const start=e.start?.slice(0,10)===ds,end=e.end?.slice(0,10)===ds;return e.title+(start&&end?' · 시작/종료':start?' · 시작':end?(e.versionEndKind==='estimated'?' · 종료 예상':' · 종료'):'')}
 function calendarEventMarkup(e,ds,hidden=false){const label=calendarEventLabel(e,ds);return `<span class="event" ${hidden?'hidden':''} style="--c:${gameTypeColors[e.type]||color(e.game)}" title="${esc(label)}">${e.type==='memo'&&!e.game?'':sideIcon(game(e.game))}<span class="eventTitle">${esc(label)}</span></span>`}
 
 function overviewDayPager(ev,ds,limit=1){if(!ev.length)return '';return `<div class="dayItems dayPager ${limit===4?'fourPager':''}" data-index="0" data-limit="${limit}" ${ev.length>limit?'data-multiple="true"':''}><div class="pagerRows">${ev.map(e=>calendarEventMarkup(e,ds)).join('')}</div>${ev.length>limit?`<div class="dayPagerArrows"><button type="button" aria-label="이전 일정" title="이전 일정" disabled onclick="changeDayPager(event,-1)">▲</button><button type="button" aria-label="다음 일정" title="다음 일정" onclick="changeDayPager(event,1)">▼</button></div>`:''}</div>`}
@@ -1735,7 +1748,7 @@ function versionBoundary(t){
   if(bound&&!bound.estimated)return bound;
   const base=updates.filter(e=>e.start.slice(0,10)<=t.versionSince.slice(0,10)).at(-1);
   if(!base&&!t.passGame)return bound||null;
-  const date=dateK(new Date(+localK((base?.start||t.versionSince).slice(0,10))+42*86400000));
+  const date=nextVersionEstimate(base?.start||t.versionSince);
   if(date<t.versionSince.slice(0,10))return bound||null;
   return {id:'estimate-'+(base?.id||t.versionSince),date,time:'',estimated:true};
  }
@@ -1815,6 +1828,7 @@ function remainingTaskTime(at,now){
  return (days?days+'일 ':'')+Math.floor(rest/60)+'시간 '+(rest%60)+'분 남음';
 }
 function resetCell(t,g){
+ if(t.versionEndKind)return '<span class="taskReset" title="'+esc(pickupEndText({end:t.versionDay,versionEndKind:t.versionEndKind}))+'">'+esc(scheduleRemaining({end:t.versionDay,versionEndKind:t.versionEndKind}))+(t.versionEndKind==='estimated'?' (예상)':'')+'</span>';
  const now=Date.now(),deadline=taskDeadline(t,g,now);
  if(!deadline||!Number.isFinite(deadline.at))return `<span class="taskReset">${t.cycle==='once'?'1회':'종료일 미정'}</span>`;
  const {at}=deadline;
@@ -1951,7 +1965,7 @@ function linkedTasks(gid,hidden=false){
   names.add(name);
   const id='linked-'+encodeURIComponent(gid)+'-'+name+'-'+e.start.slice(0,10);
   if(!/^[a-zA-Z0-9가-힣_-]+$/.test(id)||!!state.hiddenEvents?.[id]!==hidden)continue;
-  result.push({id,game:gid,linked:true,freeCharacter:isFreeGift(e),group:'event',cycle:'linked',title:e.title,until:e.end?+scheduleEnd(e):null,checked:state.eventChecks?.[id]?'once':null});
+  result.push({id,game:gid,linked:true,versionEndKind:e.versionEndKind,versionDay:e.versionEndKind?e.end:'',freeCharacter:isFreeGift(e),group:'event',cycle:'linked',title:e.title,until:e.end?+scheduleEnd(e):null,checked:state.eventChecks?.[id]?'once':null});
  }
  return result;
 }
@@ -2750,7 +2764,7 @@ function mergeAzur(payload){
  purgeUsedRedeems();
  state.azurSeen=state.azurSeen||[];let changed=state.events.some(invalidOfficialUpdate);if(changed)state.events=state.events.filter(e=>!invalidOfficialUpdate(e));
  for(const raw of payload.events){
-  const incoming=raw;
+  const incoming=raw.untilUpdate?{...raw,versionEndKind:raw.versionEndKind||''}:raw;
   if(invalidOfficialUpdate(incoming)||incoming.game!=='azur'||!/^azur-[a-f0-9]{20}$/.test(incoming.id)||!Object.hasOwn(types,incoming.type)||typeof incoming.title!=='string')continue;
   if(incoming.type==='code'&&(redeemSuppressed(incoming)||expiredRedeem(incoming)))continue;
   let old=state.events.find(e=>e.id===incoming.id);
@@ -2770,7 +2784,7 @@ function mergeOfficialFeed(payload){
  purgeUsedRedeems();
  state[gid+'Seen']=state[gid+'Seen']||[];let changed=state.events.some(invalidOfficialUpdate);if(changed)state.events=state.events.filter(e=>!invalidOfficialUpdate(e));
  for(const raw of payload.events){
-  const incoming=raw;
+  const incoming=raw.untilUpdate?{...raw,versionEndKind:raw.versionEndKind||''}:raw;
   if(invalidOfficialUpdate(incoming)||incoming.game!==gid||!incoming.id?.startsWith(gid+'-')||!/^(ww|endfield)-[a-f0-9]{20}$/.test(incoming.id)||!Object.hasOwn(types,incoming.type)||typeof incoming.title!=='string')continue;
   if(incoming.type==='code'&&(redeemSuppressed(incoming)||expiredRedeem(incoming)))continue;
   let old=state.events.find(e=>e.id===incoming.id);

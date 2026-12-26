@@ -66,8 +66,7 @@ def decorate(doc,g):
             info=lookup.get(norm(e['title']))
             if not info:continue
             if info['gift'] and not e.get('attendance') and not e.get('seasonPass'):e.update(freeCharacter=True,taskEligible=True)
-            if not e.get('image') or e.get('imageKind')=='guide':
-                e.update(image=info['image'],imageKind='guide')
+
         if e['type']=='pickup' and e.get('preview') and e.get('pickupKind')=='new':
             pic=g['portraits'].get(e['title'])
             if pic:e.update(image=pic,imageKind='guide')
@@ -164,6 +163,9 @@ def cache_art(doc):
     folder=Path('data/endfield-banners')
     folder.mkdir(exist_ok=True)
     for e in doc['events']:
+        if e.get('type')=='event' and (e.get('imageKind')=='guide' or str(e.get('image','')).startswith(CDN)):
+            e.update(image='',imageKind='',cachedBanner='',cachedSource='')
+            continue
         url=e.get('image','')
         if not url.startswith('https://web-static.hg-cdn.com/'):continue
         path=folder/(hashlib.sha256(url.encode()).hexdigest()[:20]+'.webp')
