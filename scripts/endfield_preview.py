@@ -159,6 +159,28 @@ def write(p,x):
     tmp.write_text(json.dumps(x,ensure_ascii=False,indent=2)+'\n')
     tmp.replace(p)
 
+def cache_art(doc):
+    from PIL import Image, ImageOps
+    folder=Path('data/endfield-banners')
+    folder.mkdir(exist_ok=True)
+    for e in doc['events']:
+        url=e.get('image','')
+        if not url.startswith('https://web-static.hg-cdn.com/'):continue
+        path=folder/(hashlib.sha256(url.encode()).hexdigest()[:20]+'.webp')
+        try:
+            if not path.exists():
+                with Image.open(io.BytesIO(get(url))) as im:
+                    if im.width*im.height>24000000:raise ValueError('oversized image')
+                    w=min(1280,im.width,im.height*16//9)//16*16
+                    pic=ImageOps.fit(im.convert('RGBA'),(w,w*9//16),Image.Resampling.LANCZOS)
+                    tmp=path.with_suffix('.tmp')
+                    pic.save(tmp,format='WEBP',quality=90)
+                    tmp.replace(path)
+            e.update(cachedBanner='./'+str(path),cachedSource=url)
+        except Exception as exc:
+            print('::warning::Endfield image cache',e['id'],type(exc).__name__)
+
+
 def run():
     now=dt.datetime.now(KST)
     state=json.loads(STATE.read_text()) if STATE.exists() else {}
@@ -189,6 +211,7 @@ def run():
             print('- 가이드 기준일 '+(g['day'] if g else '미확인'),file=f)
             print('- X 방송 정리 '+(post['at'] if post else '최근 게시물 미확인'),file=f)
             print('- 임시 이미지 적용 '+str(sum(e.get('imageKind') in ('guide','preview-crop') for e in doc['events']))+'건',file=f)
+    cache_art(doc)
     write(FEED,doc)
     write(STATE,state)
 
