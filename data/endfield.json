@@ -13,9 +13,9 @@
       "source": "endfield-official",
       "done": false,
       "untilUpdate": false,
-      "image": "https://web-static.hg-cdn.com/upload/image/20261123/f31cdfc79cb3c9563ca75548a1f920a7.png",
       "pickupKind": "new",
       "preview": false,
+      "image": "https://web-static.hg-cdn.com/upload/image/20261123/f31cdfc79cb3c9563ca75548a1f920a7.png",
       "imageKind": "official-card",
       "cachedBanner": "./data/endfield-banners/36074352daeb450c97e4.webp",
       "cachedSource": "https://web-static.hg-cdn.com/upload/image/20261123/f31cdfc79cb3c9563ca75548a1f920a7.png"
@@ -32,9 +32,7 @@
       "done": false,
       "untilUpdate": true,
       "image": "./data/endfield-banners/e41b6ffd8c20334b99d8.webp",
-      "imageKind": "event-art",
-      "cachedBanner": "./data/endfield-banners/e41b6ffd8c20334b99d8.webp",
-      "cachedSource": "./data/endfield-banners/e41b6ffd8c20334b99d8.webp"
+      "imageKind": "official-card"
     },
     {
       "id": "endfield-4364f1bc6099e8a2f2be",
@@ -48,9 +46,7 @@
       "done": false,
       "untilUpdate": true,
       "image": "./data/endfield-banners/a0b1250cae102017a721.webp",
-      "imageKind": "x-event",
-      "cachedBanner": "./data/endfield-banners/a0b1250cae102017a721.webp",
-      "cachedSource": "./data/endfield-banners/a0b1250cae102017a721.webp"
+      "imageKind": "official-card"
     },
     {
       "id": "endfield-4760be741d54e7bcbcb6",
@@ -64,9 +60,7 @@
       "done": false,
       "untilUpdate": false,
       "image": "./data/endfield-banners/cac7df0c5bda8ef3cd04.webp",
-      "imageKind": "event-art",
-      "cachedBanner": "./data/endfield-banners/cac7df0c5bda8ef3cd04.webp",
-      "cachedSource": "./data/endfield-banners/cac7df0c5bda8ef3cd04.webp"
+      "imageKind": "official-card"
     },
     {
       "id": "endfield-9a99285a9f0b4b066294",
@@ -78,7 +72,8 @@
       "url": "https://endfield.gryphline.com/ko-kr/news/0740",
       "source": "endfield-official",
       "done": false,
-      "maintenance": "2026-11-25T07:00"
+      "maintenance": "2026-11-25T07:00",
+      "preview": false
     },
     {
       "id": "endfield-c6c339726e7890910287",
@@ -140,9 +135,7 @@
       "done": false,
       "untilUpdate": true,
       "image": "./data/endfield-banners/8809399dfbace067b9d6.webp",
-      "imageKind": "x-event",
-      "cachedBanner": "./data/endfield-banners/8809399dfbace067b9d6.webp",
-      "cachedSource": "./data/endfield-banners/8809399dfbace067b9d6.webp"
+      "imageKind": "official-card"
     },
     {
       "id": "endfield-7ff9d6c3b0d9d5ebfa43",
@@ -155,12 +148,10 @@
       "source": "endfield-official",
       "done": false,
       "untilUpdate": true,
-      "taskEligible": true,
       "freeCharacter": true,
+      "taskEligible": true,
       "image": "./data/endfield-banners/6288cc80d187993efd45.webp",
-      "imageKind": "x-event",
-      "cachedBanner": "./data/endfield-banners/6288cc80d187993efd45.webp",
-      "cachedSource": "./data/endfield-banners/6288cc80d187993efd45.webp"
+      "imageKind": "official-card"
     },
     {
       "id": "endfield-90946b119f35605d4e57",
@@ -174,9 +165,7 @@
       "done": false,
       "untilUpdate": true,
       "image": "./data/endfield-banners/2a5eaa0b11afb6f39a9a.webp",
-      "imageKind": "x-event",
-      "cachedBanner": "./data/endfield-banners/2a5eaa0b11afb6f39a9a.webp",
-      "cachedSource": "./data/endfield-banners/2a5eaa0b11afb6f39a9a.webp"
+      "imageKind": "official-card"
     },
     {
       "id": "endfield-4c73b0459e5e61528127",
@@ -191,6 +180,7 @@
       "untilUpdate": true,
       "image": "https://web-static.hg-cdn.com/upload/image/20261217/c2e5a9076a5e123f76e81561f42f09d6.png",
       "taskEligible": false,
+      "imageKind": "official-card",
       "cachedBanner": "./data/endfield-banners/6dd8cf8cfd76512534aa.webp",
       "cachedSource": "https://web-static.hg-cdn.com/upload/image/20261217/c2e5a9076a5e123f76e81561f42f09d6.png"
     },
@@ -210,23 +200,19 @@
   "checked": {
     "0740": [
       "「뜻밖의 만남, 버섯 동산 대모험」 버전 업데이트 설명",
-      "2026-12-26"
+      "2026-12-27"
     ],
     "1318": [
       "「정리자! 선물을 관리할 시간이야!」 흥미 이벤트 안내",
-      "2026-12-26"
+      "2026-12-27"
     ],
     "0733": [
       "「붉은색의 진주」 재구축 헤드헌팅 #1과 「적아 신청」 재구축 신청 #1 개방",
-      "2026-12-26"
+      "2026-12-27"
     ],
     "8992": [
       "「떠도는 모든 소망에게」 재구축 헤드헌팅#1 및 「표류 신청」 재구축 신청#1 개방",
-      "2026-12-26"
-    ],
-    "5204": [
-      "「모루, 배낭, 그리고 벌꿀」 특별 허가 헤드헌팅 안내",
-      "2026-12-26"
+      "2026-12-27"
     ]
   }
 }
