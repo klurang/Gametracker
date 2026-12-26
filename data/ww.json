@@ -116,7 +116,8 @@
       "code": "",
       "done": false,
       "fromPatch": false,
-      "returnEvent": true
+      "returnEvent": true,
+      "taskEligible": false
     },
     {
       "id": "ww-75fede65a6ccda233217",
@@ -169,7 +170,8 @@
       "done": false,
       "fromPatch": true,
       "attendance": true,
-      "patchVersion": "4.0"
+      "patchVersion": "4.0",
+      "taskEligible": false
     },
     {
       "id": "ww-dcfadbb82ce4d88a7ea1",
@@ -261,7 +263,8 @@
       "done": false,
       "fromPatch": true,
       "attendance": true,
-      "patchVersion": "4.0"
+      "patchVersion": "4.0",
+      "taskEligible": false
     },
     {
       "id": "ww-79b8f00ae26d86ef4a7b",
