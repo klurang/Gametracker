@@ -8,6 +8,11 @@ def mark_attendance(row, heading, body=''):
     if row.get('type') != 'event':
         return row
     label = re.sub(r'\s+', '', heading)
+    fragment=re.sub(r'\s+','',heading+' '+(body or '')[:1800])
+    if re.search(r'(?:캐릭터|오퍼레이터|공명자|에이전트|동료|영웅)(?:를|을)?(?:무료배포|무료지급|무료증정|무료획득)|(?:무료배포|무료증정|무료지급)(?:캐릭터|오퍼레이터|공명자|에이전트)|(?:배포|증정)이벤트.{0,120}(?:성|등급)(?:오퍼레이터|공명자|캐릭터|에이전트)[\[「]|(?:캐릭터|오퍼레이터|공명자|에이전트)[\[「『][^」』\]]{1,32}[\]」』](?:을|를)?(?:무료로?)(?:획득|지급|수령)',fragment):
+        row['freeCharacter']=True
+    if re.search(r'시즌패스|배틀패스|프로토콜통행증|탐정의지령|프로밀리아패스|선약방송국',label):
+        row['seasonPass']=True
     if not re.search(r'드롭스|drops', label, re.I) and (
         LABEL.search(label) or REWARD.search(re.sub(r'\s+', '', body[:4000]))
     ):

@@ -11,11 +11,11 @@ from zoneinfo import ZoneInfo
 
 STATUS = Path('data/collection-status.json')
 DELAYS = (15, 15, 30, 60, 120)
-FEEDS = ('nte', 'silver', 'azur', 'ww', 'codes', 'news')
+FEEDS = ('nte', 'silver', 'azur', 'ww', 'endfield', 'codes', 'news')
 AUX = {'uploads':'import_pickup_uploads', 'pickup':'collect_pickup_banners',
        'preview':'collect_azur_preview', 'banners':'collect_nte_banners',
        'x':'collect_nte_official_x'}
-HOURLY = {'nte','silver','azur','ww','videos',*AUX}
+HOURLY = {'nte','silver','azur','ww','endfield','videos',*AUX}
 FULL = HOURLY | {'codes','news'}
 UTC = dt.timezone.utc
 
@@ -84,7 +84,7 @@ def prepare():
     output('feeds',' '.join(k for k in FEEDS if k in jobs))
     output('browser',bool(jobs & {'news','silver','azur','ww'}))
     output('images',bool(jobs & {'nte',*AUX}))
-    output('ocr',bool(jobs & {'silver','preview','banners','x','ww','azur','nte'}))
+    output('ocr',bool(jobs & {'endfield','silver','preview','banners','x','ww','azur','nte'}))
     output('cleanup',bool(jobs & set(AUX)))
     output('force',task=='deploy')
     with open(os.environ['GITHUB_ENV'],'a') as env:
@@ -129,7 +129,7 @@ def visible_rows(key, rows):
 def digest(site):
     # Hash the assembled site including API display rows, expiry dates and all assets.
     # Status is fetched separately by adminRefresh. Ignore only transport metadata.
-    ignored={'data/nte.json':('verified','neverlessCache'),'data/silver.json':('verified',),
+    ignored={'data/endfield.json':('checked',),'data/nte.json':('verified','neverlessCache'),'data/silver.json':('verified',),
              'data/news.json':('updated',),'data/codes.json':('checked',)}
     files={}
     for p in sorted(site.rglob('*')):
@@ -153,7 +153,7 @@ def video_guard():
     doc=load()
     archive=cache_read()
     prior=doc['collectors'].get('videos',{}).get('lastSuccess')
-    if prior and not (set(CHANNEL_IDS)-({'ww'} if not Path('data/ww-youtube-ready').exists() else set())).issubset(archive):
+    if prior and not (set(CHANNEL_IDS)-({'endfield'} if not Path('data/endfield-youtube-ready').exists() else set())-({'ww'} if not Path('data/ww-youtube-ready').exists() else set())).issubset(archive):
         raise SystemExit('::error::Incomplete YouTube cache. Keeping live site until videos recover.')
 
 def compare():

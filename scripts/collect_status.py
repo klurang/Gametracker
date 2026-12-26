@@ -14,7 +14,7 @@ from zoneinfo import ZoneInfo
 
 STATUS = Path('data/collection-status.json')
 STATUS_LOCK = Lock()
-TARGETS = {'ww': ('collect_ww.py', 340), 'nte': ('collect_nte.py', 720), 'silver': ('collect_silver.py', 330), 'azur': ('collect_azur.py', 180), 'codes': ('collect_codes.py', 240), 'news': ('collect_news.py', 720), 'videos': ('collect_videos.py', 540)}
+TARGETS = {'endfield': ('collect_endfield.py', 180), 'ww': ('collect_ww.py', 340), 'nte': ('collect_nte.py', 720), 'silver': ('collect_silver.py', 330), 'azur': ('collect_azur.py', 180), 'codes': ('collect_codes.py', 240), 'news': ('collect_news.py', 720), 'videos': ('collect_videos.py', 540)}
 
 def now():
     return dt.datetime.now(dt.timezone.utc).isoformat()
@@ -48,6 +48,9 @@ def classify(key, rc, output, valid):
     if key == 'nte':
         if not re.search(r'^Parsed [1-9]\d* entries', output, re.M): return 'error'
         if re.search(r"YouTube unavailable:|NTE (?:index|article|official feed) unavailable|NEVERLESS unavailable|'failed': [1-9]",output):return 'partial'
+    elif key=='endfield':
+        if not re.search(r'Endfield notices [1-9]',output):return 'error'
+        if re.search(r'Endfield notices .*errors [1-9]',output):return 'partial'
     elif key=='ww':
         if not re.search(r'WW Lounge notices [1-9]',output):return 'error'
         if re.search(r'WW Lounge notices .*errors [1-9]',output):return 'partial'

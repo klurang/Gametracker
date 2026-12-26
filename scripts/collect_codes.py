@@ -32,6 +32,7 @@ def parse(raw, now=None):
         aliases = {norm(n):('silverpalace','silver') for n in SILVER_NAMES}
         aliases.update({norm(n):('nte','nte') for n in NAMES})
         aliases.update({norm(n):('wuwa','ww') for n in ('Wuthering Waves','wuwa','명조','명조: 워더링 웨이브')})
+        aliases.update({norm(n):('endfield','endfield') for n in ('Arknights: Endfield','Arknights Endfield','endfield','명일방주: 엔드필드')})
         path = u.path.strip('/').split('/')
         link_game = aliases.get(norm(path[-2])) if len(path)>=2 and path[-1]=='codes' and u.scheme=='https' and u.hostname=='gachafeed.moe' else None
         guid = re.fullmatch(r'([^:]+):([A-Za-z0-9_-]{4,64})',fields.get('guid',''))
@@ -111,6 +112,7 @@ def test():
     def item(game, slug, code, desc):
         return f'<item><title>{game} code: {code}</title><link>https://gachafeed.moe/{slug}/codes/</link><guid isPermaLink="false">{slug}:{code}</guid><category>{game}</category><description>{desc}</description></item>'
     def feed(*items): return ('<rss><channel>'+''.join(items)+'</channel></rss>').encode()
+    assert parse(feed(item('Arknights: Endfield','endfield','TESTEF','Expires 2026-12-31')),now)[0][0]['game']=='endfield'
     assert parse(feed(item('Wuthering Waves','wuwa','TESTWW','Expires 2026-12-31')),now)[0][0]['game']=='ww'
     assert not parse(feed(item('Azur Promilia','azurpromilia','TESTAZ','')),now)[0]
     other = item('Epic Seven','epic7','E7WC2026GG','Expires 2026-12-31')

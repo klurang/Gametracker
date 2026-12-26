@@ -13,7 +13,7 @@ from zoneinfo import ZoneInfo
 import pickup_kind as tags
 
 KST = ZoneInfo('Asia/Seoul')
-GAMES = {'ww':'wuwa','nte':'nte','silver':'silverpalace','azur':'azurpromilia'}
+GAMES = {'endfield':'endfield','ww':'wuwa','nte':'nte','silver':'silverpalace','azur':'azurpromilia'}
 STATE = Path('data/pickup-schedule-state.json')
 TICK = '33 15-21 * * *'
 KINDS = {'new':'new','신규':'new','픽업':'new','rerun':'rerun','복각':'rerun'}
@@ -50,7 +50,7 @@ def apply_cards(cards,docs,targets,today):
                 if len(matches)==1:
                     e=matches[0]
                     if e.get('source')=='pickupgg' and e.get('preview') and not e.get('end'):e['end']=start
-                    valid.add(g)
+                    if g!='endfield' or not isinstance(targets,dict) or not targets[g].startswith(g+'|'):valid.add(g)
                 continue
             row=dict(key,start=start,end='',preview=True,source='pickupgg',code='',note='',done=False,
                 url='https://pickupgg.com/game/'+GAMES[g],pickupKind='rerun' if rerun else 'new',pickupKindSource='pickupgg')
@@ -60,7 +60,27 @@ def apply_cards(cards,docs,targets,today):
         print('Pickup calendar',g,len(items),'observations')
     return valid
 
+def endfield_due(rows,now,state):
+    if now.hour>=7:return
+    day=now.date()-dt.timedelta(days=1)
+    key='endfield|preview|'+day.isoformat()
+    item=state['attempts'].get(key,{})
+    if item.get('ok') or item.get('count',0)>=2:return
+    if item and now-dt.datetime.fromisoformat(item['at'])<dt.timedelta(hours=2):return
+    signals=[]
+    for e in rows:
+        if e.get('game')!='endfield' or e.get('type')!='broadcast' or e.get('source') not in ('endfield-official','official-youtube'):continue
+        if not e.get('confirmedPreview') and not re.search(r'미리\s*보기|프리뷰|버전.{0,35}(특별|공개|공식)\s*방송',e.get('title','')):continue
+        if not e.get('confirmedPreview') and not e.get('airedAt'):continue
+        try:
+            when=dt.datetime.fromisoformat(e.get('airedAt') or e['start'])
+            when=when.astimezone(KST) if when.tzinfo else when.replace(tzinfo=KST)
+        except (ValueError,KeyError,TypeError):continue
+        if (when-dt.timedelta(hours=7)).date()==day:signals.append(when)
+    if signals and now-max(signals)>=dt.timedelta(hours=3):return key
+
 def due(game,rows,now,state):
+    if game=='endfield':return endfield_due(rows,now,state)
     if game not in state['ready']:return None
     since=dt.datetime.fromisoformat(state['ready'][game])
     candidates={}
@@ -128,7 +148,16 @@ def batch(state,docs,targets,now,commit,request):
             state['attempts'][key]['ok']=True
             state['ready'].setdefault(game,now.isoformat())
         else:print('::warning::No verified schedule for',game)
-    if not valid:raise RuntimeError('No verified pickups. See pickup observations artifact.')
+    if not valid:
+        if any(key.startswith('init|') for key in targets.values()):
+            raise RuntimeError('No verified pickups. See pickup observations artifact.')
+        print('::warning::No verified planned pickups. Retry only inside remaining budget.')
+    if 'endfield' in valid:
+        p=Path('data/endfield-preview.json')
+        if p.exists():
+            import endfield_preview as preview
+            saved=json.loads(p.read_text())
+            if saved.get('guide'):preview.decorate(docs['endfield'],saved['guide'])
     return valid
 
 def main():
@@ -140,6 +169,9 @@ def main():
     remember(state,docs)
     env=os.environ
     targets={}
+    auto=env.get('GT_AUTO')=='true'
+    allowed=env.get('GT_PAGE_ALLOWED')=='true'
+    print('Pickup setup: PICKUPGG_AUTO=%s PICKUPGG_PAGE_ALLOWED=%s'%(auto,allowed))
     # Recover the original failed batch once from previously observed public cards.
     snapshot=Path(__file__).with_name('pickup-observed.json')
     if snapshot.exists() and 'observed20261222' not in state and now.date()<=dt.date(2027,1,14):
@@ -164,12 +196,31 @@ def main():
         cache=videos.cache_read()
         for g,doc in docs.items():
             extra=videos.fresh_rows(cache[g])[1] if g in cache else []
+            if g=='endfield':
+                p=Path('data/endfield-preview.json')
+                post=read(p).get('post') if p.exists() else None
+                if post:extra.append(dict(type='broadcast',game=g,source='endfield-official',confirmedPreview=True,start=post['at']))
             key=due(g,doc['events']+extra,now,state)
+            print('Pickup check',g,now.isoformat(),key or 'not due')
             if key:targets[g]=key
+    if env.get('GT_CRON')==TICK:
+        print('Pickup gates', 'safe',safe,'auto',env.get('GT_AUTO')=='true','allowed',env.get('GT_PAGE_ALLOWED')=='true')
     if targets:
+        print('Pickup reserved batch',targets)
         if env.get('GT_PAGE_ALLOWED')!='true':raise RuntimeError('Browser collection disabled: verify page visit permission first')
         batch(state,docs,targets,now,reserve,pickup_page.capture)
     else:print('Pickup schedule: no external request')
+    summary=env.get('GITHUB_STEP_SUMMARY')
+    if summary:
+        with open(summary,'a',encoding='utf8') as f:
+            print('### 픽업지지 자동조회',file=f)
+            print(f"- PICKUPGG_AUTO = {str(auto).lower()}",file=f)
+            print(f"- PICKUPGG_PAGE_ALLOWED = {str(allowed).lower()}",file=f)
+            if not (auto and allowed):print('- 자동조회 꺼짐. 두 변수 모두 true 필요',file=f)
+            if not targets:print('- 이번 실행에서 조회 요청 없음',file=f)
+            for game,key in targets.items():
+                attempt=state['attempts'][key]
+                print(f"- {game} · {attempt['count']}회차 · "+('일정 확인' if attempt.get('ok') else '일정 미확인'),file=f)
     remember(state,docs)
     if not STATE.exists() or state!=read(STATE):save(STATE,state)
     for g,doc in docs.items():

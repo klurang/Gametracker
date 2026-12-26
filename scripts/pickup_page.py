@@ -11,7 +11,10 @@ READ = """() => Array.from(document.querySelectorAll('.ns-group')).flatMap(group
  return [row.querySelector('a[href^="/game/"]')?.getAttribute('href'),
  info?.querySelector('b')?.innerText, (row.querySelector('.ns-when')?.innerText||'').trim()||first,
  (row.innerText||'').split(/\\s+/).includes('복각'), row.classList.contains('is-running'),
- row.classList.contains('is-forecast')||/해외 기준|미정|전반 예상|후반 예상/.test(info?.innerText||'')];
+ row.classList.contains('is-forecast')||/해외 기준|미정|전반 예상|후반 예상/.test(info?.innerText||''),
+ Array.from(row.querySelectorAll('*')).some(el=>[el.innerText,el.title,el.getAttribute('aria-label')].some(v=>v?.trim()==='무료'))
+   || (row.innerText||'').split(/\\s+/).includes('무료'),
+ row.querySelector('a[href^="/game/"] img')?.alt||row.querySelector('a[href^="/game/"]')?.title||''];
  });
 })"""
 
@@ -72,8 +75,12 @@ def parse(rows,games,today):
     out={g:[] for g in games}
     bypath={'/game/'+slug:g for g,slug in games.items()}
     seen={}
-    for path,name,text,rerun,running,guess in rows:
+    for path,name,text,rerun,running,guess,*attrs in rows:
+        if attrs and attrs[0]:continue
         g=bypath.get(path)
+        if not g and 'endfield' in games and (path in ('/game/arknightsendfield','/game/arknights-endfield') or
+             len(attrs)>1 and re.sub(r'[: ]','',str(attrs[1])) in ('명일방주엔드필드','엔드필드','ArknightsEndfield')):
+            g='endfield'
         if not g or not name or guess:continue
         d=day(text,today)
         if not d:continue

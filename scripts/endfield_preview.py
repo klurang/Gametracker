@@ -1,0 +1,195 @@
+"""Read the official Korean version briefing without executing remote JS."""
+import ast,datetime as dt,hashlib,io,json,os,re,subprocess,urllib.request,urllib.parse
+from pathlib import Path
+from zoneinfo import ZoneInfo
+
+KST=ZoneInfo('Asia/Seoul')
+PAGE='https://endfield.gryphline.com/version_briefing/latest?source_from=official'
+CDN='https://web-static.hg-cdn.com/endfield/webview/_version_briefing/'
+STATE=Path('data/endfield-preview.json')
+FEED=Path('data/endfield.json')
+CHANNEL='1586408375909093530'
+
+def get(url,token=None):
+    headers={'User-Agent':'Gametracker/1.0'}
+    if token:headers['Authorization']='Bot '+token
+    with urllib.request.urlopen(urllib.request.Request(url,headers=headers),timeout=10) as r:
+        return r.read(16000000)
+
+def guide(script,src):
+    # Only decode a quoted JSON literal. No JS evaluation.
+    a=script.index('{"meta":{"version":')-1
+    if script[a]!="'":raise ValueError('unknown guide encoding')
+    b=script.index("')",a)
+    literal=script[a:b+1]
+    if re.search(r"(?<!\\)'",literal[1:-1]):raise ValueError('unexpected literal')
+    data=json.loads(ast.literal_eval(literal))
+    base=src.rsplit('/',1)[0]+'/'
+    pattern=r'\w+\.p\+"(assets/imgs/[a-zA-Z0-9_.-]+)"'
+    names=dict(re.findall(r'(\w+)='+pattern,script))
+    urls={}
+    for key,var,path in re.findall(r'"([\w.-]+)":(?:'+pattern+r'|(\w+)(?=[,}]))',script):
+        file=var or names.get(path)
+        if file:urls[key]=base+file
+    def image(o):return urls.get(o.get('assetKey'))
+    def ko(o):return o.get('name',{}).get('ko-kr')
+    asia=data['loading']['timeByServer']['asia']
+    day=dt.datetime.strptime(asia['openTime'].split()[0].replace('-','/'),'%Y/%m/%d').date().isoformat()
+    events={}
+    for e in data['story']+data['gameplay']:
+        if ko(e) and image(e['visual']):
+            events[ko(e)]={'image':image(e['visual']),'gift':any(r.get('id','').startswith('chr_') for r in e.get('rewards',[]))}
+    rec=next((r for r in data['recommendations'] if r['targetTab']=='characters'),{})
+    art=rec.get('visuals',[])
+    chars=data['characters']
+    portraits={}
+    for i,c in enumerate(chars):
+        if not ko(c) or not c.get('gachaPoolId'):continue
+        pic=image(art[i]) if len(art)==len(chars) else image(c['visual'])
+        if pic:portraits[ko(c)]=pic
+    if not events and not portraits:raise ValueError('missing guide pictures')
+    return dict(day=day,src=src,events=events,portraits=portraits)
+
+def norm(s):return re.sub('[^가-힣a-z0-9]','',s.lower())
+
+def decorate(doc,g):
+    from collect_endfield import row
+    day=g['day']
+    updates=[e for e in doc['events'] if e['type']=='update']
+    if not any(e['start'][:10]==day for e in updates) and (not updates or max(e['start'][:10] for e in updates)<day):
+        doc['events'].append(row('update','버전 업데이트',day,'',PAGE,preview=True))
+    lookup={norm(k):v for k,v in g['events'].items()}
+    for e in doc['events']:
+        if not e.get('start') or not 0<=(dt.date.fromisoformat(e['start'][:10])-dt.date.fromisoformat(day)).days<=55:continue
+        if any(day<u['start'][:10]<=e['start'][:10] for u in updates):continue
+        if e['type']=='event':
+            info=lookup.get(norm(e['title']))
+            if not info:continue
+            if info['gift'] and not e.get('attendance') and not e.get('seasonPass'):e.update(freeCharacter=True,taskEligible=True)
+            if not e.get('image') or e.get('imageKind')=='guide':
+                e.update(image=info['image'],imageKind='guide')
+        if e['type']=='pickup' and e.get('preview') and e.get('pickupKind')=='new':
+            pic=g['portraits'].get(e['title'])
+            if pic:e.update(image=pic,imageKind='guide')
+
+def discover(now):
+    ids={}
+    token=os.getenv('DISCORD_BOT_TOKEN')
+    if token:
+        try:
+            messages=json.loads(get('https://discord.com/api/v10/channels/'+CHANNEL+'/messages?limit=50',token))
+            for m in messages:
+                if not m.get('flags',0)&2:continue
+                links=re.findall(r'https://(?:www\.)?(?:x\.com|twitter\.com)/AKEndfieldKR/status/(\d+)',json.dumps(m),re.I)
+                if len(set(links))==1:ids[links[0]]=m
+        except Exception as ex:print('::warning::Endfield Discord',type(ex).__name__)
+    try:
+        q=urllib.parse.quote_plus('site:x.com/AKEndfieldKR "특별 방송 정보"')
+        for pid in re.findall(r'x\.com/AKEndfieldKR/status/(\d+)',get('https://search.yahoo.co.jp/search?p='+q).decode(),re.I):
+            ids.setdefault(pid,{})
+    except Exception as ex:print('::warning::Endfield search',type(ex).__name__)
+    for pid in sorted(ids,key=int,reverse=True)[:10]:
+        stamp=dt.datetime.fromtimestamp(((int(pid)>>22)+1288834974657)/1000,KST)
+        if not 0<= (now-stamp).total_seconds() <= 48*3600:continue
+        try:
+            tweet=json.loads(get('https://api.fxtwitter.com/AKEndfieldKR/status/'+pid))['tweet']
+            if tweet['author']['screen_name'].lower()!='akendfieldkr' or str(tweet['id'])!=pid:continue
+            text=tweet['text']
+            photos=[p['url'] for p in tweet['media']['photos']]
+        except Exception:
+            m=ids[pid]
+            text=m.get('content','')+' '.join(e.get('description','') for e in m.get('embeds',[]))
+            photos=[e.get('image',{}).get('url','') for e in m.get('embeds',[])]+[e.get('url','') for e in m.get('attachments',[])]
+        if not re.search(r'방송.{0,10}(정보|종료|총정리)',text,re.S) or '헤드헌팅' not in text:continue
+        urls=[u for u in photos if re.match(r'https://(?:pbs\.twimg\.com/media/|(?:cdn\.discordapp\.com|media\.discordapp\.net)/attachments/)',u)]
+        return dict(pid=pid,at=stamp.isoformat(),url=urls[0] if urls else '')
+
+def crops(raw,names):
+    from PIL import Image
+    im=Image.open(io.BytesIO(raw))
+    w,h=im.size
+    n=round(h*16/(9*w))
+    if not 1<=n<=10 or abs(h*16/(9*w)-n)>.04 or w<600:return {}
+    hits={name:set() for name in names}
+    for top in range(n-2,-2,-2):
+        count=1 if top<0 else 2
+        top=max(top,0)
+        area=im.crop((0,round(top*h/n),w,round((top+count)*h/n))).resize((1000,562*count))
+        buf=io.BytesIO();area.save(buf,'PNG')
+        out=subprocess.run(['tesseract','stdin','stdout','-l','kor','--psm','11','-c','tessedit_create_tsv=1'],input=buf.getvalue(),
+                           stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=15,check=True,env=dict(os.environ,OMP_THREAD_LIMIT='1')).stdout.decode()
+        lines={}
+        for line in out.splitlines()[1:]:
+            t=line.split('\t')
+            if len(t)!=12 or t[0]!='5':continue
+            lines.setdefault(tuple(t[1:5]),[]).append(t)
+        for words in lines.values():
+            label=norm(''.join(t[-1] for t in words))
+            for name in names:
+                if len(norm(name))<2:continue
+                if norm(name)==label.rstrip("0") or any(norm(t[-1])==norm(name) and float(t[10])>=40 for t in words):
+                    hits[name].add(top+int(words[0][7])//562)
+    result={}
+    for name,panels in hits.items():
+        if len(panels)!=1:continue
+        i=next(iter(panels))
+        if sum(i in a for a in hits.values())!=1:continue
+        result[name]=im.crop((0,round(i*h/n),w,round((i+1)*h/n)))
+    return result
+
+def reruns(doc,post):
+    start=dt.datetime.fromisoformat(post['at']).date()
+    rows=[e for e in doc['events'] if e['type']=='pickup' and e.get('preview') and e.get('pickupKind')=='rerun'
+          and not e.get('image') and 0<=(dt.date.fromisoformat(e['start'][:10])-start).days<=50]
+    if not rows or not post.get('url') or post.get('tries',0)>=3:return
+    post['tries']=post.get('tries',0)+1
+    url=post['url']
+    raw=get(url+('?name=orig' if 'pbs.twimg.com/' in url and '?' not in url else ''))
+    pics=crops(raw,{e['title'] for e in rows})
+    for e in rows:
+        if e['title'] in pics:
+            path=Path('data/endfield-banners')/(hashlib.sha256((post['pid']+e['id']).encode()).hexdigest()[:20]+'.webp')
+            path.parent.mkdir(exist_ok=True)
+            pics[e['title']].save(path,quality=90)
+            e.update(image='./'+str(path),imageKind='preview-crop')
+        else:print('::warning::Endfield unmatched preview:',e['title'])
+
+def write(p,x):
+    tmp=p.with_suffix('.tmp')
+    tmp.write_text(json.dumps(x,ensure_ascii=False,indent=2)+'\n')
+    tmp.replace(p)
+
+def run():
+    now=dt.datetime.now(KST)
+    state=json.loads(STATE.read_text()) if STATE.exists() else {}
+    doc=json.loads(FEED.read_text())
+    g=state.get('guide')
+    try:
+        src=re.search(re.escape(CDN)+r'[\w.-]+/[\w.-]+\.js',get(PAGE).decode())[0]
+        if not g or src!=g['src']:
+            g=guide(get(src).decode(),src)
+            state['guide']=g
+    except Exception as ex:print('::warning::Endfield guide unavailable',type(ex).__name__)
+    if g:
+        decorate(doc,g)
+        print('Endfield guide',g['day'],list(g['portraits']),len(g['events']),'event images')
+    post=state.get('post')
+    if not post or not post.get('url') or now-dt.datetime.fromisoformat(post['at'])>dt.timedelta(days=2):
+        post=discover(now)
+        if post:state['post']=post
+    if post and now-dt.datetime.fromisoformat(post['at'])<dt.timedelta(days=3):
+        print('Endfield preview post',post['pid'])
+        try:reruns(doc,post)
+        except Exception as ex:print('::warning::Endfield preview crop',type(ex).__name__)
+    doc['events'].sort(key=lambda e:(e['start'],e['id']))
+    summary=os.getenv('GITHUB_STEP_SUMMARY')
+    if summary:
+        with open(summary,'a',encoding='utf8') as f:
+            print('### 엔드필드 프리뷰',file=f)
+            print('- 가이드 기준일 '+(g['day'] if g else '미확인'),file=f)
+            print('- X 방송 정리 '+(post['at'] if post else '최근 게시물 미확인'),file=f)
+            print('- 임시 이미지 적용 '+str(sum(e.get('imageKind') in ('guide','preview-crop') for e in doc['events']))+'건',file=f)
+    write(FEED,doc)
+    write(STATE,state)
+
+if __name__=='__main__':run()
