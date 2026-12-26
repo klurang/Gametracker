@@ -1248,6 +1248,19 @@ function animateMeters(before){
  }
 }
 function saveTaskOrder(rows,from,to){
+ const band=rows[0]?.parentElement;
+ if(band?.dataset.group==='event'&&band.dataset.orderGame){
+  const gid=band.dataset.orderGame,ids=rows.map(r=>r.dataset.taskId);
+  if(from===to||from<0||to<0||to>=ids.length)return;
+  ids.splice(to,0,ids.splice(from,1)[0]);
+  const orders=state.eventTaskOrder??={};
+  const keep=new Set([...ids,...linkedTasks(gid,true).map(t=>t.id)]);
+  const previous=(orders[gid]||[]).filter(k=>keep.has(k));
+  const visible=new Set(ids);
+  let i=0;
+  orders[gid]=previous.map(k=>visible.has(k)?ids[i++]:k).concat(ids.slice(i));
+  save();return
+ }
  const tasks=rows.map(r=>state.tasks.find(t=>t.id===r.dataset.taskId));
  if(tasks.some(t=>!t)||from===to)return;
  const slots=tasks.map(t=>state.tasks.indexOf(t));
@@ -1255,8 +1268,8 @@ function saveTaskOrder(rows,from,to){
  slots.forEach((slot,i)=>state.tasks[slot]=tasks[i]);save()
 }
 document.addEventListener('keydown',e=>{
- const h=e.target.closest('.taskCheck input');if(!h||h.closest('.linkedEvent')||!['ArrowUp','ArrowDown'].includes(e.key))return;
- e.preventDefault();const r=h.closest('.taskLine'),rows=[...r.parentElement.querySelectorAll('.taskLine:not(.linkedEvent)')],i=rows.indexOf(r),j=i+(e.key==='ArrowUp'?-1:1);
+ const h=e.target.closest('.taskCheck input');if(!h||!['ArrowUp','ArrowDown'].includes(e.key))return;
+ e.preventDefault();const r=h.closest('.taskLine'),rows=[...r.parentElement.querySelectorAll('.taskLine')],i=rows.indexOf(r),j=i+(e.key==='ArrowUp'?-1:1);
  if(!rows[j])return;
  saveTaskOrder(rows,i,j);rows[j][j>i?'after':'before'](r);h.focus()
 });
@@ -1272,8 +1285,8 @@ document.addEventListener('contextmenu',e=>{
 document.addEventListener('pointerdown',e=>{
  blockTaskClick=false;
  const name=e.target.closest('.taskCheck .taskname');
- if(!name||name.closest(".linkedEvent")||taskDrag||!e.isPrimary||e.button!==0)return;
- const r=name.closest('.taskLine'),rows=[...r.parentElement.querySelectorAll('.taskLine:not(.linkedEvent)')],i=rows.indexOf(r);
+ if(!name||taskDrag||!e.isPrimary||e.button!==0)return;
+ const r=name.closest('.taskLine'),rows=[...r.parentElement.querySelectorAll('.taskLine')],i=rows.indexOf(r);
  if(rows.length<2)return;
  const d=taskDrag={id:e.pointerId,r,rows,i,j:i,start:e.clientY,x:e.clientX,y:e.clientY,active:false};
 
@@ -1806,8 +1819,12 @@ function groupedTasks(g){
  const items=tasksForGame(g.id).filter(t=>!t.passGame||activeTask(t));
  return '<div class="taskMatrix">'+Object.entries(taskGroups).map(([group,label])=>{
   const rows=items.filter(t=>taskGroup(t)===group),active=rows.filter(activeTask);
+  if(group==='event'&&state.eventTaskOrder?.[g.id]){
+   const ranks=new Map(state.eventTaskOrder[g.id].map((id,i)=>[id,i]));
+   rows.sort((a,b)=>(ranks.get(a.id)??Infinity)-(ranks.get(b.id)??Infinity))
+  }
   const total=active.length,count=active.filter(done).length;
-  return `<section class="taskBand" data-group="${group}">
+  return `<section class="taskBand" data-group="${group}" data-order-game="${esc(g.id)}">
    <div class="taskBandHead"><h3>${taskSymbol(group)}${label} <small>${count} / ${total}</small></h3>
    <button type="button" onclick="resetGameTasks('${esc(g.id)}','${group}')" ${rows.length?'':'disabled'}>${label} 체크 초기화</button></div>
    <div role="progressbar" aria-label="${label} 숙제 진행률" aria-valuenow="${total?Math.round(count*100/total):0}" class="taskMeter ${total&&total===count?'full':''}"><div data-meter="${esc(g.id)}-${group}" style="width:${total?count*100/total:0}%"></div></div>
@@ -1896,8 +1913,8 @@ function eligibleTaskEvent(e){
 function linkedTasks(gid,hidden=false){
  const now=Date.now(),names=new Set(state.tasks.filter(t=>t.game===gid&&taskGroup(t)==='event'&&activeTask(t)).map(t=>eventTaskName(t.title)));
  const rows=state.officialCalendar?.[gid]??state.events,result=[];
- for(const e of rows){
-  if(e.game!==gid||!eligibleTaskEvent(e)||!(+localK(e.start)<=now&&now<+scheduleEnd(e)))continue;
+ for(const e of rows.filter(e=>e.game===gid&&e.type==="event").sort(gameEventOrder)){
+  if(!eligibleTaskEvent(e)||!(+localK(e.start)<=now&&now<+scheduleEnd(e)))continue;
   const name=eventTaskName(e.title);
   if(names.has(name))continue;
   names.add(name);
@@ -1905,7 +1922,7 @@ function linkedTasks(gid,hidden=false){
   if(!/^[a-zA-Z0-9가-힣_-]+$/.test(id)||!!state.hiddenEvents?.[id]!==hidden)continue;
   result.push({id,game:gid,linked:true,group:'event',cycle:'linked',title:e.title,until:+scheduleEnd(e),checked:state.eventChecks?.[id]?'once':null});
  }
- return result.sort((a,b)=>a.until-b.until||a.title.localeCompare(b.title,'ko'))
+ return result;
 }
 function toggleLinked(id){
  const checks=state.eventChecks??={};
@@ -1923,7 +1940,7 @@ function hiddenEventList(gid){
  return rows.length?`<details style="margin-top:8px"><summary style="cursor:pointer">숨긴 이벤트 (${rows.length})</summary>${rows.map(t=>`<div class="sectionhead"><span>${esc(t.title)}</span><button type="button" onclick="hideLinked('${t.id}',true)">복원</button></div>`).join('')}</details>`:''
 }
 function linkedRow(t,g){
- return `<div class="task taskLine linkedEvent ${done(t)?'done':''}"><label class="taskCheck"><input type="checkbox" ${done(t)?'checked':''} onchange="toggleLinked('${t.id}')"><span class="taskname" style="cursor:pointer;touch-action:pan-y" title="${esc(t.title)}">${esc(t.title)}</span></label><button class="taskPencil" type="button" title="이벤트 숨기기" aria-label="${esc(t.title)} 숨기기" onclick="hideLinked('${t.id}')"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 3l18 18M9 5q7-2 13 7l-3 4M6 6l-4 6q7 10 15 6M10 10a3 3 0 0 0 4 4"/></svg></button>${resetCell(t,g)}</div>`
+ return `<div data-task-id="${esc(t.id)}" class="task taskLine linkedEvent ${done(t)?'done':''}"><label class="taskCheck"><input type="checkbox" ${done(t)?'checked':''} onchange="toggleLinked('${t.id}')"><span class="taskname" title="드래그로 순서 변경">${esc(t.title)}</span></label><button class="taskPencil" type="button" title="이벤트 숨기기" aria-label="${esc(t.title)} 숨기기" onclick="hideLinked('${t.id}')"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 3l18 18M9 5q7-2 13 7l-3 4M6 6l-4 6q7 10 15 6M10 10a3 3 0 0 0 4 4"/></svg></button>${resetCell(t,g)}</div>`
 }
 function tasksForGame(gid){return state.tasks.filter(t=>t.game===gid).concat(linkedTasks(gid))}
 function resetGameTasks(gid,group=''){
@@ -2922,7 +2939,7 @@ function gtProfile(s=state,suffix=gtScope){
  if(e.done)doneMap[e.id]=e.usedAt||true;else delete doneMap[e.id]
  }
  return JSON.parse(JSON.stringify({
- schema:1,eventChecks:s.eventChecks||{},hiddenEvents:s.hiddenEvents||{},games:gtIndex(s.games),selected:gtSet(s.selected),order:s.gameOrder||s.selected,
+ schema:1,eventTaskOrder:s.eventTaskOrder||{},eventChecks:s.eventChecks||{},hiddenEvents:s.hiddenEvents||{},games:gtIndex(s.games),selected:gtSet(s.selected),order:s.gameOrder||s.selected,
  tasks:gtIndex(s.tasks),taskOrder:s.tasks.map(t=>t.id),installed:gtSet(s.installedTaskKeys),
  manual:gtIndex(s.events.filter(e=>e.source==='manual')),doneMap,
  retired:gtSet(s.retiredRedeems),deleted:gtSet(s.deletedRedeemKeys),
@@ -2955,7 +2972,7 @@ function gtApply(d){
  const needsFeed=d.order.some(k=>!state.selected.includes(k));state.selected=ordered(d.order,d.selected);state.gameOrder=d.order.slice();
  state.games=Object.values(d.games);state.tasks=ordered(d.taskOrder,d.tasks).map(k=>d.tasks[k]);
  state.installedTaskKeys=Object.keys(d.installed);state.retiredRedeems=Object.keys(d.retired);state.deletedRedeemKeys=Object.keys(d.deleted);
- state.cloudDone={...d.doneMap};state.eventChecks={...d.eventChecks};state.hiddenEvents={...d.hiddenEvents};
+ state.cloudDone={...d.doneMap};state.eventTaskOrder={...d.eventTaskOrder};state.eventChecks={...d.eventChecks};state.hiddenEvents={...d.hiddenEvents};
  state.events=state.events.filter(e=>e.source!=='manual'&&!Object.hasOwn(d.manual,e.id)).concat(Object.values(d.manual));
  gtMark();
  if(d.types)gameTypeFilters['@integrated']=d.types;else delete gameTypeFilters['@integrated'];
