@@ -114,7 +114,7 @@ def parse(rows,games,today):
         d=day(text,today)
         if not d:continue
         stamp=d.isoformat()
-        if not running and '점검' not in text and '예상' not in text and '예정' not in text:
+        if '점검' not in text and '예상' not in text and '예정' not in text:
             m=re.search(r'\b([01]?\d|2[0-3]):([0-5]\d)\b',text)
             if m:stamp+='T'+m[1].zfill(2)+':'+m[2]
         key=(g,name,running,stamp)

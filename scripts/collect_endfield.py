@@ -106,7 +106,7 @@ def collect(fetch=read,extra=None):
                         if k in prev:e[k]=prev[k]
                 if prev.get('taskEligible') is False:e['taskEligible']=False
                 if e['type']=='pickup':
-                    from pickup_kind import previous_round_item
+                    from pickup_kind import previous_round_item, reconcile, gg_dates
                     existing=previous_round_item(rows.values(),e)
                     if existing and not existing.get('preview'):
                         e['id']=existing['id']
@@ -116,6 +116,8 @@ def collect(fetch=read,extra=None):
                         e['id']=existing['id']
                         if existing.get('pickupKind')=='collab':e['pickupKind']='collab'
                     if existing and existing.get('pickupKind')=='collab':e['pickupKind']='collab'
+                    if existing and gg_dates(existing):
+                        e=reconcile(existing,e)
                     e['imageKind']=e.get('imageKind','')
                     e.setdefault('image','')
                 if e['type']=='update':
@@ -133,7 +135,10 @@ def collect(fetch=read,extra=None):
     if not rows:raise ValueError('Empty Endfield feed')
     stops=sorted(e['maintenance'] for e in rows.values() if e.get('maintenance'))
     for e in rows.values():
-        if e.get('untilUpdate'):e['end']=next((s for s in stops if s>e['start']),'')
+        if e.get('untilUpdate'):
+            end=next((s for s in stops if s>(e.get('noticePeriod',{}).get('start') or e['start'])),'')
+            if e.get('noticePeriod') is not None:e['noticePeriod']['end']=end
+            e['end']=e.get('ggPeriod',{}).get('end') or end
     doc=dict(schema=1,game='endfield',events=sorted(rows.values(),key=lambda e:(e['start'],e['id'])),checked=cache)
     tmp=OUT.with_suffix('.tmp')
     tmp.write_text(json.dumps(doc,ensure_ascii=False,indent=2)+'\n')

@@ -46,10 +46,10 @@ def apply_cards(cards,docs,targets,today):
             if running:
                 matches=[e for e in events if e.get('type')=='pickup' and tags.identity(e)==tags.identity(key)
                          and e.get('start') and e['start'][:10]<=today.isoformat()
-                         and (not e.get('end') or e['end'][:10]>=today.isoformat())]
+                         and (not e.get('end') or e['end'][:10]>=today.isoformat() or abs((dt.date.fromisoformat(e['end'][:10])-dt.date.fromisoformat(start[:10])).days)<=3)]
                 if len(matches)==1:
                     e=matches[0]
-                    if e.get('source')=='pickupgg' and e.get('preview') and not e.get('end'):e['end']=start
+                    tags.prefer(e,dict(tags.gg_dates(e),end=start))
                     if g!='endfield' or not isinstance(targets,dict) or not targets[g].startswith(g+'|'):valid.add(g)
                 continue
             row=dict(key,start=start,end='',preview=True,source='pickupgg',code='',note='',done=False,
@@ -107,6 +107,7 @@ def due(game,rows,now,state):
 def merge(events,row):
     prior=tags.previous_round_item(events,row)
     if prior:
+        tags.prefer(prior,dict(tags.gg_dates(prior),start=row['start']))
         if not prior.get('preview') or prior.get('pickupKindSource')=='notice':
             if not tags.explicit(prior):
                 prior.update(pickupKind=row['pickupKind'],pickupKindSource='pickupgg')
@@ -120,7 +121,7 @@ def merge(events,row):
         if e.get('type')=='pickup' and tags.identity(e)==tags.identity(row) and e['start'][:10]<=(row['end'] or row['start'])[:10] and (e.get('end') or e['start'])[:10]>=row['start']:
             print('::warning::Ambiguous pickup round',row['game'],row['title'])
             return
-    events.append(dict(row))
+    events.append(tags.prefer(dict(row),tags.gg_dates(row)))
 
 def remember(state,docs):
     saved=state['collab']
@@ -160,6 +161,71 @@ def batch(state,docs,targets,now,commit,request):
             if saved.get('guide'):preview.decorate(docs['endfield'],saved['guide'])
     return valid
 
+def restore_observed(snapshot,docs):
+    # The old collector dropped observations when an official row already existed.
+    # Restore only an unambiguous matching boundary. Never create historical pickups.
+    day=dt.date(2026,12,22)
+    parsed=pickup_page.parse(snapshot,{g:GAMES[g] for g in docs},day)
+    for g,items in parsed.items():
+        for name,value,_,running in items:
+            field='end' if running else 'start'
+            key=tags.identity(dict(game=g,title=name))
+            matches=[e for e in docs[g]['events'] if e.get('type')=='pickup'
+                     and tags.identity(e)==key and e.get(field)
+                     and e[field][:10]==value[:10]]
+            if len(matches)!=1:continue
+            e=matches[0]
+            dates=tags.gg_dates(e)
+            if field not in dates:
+                dates[field]=value
+                tags.prefer(e,dates)
+
+def review(state,docs,summary,today):
+    from urllib.parse import urlsplit
+    import html
+    def safe(s):return html.escape(str(s)).replace('|','&#124;').replace('\n',' ').replace('\r',' ')
+    def period(d):return ' ~ '.join((d.get(k) or '—').replace('T',' ') for k in ('start','end'))
+    names={'ww':'명조','nte':'이환','silver':'실버 팰리스','azur':'아주르 프로밀리아','endfield':'엔드필드'}
+    before=state.get('periodConflicts',{})
+    pending={}
+    rows=[]
+    for game,doc in docs.items():
+        for e in doc['events']:
+            if e.get('type')!='pickup' or e.get('game')!=game:continue
+            gg=tags.gg_dates(e)
+            if not gg:continue
+            tags.prefer(e,gg)
+            notice=e.get('noticePeriod') or {}
+            if not tags.official(e):continue
+            last=max((d.get('end') or '')[:10] for d in (gg,notice))
+            if last and last<today.isoformat():continue
+            diff=[]
+            for k,label in [('start','시작'),('end','종료')]:
+                a,b=gg.get(k),notice.get(k)
+                if not a or not b:continue
+                n=min(len(a),len(b),16)
+                if a[:n]!=b[:n]:diff.append(label)
+            if not diff:continue
+            key=game+'|'+str(e['id'])
+            url=e.get('url') or ''
+            item=dict(game=game,title=e['title'],pickupgg=gg,official=notice,noticeUrl=url,differences=diff)
+            pending[key]=item
+            title=names.get(game,game)+' · '+e['title']
+            if before.get(key)!=item:
+                msg=f"{title} {'/'.join(diff)} 불일치 — 픽업지지 {period(gg)}, 공식 {period(notice)}"
+                print('::warning title=픽업 기간 확인::'+msg.replace('%','%25').replace('\r','%0D').replace('\n','%0A'))
+            link='—'
+            if re.fullmatch(r'https://[A-Za-z0-9.-]+/[^\s<>()|]*',url) and urlsplit(url).hostname!='pickupgg.com':
+                link='[공지 보기]('+url+')'
+            rows.append(f"| {safe(title)} | {'/'.join(diff)} | {safe(period(gg))} | {safe(period(notice))} | {safe(period(e))} | {link} |")
+    if pending or before:state['periodConflicts']=pending
+    if rows and summary:
+        with open(summary,'a',encoding='utf8') as f:
+            print('\n### ⚠ 픽업 기간 확인 · 한국 시간\n',file=f)
+            print('| 게임 · 캐릭터 | 차이 | 픽업지지 | 공식 공지 | 적용 기간 | 원문 |\n|---|---|---|---|---|---|',file=f)
+            print(*rows,sep='\n',file=f)
+            print('\n— 표시는 해당 출처에서 확인되지 않은 값입니다.\n',file=f)
+
 def main():
     now=dt.datetime.now(KST)
     def read(p):return json.loads(p.read_text(encoding='utf8'))
@@ -180,6 +246,9 @@ def main():
             valid=apply_cards(read(snapshot),docs,targets0,dt.date(2026,12,22))
             for g in valid:state['ready'][g]=now.isoformat()
             state['observed20261222']=sorted(valid)
+    if snapshot.exists() and not state.get('periodMigration1'):
+        restore_observed(read(snapshot),docs)
+        state['periodMigration1']=True
     safe=env.get('GITHUB_REF')=='refs/heads/main' and env.get('GITHUB_RUN_ATTEMPT')=='1'
     if safe and env.get('GITHUB_EVENT_NAME')=='workflow_dispatch' and env.get('GT_TASK')=='pickup_init':
         raw=env.get('GT_INIT','').strip().lower()
@@ -222,6 +291,7 @@ def main():
                 attempt=state['attempts'][key]
                 print(f"- {game} · {attempt['count']}회차 · "+('일정 확인' if attempt.get('ok') else '일정 미확인'),file=f)
     remember(state,docs)
+    review(state,docs,summary,now.date())
     if not STATE.exists() or state!=read(STATE):save(STATE,state)
     for g,doc in docs.items():
         if doc!=read(paths[g]):save(paths[g],doc)

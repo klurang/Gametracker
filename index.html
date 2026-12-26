@@ -1381,12 +1381,12 @@ function pickupKindRank(e){return ({new:0,rerun:1,collab:2})[e.pickupKind]??3}
 function pickupKindCompare(a,b){return a.type==='pickup'&&b.type==='pickup'?(a.start||'9999').slice(0,10).localeCompare((b.start||'9999').slice(0,10))||pickupKindRank(a)-pickupKindRank(b):0}
 function pickupOrder(a,b){return pickupKindCompare(a,b)||String(a.title||'').localeCompare(String(b.title||''),'ko')}
 // Date-only Silver pickup deadlines use the observed Korean-server cutoff, not a confirmed time.
-function unverifiedEnd(e){return (e.type==='event'||e.type==='pickup')&&/^\d{4}-\d{2}-\d{2}$/.test(e.end||'')&&String(e.note||'').startsWith('시간대 확인 필요')}
+function unverifiedEnd(e){return (e.type==='event'||e.type==='pickup')&&/^\d{4}-\d{2}-\d{2}$/.test(e.end||'')&&(String(e.note||'').startsWith('시간대 확인 필요')||(e.type==='pickup'&&e.ggPeriod?.end===e.end))}
 function scheduleEnd(e){return e.versionEndKind||unverifiedEnd(e)?new Date(+localK(e.end)+86400000):localK(e.end)}
 function scheduleRemaining(e){if(e.versionEndKind){const days=Math.round((localK(e.end)-localK(dateK()))/86400000);return days>0?days+'일 남음':days===0?'점검 전까지':'종료'}return unverifiedEnd(e)?(scheduleEnd(e)<=Date.now()?'종료':'시간 미확정'):remaining(e.end)}
 function silverPickupTime(e){if(unverifiedEnd(e))return {...e,estimatedPickupEnd:false};if(e.game!=='silver'||e.type!=='pickup')return e;const estimated=/^\d{4}-\d{2}-\d{2}$/.test(e.end||'');return {...e,end:estimated?e.end+'T11:59':e.end,estimatedPickupEnd:estimated};}
 function pickupEndText(e){if(e.versionEndKind)return fmt(e.end)+' 점검 전'+(e.versionEndKind==='estimated'?' (예상)':'');return fmt(e.end)+(unverifiedEnd(e)?' (시간 미확정)':'');}
-function pickupStartText(e){if(e.startLabel&&e.start)return esc(e.start.slice(0,10)+' '+e.startLabel);return e.preview&&e.start?e.start.slice(0,10)+' 버전 업데이트 후':fmt(e.start)}
+function pickupStartText(e){if(e.ggPeriod?.start&&e.start&&!e.preview)return fmt(e.start);if(e.startLabel&&e.start)return esc(e.start.slice(0,10)+' '+e.startLabel);return e.preview&&e.start?e.start.slice(0,10)+' 버전 업데이트 후':fmt(e.start)}
 function pickupKindLabel(e){return e&&e.type==='pickup'&&pickupKindChoices[e.pickupKind]?pickupKindChoices[e.pickupKind]:''}
 function pickupKindTag(e){let label=pickupKindLabel(e);if(!label)return '';let cls='pickupKind-'+e.pickupKind;return `<span class="pickupKindTag ${cls}">${label}</span>`}
 let gameTypeFilters={};
