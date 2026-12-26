@@ -18,7 +18,7 @@ on:
           - cf_hour
           - cf_full
       init_games:
-        description: 'pickup_init 전용 · 허용된 최초 조회 대상 ID (예 nte,silver,azur)'
+        description: 'pickup_init 전용 · 허용된 최초 조회 대상 ID (예 nte,silver,azur,ww,endfield)'
         type: string
         required: false
   schedule:
@@ -62,6 +62,7 @@ jobs:
       - run: python scripts/collect_silver.py --test
       - run: python scripts/collect_azur.py --test
       - run: python scripts/collect_codes.py --test
+      - run: python scripts/collect_endfield.py --test
       - run: python scripts/collect_ww.py --test
       - name: Initialize missing WW feed
         run: |
@@ -132,6 +133,13 @@ jobs:
           overwrite: true
           if-no-files-found: error
         continue-on-error: true
+      - name: Endfield preview discovery and temporary artwork
+        if: contains(steps.plan.outputs.feeds, 'endfield')
+        env:
+          DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
+        timeout-minutes: 3
+        continue-on-error: true
+        run: python scripts/endfield_preview.py
       - name: Reconcile pickup history and eligible batches
         env:
           GT_TASK: ${{ inputs.task }}
@@ -199,13 +207,19 @@ jobs:
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          if [ -f data/endfield-preview.json ]; then git add data/endfield-preview.json; fi
+          if [ -d data/endfield-banners ]; then git add data/endfield-banners; fi
           git add data/version-calendar.json
-          git add data/pickup-schedule-state.json data/ww.json
+          git add data/pickup-schedule-state.json data/ww.json data/endfield.json
           if [ -f data/ww-cache.json ]; then git add data/ww-cache.json; fi
           if [ -d data/ww-banners ]; then git add data/ww-banners; fi
           if [ -f .youtube-cache/channels.json ] && python -c 'import json,sys; sys.exit("ww" not in json.load(open(".youtube-cache/channels.json"))["channels"])'; then
             touch data/ww-youtube-ready
             git add data/ww-youtube-ready
+          fi
+          if [ -f .youtube-cache/channels.json ] && python -c 'import json,sys; sys.exit("endfield" not in json.load(open(".youtube-cache/channels.json"))["channels"])'; then
+            touch data/endfield-youtube-ready
+            git add data/endfield-youtube-ready
           fi
           git add data/nte.json data/news.json data/codes.json data/silver.json data/azur.json
           if [ -f data/collection-status.json ]; then git add data/collection-status.json; fi
@@ -261,7 +275,8 @@ jobs:
             cp manifest.webmanifest favicon.ico icon-{64,180,192,512}.png _site/
           fi
           cp data/default-tasks.json _site/data/
-          cp data/ww.json _site/data/
+          if [ -d data/endfield-banners ]; then cp -r data/endfield-banners _site/data/; fi
+          cp data/ww.json data/endfield.json _site/data/
           if [ -d data/ww-banners ]; then cp -r data/ww-banners _site/data/; fi
           cp data/nte.json data/news.json data/codes.json data/silver.json data/azur.json _site/data/
           if [ -f data/videos.json ]; then cp data/videos.json _site/data/; fi
