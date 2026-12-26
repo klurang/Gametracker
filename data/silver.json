@@ -2,7 +2,7 @@
   "schema": 1,
   "game": "silver",
   "mode": "automatic-partial",
-  "verified": "2026-12-27T02:24:21.336143+09:00",
+  "verified": "2026-12-27T03:24:36.767698+09:00",
   "events": [
     {
       "id": "silver-1057b025ac1ca3dde551",
@@ -144,7 +144,8 @@
       "image": "https://s.elementagames.com/official/image/20261209/fdc8537b38c6430a869fce749747f327.jpg",
       "imageSource": "https://silverpalace.elementagames.com/ko-kr/newsDetail?id=282",
       "imageKind": "official-card",
-      "taskEligible": false
+      "taskEligible": false,
+      "seasonPass": true
     }
   ]
 }
