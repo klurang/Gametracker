@@ -99,9 +99,9 @@ def discover(now):
             m=ids[pid]
             text=m.get('content','')+' '.join(e.get('description','') for e in m.get('embeds',[]))
             photos=[e.get('image',{}).get('url','') for e in m.get('embeds',[])]+[e.get('url','') for e in m.get('attachments',[])]
-        if not re.search(r'방송.{0,10}(정보|종료|총정리)',text,re.S) or '헤드헌팅' not in text:continue
+        if not re.search(r'방송.{0,10}(정보|종료|총정리)',text,re.S) or not re.search('헤드헌팅|버전 이벤트',text):continue
         urls=[u for u in photos if re.match(r'https://(?:pbs\.twimg\.com/media/|(?:cdn\.discordapp\.com|media\.discordapp\.net)/attachments/)',u)]
-        return dict(pid=pid,at=stamp.isoformat(),url=urls[0] if urls else '')
+        return dict(pid=pid,at=stamp.isoformat(),url=urls[0] if urls else '',photos=urls)
 
 def crops(raw,names):
     from PIL import Image
@@ -183,6 +183,96 @@ def cache_art(doc):
             print('::warning::Endfield image cache',e['id'],type(exc).__name__)
 
 
+def store_event(pic,key):
+    from PIL import ImageOps,Image
+    path=Path('data/endfield-banners')/(hashlib.sha256(key.encode()).hexdigest()[:20]+'.webp')
+    path.parent.mkdir(exist_ok=True)
+    if not path.exists():
+        w=min(1280,pic.width,pic.height*16//9)//16*16
+        tmp=path.with_suffix('.tmp')
+        ImageOps.fit(pic.convert('RGB'),(w,w*9//16),Image.Resampling.LANCZOS).save(tmp,format='WEBP',quality=93)
+        tmp.replace(path)
+    return './'+str(path)
+
+def read_panel(pic):
+    from PIL import Image
+    buf=io.BytesIO()
+    pic.resize((1152,648),Image.Resampling.BICUBIC).save(buf,'PNG')
+    res=subprocess.run(['tesseract','stdin','stdout','-l','kor','--psm','11'],input=buf.getvalue(),
+        stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=12,check=True,env=dict(os.environ,OMP_THREAD_LIMIT='1'))
+    return norm(res.stdout.decode())
+
+def panel_name(text,names):
+    if re.search('통행증|통앵증|시즌패스|배틀패스|자동추천',text):return None
+    matched=[]
+    for name in names:
+        n=norm(name)
+        if len(n)<4:continue
+        size=max(4,(len(n)+1)//2)
+        if any(n[i:i+size] in text for i in range(len(n)-size+1)):matched.append(name)
+    return matched[0] if len(matched)==1 else None
+
+def scan_events(g,post):
+    from PIL import Image
+    if not post or not post.get('photos'):return
+    days=(dt.date.fromisoformat(g['day'])-dt.datetime.fromisoformat(post['at']).date()).days
+    if not 0<=days<=28:return
+    # Save each processed sheet, so later runs only inspect missing sheets.
+    done=g.setdefault('sheets',[])
+    candidates=[n for n in g['events'] if not re.search('상시|통행증|출석|패스',n)]
+    for pos,url in enumerate(post['photos'][:6]):
+        key=str(post['pid'])+'-'+str(pos)
+        if key in done:continue
+        try:
+            sheet=Image.open(io.BytesIO(get(url)))
+            w,h=sheet.size
+            n=round(h*16/(9*w))
+            if 1<=n<=8 and abs(h*16/(9*w)-n)<.04 and w>=600 and w*h<=20000000:
+                for i in range(n):
+                    pic=sheet.crop((0,round(i*h/n),w,round((i+1)*h/n)))
+                    name=panel_name(read_panel(pic),candidates)
+                    if not name or g['events'][name].get('slide'):continue
+                    path=store_event(pic,'x-event-'+key+'-'+str(i))
+                    g['events'][name].update(slide=path,panel=[pos,i])
+                    print('Endfield X event',name,pos,i)
+            done.append(key)
+        except Exception as ex:print('::warning::Endfield event sheet',pos,type(ex).__name__)
+
+def event_art(doc,g):
+    from PIL import Image
+    lookup={norm(k):v for k,v in g['events'].items()}
+    for e in doc['events']:
+        if e.get('type')!='event' or not e.get('start'):continue
+        if not 0<=(dt.date.fromisoformat(e['start'][:10])-dt.date.fromisoformat(g['day'])).days<=55:continue
+        if e.get('image') and e.get('imageKind') not in ('guide','event-art','x-event'):continue
+        info=lookup.get(norm(e['title']))
+        if not info:continue
+        path=info.get('slide')
+        kind='x-event'
+        if not path or not Path(path).is_file():
+            kind='event-art'
+            url=info['image']
+            path=info.get('center')
+            if not path or not Path(path).is_file():
+                try:
+                    im=Image.open(io.BytesIO(get(url)))
+                    w,h=im.size
+                    if w<800 or h<450:continue
+                    # Extract only the original RGB artwork, omitting the UI fade mask and frame.
+                    width=min(int(w*.50),int(h*.65*16/9))//16*16
+                    height=width*9//16
+                    x=int((w-width)*.445)
+                    y=int(.055*h)
+                    pic=im.crop((x,y,x+width,y+height))
+                    if 'A' in im.getbands() and pic.getchannel('A').getextrema()[0]<45:continue
+                    path=store_event(pic,'center-v1-'+url)
+                    info['center']=path
+                except Exception as ex:
+                    print('::warning::Endfield art fallback',e['title'],type(ex).__name__)
+                    continue
+        e.update(image=path,imageKind=kind,cachedBanner=path,cachedSource=path)
+
+
 def run():
     now=dt.datetime.now(KST)
     state=json.loads(STATE.read_text()) if STATE.exists() else {}
@@ -198,13 +288,17 @@ def run():
         decorate(doc,g)
         print('Endfield guide',g['day'],list(g['portraits']),len(g['events']),'event images')
     post=state.get('post')
-    if not post or not post.get('url') or now-dt.datetime.fromisoformat(post['at'])>dt.timedelta(days=2):
+    if not post or not post.get('photos') or now-dt.datetime.fromisoformat(post['at'])>dt.timedelta(days=2):
         post=discover(now)
         if post:state['post']=post
     if post and now-dt.datetime.fromisoformat(post['at'])<dt.timedelta(days=3):
         print('Endfield preview post',post['pid'])
         try:reruns(doc,post)
         except Exception as ex:print('::warning::Endfield preview crop',type(ex).__name__)
+    if g:
+        try:scan_events(g,state.get('post'))
+        except Exception as ex:print('::warning::Endfield X event scan',type(ex).__name__)
+        event_art(doc,g)
     doc['events'].sort(key=lambda e:(e['start'],e['id']))
     summary=os.getenv('GITHUB_STEP_SUMMARY')
     if summary:
@@ -212,7 +306,7 @@ def run():
             print('### 엔드필드 프리뷰',file=f)
             print('- 가이드 기준일 '+(g['day'] if g else '미확인'),file=f)
             print('- X 방송 정리 '+(post['at'] if post else '최근 게시물 미확인'),file=f)
-            print('- 임시 이미지 적용 '+str(sum(e.get('imageKind') in ('guide','preview-crop') for e in doc['events']))+'건',file=f)
+            print('- 임시 이미지 적용 '+str(sum(e.get('imageKind') in ('guide','preview-crop','event-art','x-event') for e in doc['events']))+'건',file=f)
     cache_art(doc)
     write(FEED,doc)
     write(STATE,state)

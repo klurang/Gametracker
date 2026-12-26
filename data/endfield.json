@@ -31,10 +31,10 @@
       "source": "endfield-official",
       "done": false,
       "untilUpdate": true,
-      "image": "https://web-static.hg-cdn.com/endfield/webview/_version_briefing/v1d7/assets/imgs/visual.5b40a6.png",
-      "imageKind": "guide",
-      "cachedBanner": "./data/endfield-banners/68713834e6c18ce7c8a3.webp",
-      "cachedSource": "https://web-static.hg-cdn.com/endfield/webview/_version_briefing/v1d7/assets/imgs/visual.5b40a6.png"
+      "image": "./data/endfield-banners/e41b6ffd8c20334b99d8.webp",
+      "imageKind": "event-art",
+      "cachedBanner": "./data/endfield-banners/e41b6ffd8c20334b99d8.webp",
+      "cachedSource": "./data/endfield-banners/e41b6ffd8c20334b99d8.webp"
     },
     {
       "id": "endfield-4364f1bc6099e8a2f2be",
@@ -47,10 +47,10 @@
       "source": "endfield-official",
       "done": false,
       "untilUpdate": true,
-      "image": "https://web-static.hg-cdn.com/endfield/webview/_version_briefing/v1d7/assets/imgs/visual.f0eef6.png",
-      "imageKind": "guide",
-      "cachedBanner": "./data/endfield-banners/45edb0ebb47f63c4bf75.webp",
-      "cachedSource": "https://web-static.hg-cdn.com/endfield/webview/_version_briefing/v1d7/assets/imgs/visual.f0eef6.png"
+      "image": "./data/endfield-banners/a0b1250cae102017a721.webp",
+      "imageKind": "x-event",
+      "cachedBanner": "./data/endfield-banners/a0b1250cae102017a721.webp",
+      "cachedSource": "./data/endfield-banners/a0b1250cae102017a721.webp"
     },
     {
       "id": "endfield-4760be741d54e7bcbcb6",
@@ -63,10 +63,10 @@
       "source": "endfield-official",
       "done": false,
       "untilUpdate": false,
-      "image": "https://web-static.hg-cdn.com/endfield/webview/_version_briefing/v1d7/assets/imgs/visual.51c893.png",
-      "imageKind": "guide",
-      "cachedBanner": "./data/endfield-banners/bfc358ab1cce41b1ec32.webp",
-      "cachedSource": "https://web-static.hg-cdn.com/endfield/webview/_version_briefing/v1d7/assets/imgs/visual.51c893.png"
+      "image": "./data/endfield-banners/cac7df0c5bda8ef3cd04.webp",
+      "imageKind": "event-art",
+      "cachedBanner": "./data/endfield-banners/cac7df0c5bda8ef3cd04.webp",
+      "cachedSource": "./data/endfield-banners/cac7df0c5bda8ef3cd04.webp"
     },
     {
       "id": "endfield-9a99285a9f0b4b066294",
@@ -139,10 +139,10 @@
       "source": "endfield-official",
       "done": false,
       "untilUpdate": true,
-      "image": "https://web-static.hg-cdn.com/endfield/webview/_version_briefing/v1d7/assets/imgs/visual.b43c7e.png",
-      "imageKind": "guide",
-      "cachedBanner": "./data/endfield-banners/5e7a6b3a8d36ed3dcba8.webp",
-      "cachedSource": "https://web-static.hg-cdn.com/endfield/webview/_version_briefing/v1d7/assets/imgs/visual.b43c7e.png"
+      "image": "./data/endfield-banners/8809399dfbace067b9d6.webp",
+      "imageKind": "x-event",
+      "cachedBanner": "./data/endfield-banners/8809399dfbace067b9d6.webp",
+      "cachedSource": "./data/endfield-banners/8809399dfbace067b9d6.webp"
     },
     {
       "id": "endfield-7ff9d6c3b0d9d5ebfa43",
@@ -157,10 +157,10 @@
       "untilUpdate": true,
       "taskEligible": true,
       "freeCharacter": true,
-      "image": "https://web-static.hg-cdn.com/endfield/webview/_version_briefing/v1d7/assets/imgs/visual.77a8a2.png",
-      "imageKind": "guide",
-      "cachedBanner": "./data/endfield-banners/972c5876315ae7a15805.webp",
-      "cachedSource": "https://web-static.hg-cdn.com/endfield/webview/_version_briefing/v1d7/assets/imgs/visual.77a8a2.png"
+      "image": "./data/endfield-banners/6288cc80d187993efd45.webp",
+      "imageKind": "x-event",
+      "cachedBanner": "./data/endfield-banners/6288cc80d187993efd45.webp",
+      "cachedSource": "./data/endfield-banners/6288cc80d187993efd45.webp"
     },
     {
       "id": "endfield-90946b119f35605d4e57",
@@ -173,10 +173,10 @@
       "source": "endfield-official",
       "done": false,
       "untilUpdate": true,
-      "image": "https://web-static.hg-cdn.com/endfield/webview/_version_briefing/v1d7/assets/imgs/visual.bafcce.png",
-      "imageKind": "guide",
-      "cachedBanner": "./data/endfield-banners/ba5082c21df1efc40abe.webp",
-      "cachedSource": "https://web-static.hg-cdn.com/endfield/webview/_version_briefing/v1d7/assets/imgs/visual.bafcce.png"
+      "image": "./data/endfield-banners/2a5eaa0b11afb6f39a9a.webp",
+      "imageKind": "x-event",
+      "cachedBanner": "./data/endfield-banners/2a5eaa0b11afb6f39a9a.webp",
+      "cachedSource": "./data/endfield-banners/2a5eaa0b11afb6f39a9a.webp"
     },
     {
       "id": "endfield-4c73b0459e5e61528127",

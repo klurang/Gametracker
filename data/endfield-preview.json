@@ -5,7 +5,12 @@
     "events": {
       "내 소원은 벌꿀 와플": {
         "image": "https://web-static.hg-cdn.com/endfield/webview/_version_briefing/v1d7/assets/imgs/visual.f0eef6.png",
-        "gift": false
+        "gift": false,
+        "slide": "./data/endfield-banners/a0b1250cae102017a721.webp",
+        "panel": [
+          3,
+          0
+        ]
       },
       "「전쟁의 메아리」 상시 도전 콘텐츠 업데이트": {
         "image": "https://web-static.hg-cdn.com/endfield/webview/_version_briefing/v1d7/assets/imgs/visual.feb939.png",
@@ -13,11 +18,21 @@
       },
       "'행운의 당근'의 별난 놀이": {
         "image": "https://web-static.hg-cdn.com/endfield/webview/_version_briefing/v1d7/assets/imgs/visual.b43c7e.png",
-        "gift": false
+        "gift": false,
+        "slide": "./data/endfield-banners/8809399dfbace067b9d6.webp",
+        "panel": [
+          2,
+          2
+        ]
       },
       "행군 부대의 도착 보고": {
         "image": "https://web-static.hg-cdn.com/endfield/webview/_version_briefing/v1d7/assets/imgs/visual.77a8a2.png",
-        "gift": true
+        "gift": true,
+        "slide": "./data/endfield-banners/6288cc80d187993efd45.webp",
+        "panel": [
+          3,
+          1
+        ]
       },
       "이정표의 계시 · 폭정": {
         "image": "https://web-static.hg-cdn.com/endfield/webview/_version_briefing/v1d7/assets/imgs/visual.6861e3.png",
@@ -25,15 +40,22 @@
       },
       "버섯! 균류! 진균!": {
         "image": "https://web-static.hg-cdn.com/endfield/webview/_version_briefing/v1d7/assets/imgs/visual.51c893.png",
-        "gift": false
+        "gift": false,
+        "center": "./data/endfield-banners/cac7df0c5bda8ef3cd04.webp"
       },
       "방흥! 경기 대회!": {
         "image": "https://web-static.hg-cdn.com/endfield/webview/_version_briefing/v1d7/assets/imgs/visual.bafcce.png",
-        "gift": false
+        "gift": false,
+        "slide": "./data/endfield-banners/2a5eaa0b11afb6f39a9a.webp",
+        "panel": [
+          2,
+          4
+        ]
       },
       "배열 건설: 오래된 상처의 봉합": {
         "image": "https://web-static.hg-cdn.com/endfield/webview/_version_briefing/v1d7/assets/imgs/visual.5b40a6.png",
-        "gift": false
+        "gift": false,
+        "center": "./data/endfield-banners/e41b6ffd8c20334b99d8.webp"
       },
       "정리자! 선물을 관리할 시간이야!": {
         "image": "https://web-static.hg-cdn.com/endfield/webview/_version_briefing/v1d7/assets/imgs/visual.f03c9c.png",
@@ -42,6 +64,14 @@
     },
     "portraits": {
       "케르": "https://web-static.hg-cdn.com/endfield/webview/_version_briefing/v1d7/assets/imgs/visuals.1.572f7c.png"
-    }
+    },
+    "sheets": [
+      "2124125681365798932-0",
+      "2124125681365798932-1",
+      "2124125681365798932-2",
+      "2124125681365798932-3",
+      "2124125681365798932-4",
+      "2124125681365798932-5"
+    ]
   }
 }
