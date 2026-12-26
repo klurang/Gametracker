@@ -19,28 +19,57 @@ READ = """() => Array.from(document.querySelectorAll('.ns-group')).flatMap(group
 })"""
 
 def extract(page):
+    from playwright.sync_api import TimeoutError as BrowserTimeout
+    # The first-run chooser can mount after the calendar becomes interactive.
+    skip=page.get_by_role('button',name=re.compile(r'^건너\s*뛰기$')).first
+    backdrop=page.locator('.ns-onb-backdrop').first
+    def dismiss():
+        skip.click(timeout=2200)
+        backdrop.wait_for(state='hidden',timeout=2200)
+    page.add_locator_handler(skip,dismiss)
+    def settle():
+        if skip.is_visible():page.locator(".ns-row .ns-name b").first.click(trial=True,timeout=5500)
     page.locator('.ns-row .ns-name b').first.wait_for(timeout=30000)
-    skip=page.get_by_role('button',name='건너뛰기',exact=True)
-    if skip.count() and skip.first.is_visible():skip.first.click(timeout=3000)
-    def toggle(label,yes):
+    settle()
+    def control(label):
         box=page.get_by_role('checkbox',name=label,exact=True)
-        if not box.count():
-            box=page.get_by_role('button',name=label,exact=True)
-            if box.get_attribute('aria-pressed')!=str(yes).lower():box.click(timeout=4000)
-            if box.get_attribute('aria-pressed')!=str(yes).lower():raise ValueError(label)
-            return
-        if box.is_checked()!=yes:box.click(timeout=4000)
-        if box.is_checked()!=yes:raise ValueError(label)
-    toggle('진행 중',False)
-    toggle('신규',True)
-    toggle('복각',True)
-    page.wait_for_timeout(650)
-    planned=page.evaluate(READ)
+        return box if box.count() else page.get_by_role('button',name=label,exact=True)
+    def toggle(label,yes):
+        for attempt in range(2):
+            settle()
+            box=control(label)
+            pressed=box.get_attribute('aria-pressed',timeout=3500)
+            if pressed is None:
+                if box.is_checked(timeout=2000)==yes:return
+            elif pressed==str(yes).lower():return
+            if attempt:raise ValueError('Unexpected filter state: '+label)
+            box.click(timeout=6500)
+            page.wait_for_timeout(150)
+    def planned_view():
+        toggle('진행 중',False)
+        toggle('신규',True)
+        toggle('복각',True)
+        page.wait_for_timeout(650)
+        if skip.is_visible():
+            settle()
+            toggle('진행 중',False)
+            toggle('신규',True)
+            toggle('복각',True)
+            page.wait_for_timeout(650)
+        return page.evaluate(READ)
+    planned=planned_view()
     if not planned or any(r[4] for r in planned):raise ValueError('schedule view')
     Path('pickup-view.json').write_text(json.dumps(planned,ensure_ascii=False))
-    toggle('진행 중',True)
-    page.wait_for_selector('.ns-row.is-running',timeout=10000)
-    return planned+page.evaluate(READ)
+    try:
+        toggle('진행 중',True)
+        page.wait_for_selector('.ns-row.is-running',timeout=10000)
+        running=[r for r in page.evaluate(READ) if r[4]]
+        if not running:raise ValueError('no running rows')
+    except (BrowserTimeout,ValueError) as exc:
+        print('::warning::Pickup running view unavailable; retaining planned rows:',len(planned),type(exc).__name__)
+        return planned
+    print('Pickup calendar planned',len(planned),'running',len(running))
+    return planned+running
 
 def capture():
     from playwright.sync_api import sync_playwright
