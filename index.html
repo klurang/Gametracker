@@ -1095,7 +1095,7 @@ sideList.addEventListener('drop',e=>{if(!sectionDrag)return;e.preventDefault();l
 document.addEventListener('dragend',endSectionDrag);
 sideList.addEventListener('keydown',e=>{let t=e.target.closest('.gamebtn[data-order-id]');if(!t||!e.altKey||!['ArrowUp','ArrowDown'].includes(e.key))return;e.preventDefault();let id=t.dataset.orderId,gs=selectedGames(),i=gs.findIndex(g=>g.id===id),down=e.key==='ArrowDown',target=gs[i+(down?1:-1)];if(target){reorderGames(id,target.id,down);[...sideList.querySelectorAll('[data-order-id]')].find(x=>x.dataset.orderId===id)?.focus()}});
 function dateK(d=new Date()){return new Date(d.getTime()+9*3600000).toISOString().slice(0,10)}function localK(s){return new Date((/^\d{4}-\d{2}-\d{2}$/.test(s)?s+'T00:00':s)+'+09:00')}function nowK(){return new Date(Date.now()+9*3600000).toISOString().slice(0,16)}function fmt(s){return s?esc(s.replace('T',' ').slice(0,16)):'미정'}function remaining(s){if(!s)return '미정';let ms=localK(s)-Date.now();if(ms<=0)return '종료';let m=Math.ceil(ms/60000);return m>=1440?`D-${Math.ceil(m/1440)}`:m>=60?`${Math.floor(m/60)}시간 ${m%60}분`:`${m}분`}
-function period(t){let g=game(t.game),r=t.reset||g.reset||'05:00', [h,m]=r.split(':').map(Number), d=new Date(Date.now()+9*3600000-(h*60+m)*60000),day=d.toISOString().slice(0,10),n=Math.floor(Date.parse(day+'T00:00:00Z')/86400000);switch(t.cycle){case'daily':return day;case'weekly':return String(n-((d.getUTCDay()-(t.weekly??g.weekly??1)+7)%7));case'interval':case'biweekly':{return String(repeatWindow(t,n).index)}case'monthly':return day.slice(0,7);case'season':return t.end||'season';default:return 'once'}}function done(t){return t.checked===period(t)}function activeTask(t){return t.cycle!=='season'||(!t.start||localK(t.start)<=Date.now())&&(!t.end||localK(t.end)>Date.now())}function toggleTask(id){let t=state.tasks.find(x=>x.id===id);t.checked=done(t)?null:period(t);save();render()}
+function period(t){let g=game(t.game),r=t.reset||g.reset||'05:00', [h,m]=r.split(':').map(Number), d=new Date(Date.now()+9*3600000-(h*60+m)*60000),day=d.toISOString().slice(0,10),n=Math.floor(Date.parse(day+'T00:00:00Z')/86400000);switch(t.cycle){case'daily':return day;case'weekly':return String(n-((d.getUTCDay()-(t.weekly??g.weekly??1)+7)%7));case'interval':case'biweekly':{return String(repeatWindow(t,n).index)}case'monthly':return day.slice(0,7);case'version':return 'version:'+t.versionSince;case'season':return t.end||'season';default:return 'once'}}function done(t){return t.checked===period(t)}function activeTask(t){if(t.cycle==='version')return (versionDeadline(t)?.at??Infinity)>Date.now();return t.cycle!=='season'||(!t.start||localK(t.start)<=Date.now())&&(!t.end||localK(t.end)>Date.now())}function toggleTask(id){let t=state.tasks.find(x=>x.id===id);t.checked=done(t)?null:period(t);save();render()}
 function modal(title,content){clearSchedulePreview($('scheduleEditor'));$('dialog').innerHTML=`<div class="sectionhead"><h2>${esc(title)}</h2><button onclick="closeModal()">✕</button></div>${content}`;$('modal').classList.add('open')}function closeModal(){clearSchedulePreview($('scheduleEditor'));$('modal').classList.remove('open');clearPickupUpload()} $('modal').onclick=e=>{if(e.target===$('modal'))closeModal()};document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal()});
 function render(){ $('myGamesAdd').setAttribute('aria-current',page==='games'?'page':'false'); document.body.classList.toggle('calendar-page',page==='calendar');document.body.classList.toggle('tasks-page',page==='tasks');document.body.classList.toggle('shared-section-page',['tasks','pickup','calendar'].includes(page));document.body.classList.toggle('game-dashboard',isGameDashboard());document.body.classList.toggle('overview-dashboard',page==='home'&&filter==='all');calendarSelection=calendarSelection.filter(id=>state.selected.includes(id));for(const p of multiPages)pageSelections[p]=pageSelections[p].filter(id=>state.selected.includes(id));if(filter!=="all"&&!state.selected.includes(filter))filter="all"; $('nav').innerHTML=Object.entries(navs).map(([k,v])=>`${k==='tasks'?'<hr class="nav-divider">':''}<button class="${page===k&&(filter==='all'||['calendar','games','settings'].includes(k))?'active':''}" onclick="openNav('${k}')">${v}</button>`).join('');$('sidegames').innerHTML=selectedGames().map(g=>`<button class="gamebtn ${filter===g.id?'active':''}" draggable="${!matchMedia('(max-width:620px)').matches}" data-order-id="${esc(g.id)}" title="${esc(g.name)} · 드래그하여 순서 변경" onclick="openGame('${g.id}')">${sideIcon(g)}<span>${esc(g.name)}</span></button>`).join('')||'<div class="muted" style="padding:10px">선택한 게임이 없습니다.</div>';let title={home:'대시보드',calendar:'통합 캘린더',tasks:'숙제 체크리스트',event:'이벤트 일정',broadcast:'공식 방송 일정',code:'리딤코드',pickup:'픽업 일정',games:'게임',settings:'설정'}[page];let subtitles={code:'게임별 리딤코드를 확인하고 등록하세요.',pickup:'게임별 픽업 일정을 확인하세요.',home:'플레이 중인 게임의 숙제와 일정을 한눈에 확인하세요.',calendar:'모든 게임의 일정을 확인하세요.',tasks:'초기화 주기에 맞춰 자동으로 체크 상태가 갱신됩니다.',games:'플레이할 게임을 선택하세요. 언제든 변경할 수 있습니다.',settings:'개인 데이터와 사이트 설정을 관리합니다.'};if(filter!=='all'&&!['calendar','games','settings'].includes(page))title=esc(game(filter).name)+(page==='home'?'': ' · '+title);let action=page==='pickup'?'':page==='tasks'?`<button class="primary" onclick="taskForm()">＋ 숙제 추가</button>`:types[page]?'':page==='home'?'':page==='calendar'?`<button class="primary" onclick="memoForm()">＋ 일정 추가</button>`:page==='games'?`<button class="primary" onclick="gameForm()">＋ 직접 등록</button>`:'';let isGameHome=page==='home'&&filter!=='all', currentGame=isGameHome?game(filter):null, site=currentGame?officialSite(currentGame):'';let html=`<div class="topline${isGameHome?' gameHomeTopline':''}"><div><h1${isGameHome?' class="gameHomeTitle"':''}>${isGameHome?sideIcon(currentGame)+`<span>${title}</span>`:title}</h1><span class="muted">${filter!=='all'&&!['calendar','games','settings'].includes(page)?'선택한 게임의 정보만 표시합니다.':subtitles[page]||'게임별 일정을 등록하고 관리하세요.'}</span></div>${isGameHome?gameReferences(currentGame):(page==='tasks'&&calNarrow.matches?'':action)}</div>`;let vertical=['tasks','code','pickup','calendar'].includes(page),filters='';if((multi()||filter==='all')&&!['games','settings','home'].includes(page))filters=`<div class="tabs gameFilters"><button class="${calendarActive('all')?'active':''}" aria-pressed="${calendarActive('all')}" onclick="changeFilter('all')">전체 게임</button>${(railSort(page)?orderedGames(page):selectedGames()).map(g=>{let btn=`<button class="${calendarActive(g.id)?'active':''}" aria-pressed="${calendarActive(g.id)}" title="${esc(g.name)}" onclick="changeFilter('${g.id}')">${sideIcon(g)}<span class="filterName">${esc(g.name)}</span></button>`;return btn}).join('')}</div>`;let body=page==='home'?home():page==='calendar'?`<div class="panel integratedCalendar">${calendar()}</div>`:page==='tasks'?tasksPage():page==='games'?gamesPage():page==='settings'?settingsPage():eventPage(page);if(vertical&&body.startsWith('<div class="notice">')){let end=body.indexOf('</div>')+6;var sectionNotice=body.slice(0,end);body=body.slice(end)}html+=vertical?`<div class="sectionFilterLayout"><div class="panel sectionFilterRail">${page==='calendar'||(calNarrow.matches&&['tasks','pickup'].includes(page))?calMenus(filters,action):filters}</div><div class="sectionFilterContent">${body}</div>${page==='calendar'?calendarSearchCard():''}</div>`:filters+body;if(sectionNotice)html+=sectionNotice;$('main').innerHTML=html;syncCalMenu();if(page==='calendar')bindCalendarSearch();syncMainGutter()}
 
@@ -1672,7 +1672,51 @@ function repeatWindow(t,n){
  const index=Math.floor((n-anchor)/days);
  return {index,next:anchor+(index+1)*days};
 }
+function versionBoundary(t){
+ const bound=t.versionTarget;
+ const updates=(state.officialCalendar?.[t.game]||[]).filter(e=>e.game===t.game&&e.type==='update'&&!invalidOfficialUpdate(e)&&
+  /^\d{4}-\d\d-\d\d(?:T\d\d:\d\d(?::\d\d)?)?$/.test(e.start)&&Number.isFinite(+localK(e.start)))
+  .sort((a,b)=>a.start.localeCompare(b.start)||Number(!!a.preview)-Number(!!b.preview));
+ const number=e=>e.title?.match(/(\d+\.\d+)\s*버전/)?.[1]||'';
+ const row=bound&&!bound.estimated?(updates.find(e=>e.id===bound.id)||updates.find(e=>bound.version&&number(e)===bound.version)):
+  updates.find(e=>e.start.slice(0,10)>t.versionSince.slice(0,10)||(e.start.includes('T')&&e.start.slice(0,16)>t.versionSince));
+ if(!row){
+  if(bound&&!bound.estimated)return bound;
+  const base=updates.filter(e=>e.start.slice(0,10)<=t.versionSince.slice(0,10)).at(-1);
+  if(!base)return bound||null;
+  const date=dateK(new Date(+localK(base.start.slice(0,10))+42*86400000));
+  if(date<t.versionSince.slice(0,10))return bound||null;
+  return {id:'estimate-'+base.id,date,time:'',estimated:true};
+ }
+ return {id:row.id,version:number(row),date:row.start.slice(0,10),time:row.start.slice(11,16)};
+}
+function bindVersionTasks(){
+ let changed=false;
+ for(const t of state.tasks){
+  if(t.cycle!=='version'||!t.versionSince)continue;
+  const target=versionBoundary(t),old=t.versionTarget;
+  if(target&&(!old||['id','version','date','time','estimated'].some(k=>target[k]!==old[k]))){
+   t.versionTarget=target;changed=true
+  }
+ }
+ if(changed)save()
+}
+function versionDeadline(t){
+ const target=t.versionTarget;
+ if(!target)return null;
+ const clock=t.versionTime||target.time||game(t.game).reset||'05:00';
+ return {at:+localK(target.date+'T'+clock),estimated:target.estimated||(!target.time&&!t.versionTime)}
+}
+function versionPreview(f){
+ const el=f.querySelector('[data-version-preview]');
+ const gid=f.elements.game.value;
+ const old=state.tasks.find(t=>t.id===f.dataset.taskId&&t.cycle==='version'&&t.game===gid);
+ const target=versionBoundary(old||{game:gid,versionSince:nowK()});
+ const clock=f.elements.versionTime.value||target?.time||game(gid).reset||'05:00';
+ el.textContent=target?(target.estimated?'예상 종료일 · ':'버전 종료일 · ')+target.date+' '+clock+' KST':'종료일 미정 · 다음 버전 업데이트가 공지되면 자동으로 반영돼요.';
+}
 function taskDeadline(t,g,now=Date.now()){
+ if(t.cycle==='version')return versionDeadline(t);
  if(t.cycle==='once')return null;
  if(t.cycle==='season'){
   if(t.start&&+localK(t.start)>now)return {at:+localK(t.start)};
@@ -1701,7 +1745,7 @@ function resetCell(t,g){
  const {at}=deadline;
  if(at<=now)return '<span class="taskReset">종료됨</span>';
  const exact=new Date(at+32400000).toISOString().slice(0,16).replace('T',' ');
- return `<span class="taskReset" title="${exact} KST" data-until="${at}"><span>${remainingTaskTime(at,now)}</span></span>`;
+ return `<span class="taskReset" title="${deadline.estimated?'예상 · ':''}${exact} KST" data-until="${at}"><span>${remainingTaskTime(at,now)}</span></span>`;
 }
 function tickTasks(){
  if(page!=='tasks'||document.hidden)return;
@@ -1747,7 +1791,17 @@ function groupedTasks(g){
 function taskFields(f){
  const season=['season','event'].includes(f.elements.group.value);
  f.querySelector('[for="taskMode"]').textContent=f.elements.group.value==='event'?'이벤트 유형':'시즌 유형';
- const c=season?f.elements.mode.value:f.elements.group.value;
+ const mode=f.elements.mode,isEvent=f.elements.group.value==='event';
+ const prior=mode.value;
+ const last=mode.options[3];
+ last.value=isEvent?'once':'version';last.textContent=isEvent?'한 번만':'버전 종료';
+ const legacy=mode.querySelector('[data-legacy]');
+ if(legacy){legacy.hidden=isEvent;legacy.disabled=isEvent}
+ if(prior==='once'&&!isEvent&&!legacy)mode.value='season';
+ else if(prior==='version'&&isEvent)mode.value='season';
+ else mode.value=prior;
+ const c=season?mode.value:f.elements.group.value;
+ if(c==='version')versionPreview(f);
  f.querySelectorAll('[data-for-cycle]').forEach(el=>{
   el.hidden=!el.dataset.forCycle.split(' ').includes(c);
   el.querySelectorAll('input,select').forEach(i=>i.disabled=el.hidden);
@@ -1758,11 +1812,12 @@ function taskForm(id='',gid=''){
  if(!state.selected.length){go('games');return}
  const t=state.tasks.find(x=>x.id===id)||{game:gid||(multi()?(selection().find(id=>state.selected.includes(id))||state.selected[0]):filter==='all'?state.selected[0]:filter),title:'',cycle:'daily'};
  const opts=(obj,key)=>Object.entries(obj).map(([k,v])=>`<option value="${k}" ${k===key?'selected':''}>${v}</option>`).join('');
- modal(id?'숙제 수정':'숙제 추가',`<form id="taskEditor" onsubmit="saveTask(event,'${id}')">
- <label for="taskGame">게임</label><select id="taskGame" name="game">${gameOpts(t.game)}</select>
+ modal(id?'숙제 수정':'숙제 추가',`<form id="taskEditor" data-task-id="${esc(id)}" onsubmit="saveTask(event,'${id}')">
+ <label for="taskGame">게임</label><select id="taskGame" name="game" onchange="this.form.elements.versionTime.value='';taskFields(this.form)">${gameOpts(t.game)}</select>
  <label for="taskTitle">숙제 이름</label><input id="taskTitle" name="title" required value="${esc(t.title)}">
  <label for="taskGroup">분류</label><select id="taskGroup" name="group" onchange="taskFields(this.form)">${opts(taskGroups,taskGroup(t))}</select>
- <div data-for-cycle="season biweekly interval once"><label for="taskMode">시즌 유형</label><select id="taskMode" name="mode" onchange="taskFields(this.form)">${opts({season:'기간 지정 (버전 · 이벤트)',biweekly:'격주',interval:'지정 일수마다 반복',once:'한 번만'},t.cycle)}</select></div>
+ <div data-for-cycle="season biweekly interval once version"><label for="taskMode">시즌 유형</label><select id="taskMode" name="mode" onchange="taskFields(this.form)">${opts({season:'기간 지정 (버전 · 이벤트)',biweekly:'격주',interval:'지정 일수마다 반복',...(t.group==='event'?{once:'한 번만'}:{version:'버전 종료'})},t.cycle)}${t.cycle==='once'&&t.group!=='event'?'<option value="once" selected data-legacy>한 번만 (기존)</option>':''}</select></div>
+ <div data-for-cycle="version"><p class="muted" data-version-preview></p><label for="versionTime">종료 시간 (KST · 선택)</label><input id="versionTime" name="versionTime" type="time" value="${esc(t.versionTime||'')}" oninput="versionPreview(this.form)"><small>시간을 비우면 공식 업데이트 시작 시간을 사용하며, 발표 전에는 게임 기본 리셋 시간을 적용합니다.</small></div>
  <div data-for-cycle="weekly"><label>리셋 요일</label><select name="weekly"><option value="">게임 기본</option>${[...'일월화수목금토'].map((v,i)=>`<option value="${i}" ${t.weekly===i?'selected':''}>${v}요일</option>`).join('')}</select></div>
  <div data-for-cycle="interval"><label>반복 간격 (일)</label><input type="number" min="1" step="1" name="days" required value="${esc(t.days||10)}"></div>
  <div data-for-cycle="biweekly interval"><label data-anchor></label><input type="date" required name="anchor" value="${esc(t.anchor||(t.cycle==='biweekly'?'2026-01-05':nowK().slice(0,10)))}"></div>
@@ -1781,6 +1836,11 @@ function saveTask(e,id){
  if(d.days!==undefined)d.days=Number(d.days);
  const i=state.tasks.findIndex(x=>x.id===id),old=state.tasks[i];
  const t={...old,...d,id:id||uid()};
+ if(t.cycle==='version'){
+  delete t.start;delete t.end;
+  if(old?.cycle!=='version'||old.game!==t.game){t.versionSince=nowK();delete t.versionTarget}
+  const target=versionBoundary(t);if(target)t.versionTarget=target;
+ }else{delete t.versionSince;delete t.versionTarget;delete t.versionTime}
  if(old&&(old.cycle!==t.cycle||old.anchor!==t.anchor||old.game!==t.game))delete t.firstStart;
  if(old&&(old.game!==t.game||old.cycle!==t.cycle||['reset','weekly','anchor','end','days'].some(k=>(old[k]??'')!==(t[k]??''))))t.checked=null;
  if(i<0)state.tasks.push(t);else state.tasks[i]=t;
@@ -2750,7 +2810,7 @@ async function loadDefaultTasks(){
  if(installDefaultTasks()&&['home','tasks'].includes(page))render();
 }
 
-const originalRender=render;render=function(){purgeUsedRedeems();mergeSilver(silverPayload);mergeAzur(azurPayload);mergeWw(wwPayload);backfillNteBanners();backfillPickupKinds();mergeNte({...NTE_SEED,events:NTE_SEED.events.filter(e=>!(state.nteSeen||[]).includes(e.id))});const key=isGameDashboard()?filter:null;if(gameEventClock.game!==key)gameEventClock={game:key,at:Date.now()};const oldJump=document.querySelector(".pickupJumpSpacer"),jumpHeight=page==='pickup'&&pickupPagePin&&oldJump?oldJump.style.height:null;const previous=document.querySelector('.gameCalendarLayout');const same=key&&previous&&previous.dataset.scrollGame===key;const offsets=same?Array.from(previous.querySelectorAll('.gameDayList,.detailPanelBody'),el=>el.scrollTop):[];const meters=readMeters();originalRender();dashboardSizer.disconnect();const dashboardGrid=document.querySelector('.overviewCalendar .calendar');if(dashboardGrid)dashboardSizer.observe(dashboardGrid);animateMeters(meters);applyWallpaper();if(jumpHeight){const target=document.querySelector(".pickupJumpTarget")?.closest(".pickupPagePanel");if(target){const spacer=document.createElement("div");spacer.className="pickupJumpSpacer";spacer.setAttribute("aria-hidden","true");spacer.style.height=jumpHeight;target.parentElement.appendChild(spacer)}}applyImages();const next=document.querySelector('.gameCalendarLayout');if(key&&next){next.dataset.scrollGame=key;next.querySelectorAll('.gameDayList,.detailPanelBody').forEach((el,i)=>{if(i!==0&&offsets[i]!=null)el.scrollTop=offsets[i]});if(same&&previous.dataset.scrollDay===gameDay()&&offsets[0]!=null)next.querySelector('.gameDayList').scrollTop=offsets[0];next.dataset.scrollDay=gameDay()}};wallCss();render();loadDefaultTasks();loadEventImages();initPersonalWall();refreshWallManifest();setInterval(refreshWallManifest,300000);window.addEventListener("scroll",syncWallpaperGeometry,{passive:true});$('sidegames').addEventListener('pointerover',e=>{const btn=e.target.closest('button[data-order-id]');if(btn)warmWallpaper(sharedWallUrl(btn.dataset.orderId))},{passive:true});refreshSharedBanners();refreshPickupBannerLibrary();setInterval(refreshPickupBannerLibrary,300000);refreshNteBanners();setInterval(refreshNteBanners,300000);refreshNte();refreshSilver();refreshAzur();refreshWw();refreshNews();refreshCodes();refreshVideos();setInterval(refreshVideos,300000);setInterval(refreshCodes,300000);setInterval(refreshNews,300000);setInterval(autoNews,500);setInterval(refreshNte,3600000);setInterval(refreshSilver,3600000);setInterval(refreshAzur,3600000);setInterval(refreshWw,3600000);let lastRedeemHiddenCount=state.events.filter(e=>redeemHidden(e)).length;setInterval(()=>{const changed=purgeUsedRedeems(),count=state.events.filter(e=>redeemHidden(e)).length;if((changed||count!==lastRedeemHiddenCount)&&!$('modal').classList.contains('open')){lastRedeemHiddenCount=count;render()}},30000);homeSlideTimers.pickup=homeSlideTimers.event=Date.now();setInterval(autoHomeSlides,500);setInterval(autoGameEvents,500);setInterval(autoPickupPage,500);document.addEventListener('visibilitychange',()=>{gameEventClock.at=Date.now()});setInterval(()=>{if(!taskDrag&&!sectionDrag&&!singleDrag&&!pickupDrag&&!Array.from(document.querySelectorAll('.pickupPageColumn .pickupStack')).some(p=>pickupAnimations.has(p))&&!Array.from(document.querySelectorAll('.overviewSlide,.gameEventCarousel,.gameCompactCalendar,.overviewCalendar,.integratedCalendar,#newsPanel')).some(singleSlideBusy)&&!$('modal').classList.contains('open')&&!['games','settings'].includes(page))render()},60000);
+const originalRender=render;render=function(){ensureOfficialCalendars();bindVersionTasks();purgeUsedRedeems();mergeSilver(silverPayload);mergeAzur(azurPayload);mergeWw(wwPayload);backfillNteBanners();backfillPickupKinds();mergeNte({...NTE_SEED,events:NTE_SEED.events.filter(e=>!(state.nteSeen||[]).includes(e.id))});const key=isGameDashboard()?filter:null;if(gameEventClock.game!==key)gameEventClock={game:key,at:Date.now()};const oldJump=document.querySelector(".pickupJumpSpacer"),jumpHeight=page==='pickup'&&pickupPagePin&&oldJump?oldJump.style.height:null;const previous=document.querySelector('.gameCalendarLayout');const same=key&&previous&&previous.dataset.scrollGame===key;const offsets=same?Array.from(previous.querySelectorAll('.gameDayList,.detailPanelBody'),el=>el.scrollTop):[];const meters=readMeters();originalRender();dashboardSizer.disconnect();const dashboardGrid=document.querySelector('.overviewCalendar .calendar');if(dashboardGrid)dashboardSizer.observe(dashboardGrid);animateMeters(meters);applyWallpaper();if(jumpHeight){const target=document.querySelector(".pickupJumpTarget")?.closest(".pickupPagePanel");if(target){const spacer=document.createElement("div");spacer.className="pickupJumpSpacer";spacer.setAttribute("aria-hidden","true");spacer.style.height=jumpHeight;target.parentElement.appendChild(spacer)}}applyImages();const next=document.querySelector('.gameCalendarLayout');if(key&&next){next.dataset.scrollGame=key;next.querySelectorAll('.gameDayList,.detailPanelBody').forEach((el,i)=>{if(i!==0&&offsets[i]!=null)el.scrollTop=offsets[i]});if(same&&previous.dataset.scrollDay===gameDay()&&offsets[0]!=null)next.querySelector('.gameDayList').scrollTop=offsets[0];next.dataset.scrollDay=gameDay()}};wallCss();render();loadDefaultTasks();loadEventImages();initPersonalWall();refreshWallManifest();setInterval(refreshWallManifest,300000);window.addEventListener("scroll",syncWallpaperGeometry,{passive:true});$('sidegames').addEventListener('pointerover',e=>{const btn=e.target.closest('button[data-order-id]');if(btn)warmWallpaper(sharedWallUrl(btn.dataset.orderId))},{passive:true});refreshSharedBanners();refreshPickupBannerLibrary();setInterval(refreshPickupBannerLibrary,300000);refreshNteBanners();setInterval(refreshNteBanners,300000);refreshNte();refreshSilver();refreshAzur();refreshWw();refreshNews();refreshCodes();refreshVideos();setInterval(refreshVideos,300000);setInterval(refreshCodes,300000);setInterval(refreshNews,300000);setInterval(autoNews,500);setInterval(refreshNte,3600000);setInterval(refreshSilver,3600000);setInterval(refreshAzur,3600000);setInterval(refreshWw,3600000);let lastRedeemHiddenCount=state.events.filter(e=>redeemHidden(e)).length;setInterval(()=>{const changed=purgeUsedRedeems(),count=state.events.filter(e=>redeemHidden(e)).length;if((changed||count!==lastRedeemHiddenCount)&&!$('modal').classList.contains('open')){lastRedeemHiddenCount=count;render()}},30000);homeSlideTimers.pickup=homeSlideTimers.event=Date.now();setInterval(autoHomeSlides,500);setInterval(autoGameEvents,500);setInterval(autoPickupPage,500);document.addEventListener('visibilitychange',()=>{gameEventClock.at=Date.now()});setInterval(()=>{if(!taskDrag&&!sectionDrag&&!singleDrag&&!pickupDrag&&!Array.from(document.querySelectorAll('.pickupPageColumn .pickupStack')).some(p=>pickupAnimations.has(p))&&!Array.from(document.querySelectorAll('.overviewSlide,.gameEventCarousel,.gameCompactCalendar,.overviewCalendar,.integratedCalendar,#newsPanel')).some(singleSlideBusy)&&!$('modal').classList.contains('open')&&!['games','settings'].includes(page))render()},60000);
 
 const gtButton=$('gtLogin'),gtBaseKey='gt-base'+gtScope,gtFilesKey='gt-files'+gtScope;
 let gtBase=JSON.parse(localStorage.getItem(gtBaseKey)||'null'),gtFiles=JSON.parse(localStorage.getItem(gtFilesKey)||'{}'),gtBusy=false,gtTimer,gtPending=false,gtStopped=false;
