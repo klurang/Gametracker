@@ -302,7 +302,14 @@
       "imageKind": "official-card",
       "imageSource": "https://azurpromilia.nexon.com/news/event/3606290",
       "pickupKind": "new",
-      "pickupKindSource": "history"
+      "pickupKindSource": "history",
+      "ggPeriod": {
+        "end": "2027-01-05"
+      },
+      "noticePeriod": {
+        "start": "2026-12-17T11:40",
+        "end": "2027-01-05T04:59"
+      }
     },
     {
       "id": "azur-cd4f523c8278c6906e00",
