@@ -2,7 +2,7 @@
   "schema": 1,
   "game": "silver",
   "mode": "automatic-partial",
-  "verified": "2026-12-26T20:24:10.280432+09:00",
+  "verified": "2026-12-26T21:24:24.069445+09:00",
   "events": [
     {
       "id": "silver-1057b025ac1ca3dde551",
@@ -73,7 +73,8 @@
       "preview": false,
       "image": "https://s.elementagames.com/official/image/20261209/695f90b569ae4765aa27d301ed882013.png",
       "imageSource": "https://silverpalace.elementagames.com/ko-kr/newsDetail?id=306",
-      "imageKind": "official-card"
+      "imageKind": "official-card",
+      "taskEligible": false
     },
     {
       "id": "silver-69a3a9f118c7fb25247a",
@@ -132,7 +133,8 @@
       "preview": false,
       "image": "https://s.elementagames.com/official/image/20261209/fdc8537b38c6430a869fce749747f327.jpg",
       "imageSource": "https://silverpalace.elementagames.com/ko-kr/newsDetail?id=282",
-      "imageKind": "official-card"
+      "imageKind": "official-card",
+      "taskEligible": false
     }
   ]
 }
