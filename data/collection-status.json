@@ -2,31 +2,31 @@
   "schema": 1,
   "collectors": {
     "nte": {
-      "lastStarted": "2026-12-26T04:24:27.415447+00:00",
-      "lastAttempt": "2026-12-26T04:24:53.296003+00:00",
+      "lastStarted": "2026-12-26T05:24:15.551419+00:00",
+      "lastAttempt": "2026-12-26T05:24:42.415441+00:00",
       "status": "ok",
       "exitCode": 0,
       "changed": true,
-      "lastSuccess": "2026-12-26T04:24:53.296003+00:00",
-      "lastChanged": "2026-12-26T04:24:53.296003+00:00"
+      "lastSuccess": "2026-12-26T05:24:42.415441+00:00",
+      "lastChanged": "2026-12-26T05:24:42.415441+00:00"
     },
     "silver": {
-      "lastStarted": "2026-12-26T04:24:27.414848+00:00",
-      "lastAttempt": "2026-12-26T04:24:33.280335+00:00",
+      "lastStarted": "2026-12-26T05:24:15.550632+00:00",
+      "lastAttempt": "2026-12-26T05:24:34.794085+00:00",
       "status": "ok",
       "exitCode": 0,
       "changed": true,
-      "lastSuccess": "2026-12-26T04:24:33.280335+00:00",
-      "lastChanged": "2026-12-26T04:24:33.280335+00:00"
+      "lastSuccess": "2026-12-26T05:24:34.794085+00:00",
+      "lastChanged": "2026-12-26T05:24:34.794085+00:00"
     },
     "codes": {
-      "lastStarted": "2026-12-26T05:08:40.837794+00:00",
-      "lastAttempt": "2026-12-26T05:08:41.336452+00:00",
+      "lastStarted": "2026-12-26T05:24:33.360674+00:00",
+      "lastAttempt": "2026-12-26T05:24:33.761467+00:00",
       "status": "ok",
       "exitCode": 0,
       "changed": false,
       "lastChanged": "2026-12-25T18:08:47.059356+00:00",
-      "lastSuccess": "2026-12-26T05:08:41.336452+00:00"
+      "lastSuccess": "2026-12-26T05:24:33.761467+00:00"
     },
     "news": {
       "lastStarted": "2026-12-26T00:24:24.962193+00:00",
@@ -43,8 +43,8 @@
       "lastChanged": "2026-12-24T18:24:27.794352+00:00"
     },
     "videos": {
-      "lastStarted": "2026-12-26T04:24:56.099910+00:00",
-      "lastAttempt": "2026-12-26T04:24:59.197908+00:00",
+      "lastStarted": "2026-12-26T05:24:43.839377+00:00",
+      "lastAttempt": "2026-12-26T05:24:47.273000+00:00",
       "status": "ok",
       "exitCode": 0,
       "changed": false,
@@ -52,25 +52,25 @@
         "message": "Official videos ww OK: 823 archived entries; Official videos nte OK: 328 archived entries; Official videos silver OK: 57 archived entries; Official videos azur OK: 76 archived entries"
       },
       "lastChanged": "2026-12-26T03:25:06.452212+00:00",
-      "lastSuccess": "2026-12-26T04:24:59.197908+00:00",
+      "lastSuccess": "2026-12-26T05:24:47.273000+00:00",
       "failedChannels": []
     },
     "azur": {
-      "lastStarted": "2026-12-26T04:24:27.415974+00:00",
-      "lastAttempt": "2026-12-26T04:24:40.928858+00:00",
+      "lastStarted": "2026-12-26T05:24:15.553570+00:00",
+      "lastAttempt": "2026-12-26T05:24:34.532486+00:00",
       "status": "ok",
       "exitCode": 0,
       "changed": false,
-      "lastSuccess": "2026-12-26T04:24:40.928858+00:00",
+      "lastSuccess": "2026-12-26T05:24:34.532486+00:00",
       "lastChanged": "2026-12-24T10:24:45.987894+00:00"
     },
     "ww": {
-      "lastStarted": "2026-12-26T03:24:34.896586+00:00",
-      "lastAttempt": "2026-12-26T03:24:46.961249+00:00",
+      "lastStarted": "2026-12-26T05:24:15.552885+00:00",
+      "lastAttempt": "2026-12-26T05:24:33.355808+00:00",
       "status": "partial",
       "exitCode": 0,
       "changed": true,
-      "lastChanged": "2026-12-26T03:24:46.961249+00:00",
+      "lastChanged": "2026-12-26T05:24:33.355808+00:00",
       "lastSuccess": "2026-12-23T12:24:30.660509+00:00"
     }
   },
@@ -85,16 +85,16 @@
       "2026-12-22": 330,
       "2026-12-23": 316,
       "2026-12-24": 317,
-      "2026-12-25": 277
+      "2026-12-25": 290
     },
     "lastRunUnits": 13,
-    "lastRunAt": "2026-12-26T04:24:59.197908+00:00",
+    "lastRunAt": "2026-12-26T05:24:47.273000+00:00",
     "limit": 10000
   },
   "retry": {
     "ww": {
-      "failures": 35,
-      "next": "2026-12-26T05:23:00+00:00"
+      "failures": 36,
+      "next": "2026-12-26T07:23:00+00:00"
     }
   }
 }
