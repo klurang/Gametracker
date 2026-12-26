@@ -1020,7 +1020,23 @@ html[data-theme=light] .taskBand[data-group=event]{--accent:#c94170}
 .overviewProgress .overviewTask{margin:9px 0}
 .overviewTask svg{width:16px;height:16px;color:#988fff}
 .overviewTask:first-child svg{color:#ffbb52}
-.overviewTask:last-child svg{color:#52c8ac}
+.overviewTask:nth-child(3) svg{color:#52c8ac}
+.overviewTask:nth-child(4) svg{color:#f18ead}
+.overviewProgress .overviewBody{display:grid;grid-template-rows:repeat(4,minmax(30px,1fr));align-items:center}
+.overviewProgress .overviewTask{margin:0}
+.overviewProgress .progress{margin-top:4px;height:5px}
+@media(min-width:901px){
+ .overviewRight>.overviewProgress{container:tasksummary / size}
+ @container tasksummary (max-height:214px){
+  .overviewProgress .sectionhead{margin-bottom:3px}
+  .overviewProgress .progressGames{padding:0 0 4px}
+  #main .overviewProgress .progressGames .sideIcon{width:32px;height:32px;flex-basis:32px}
+  .overviewProgress .overviewTask .line{font-size:12px;line-height:16px}
+  .overviewProgress .progress{margin-top:2px;height:4px}
+  .overviewProgress .overviewBody{grid-template-rows:repeat(4,minmax(25px,1fr))}
+ }
+}
+@media(max-width:900px){.overviewProgress .overviewBody{min-height:156px}}
 .taskMatrix .taskBand .taskLine{grid-template-columns:minmax(0,1fr) 28px auto;user-select:none;-webkit-user-select:none}
 .taskLine .taskCheck .taskname{-webkit-touch-callout:none;cursor:grab;touch-action:none;flex:0 1 auto}
 .heldTask .taskCheck .taskname{cursor:grabbing}
@@ -1224,12 +1240,13 @@ const pickupOfficialX=Object.freeze({nte:'https://x.com/NTE_KO',silver:'https://
 function eventBanner(e,mode,homePickup=false,upcomingPickup=false){if(!['pickup','event'].includes(e.type))return '';let u=bannerUrl(e);if(!u)return '';let img=`<img class="scheduleBanner scheduleBanner-${mode}" src="${esc(u)}" alt="${esc(e.title)} 배너" decoding="async" ${e.type==='event'?`onload="this.classList.toggle('portraitEventBanner',this.naturalHeight>this.naturalWidth)"`:''} onerror="this.closest('.scheduleBannerWrap').hidden=true">`;if(homePickup&&e.type==='pickup')return `<a class="scheduleBannerWrap scheduleBannerWrap-${mode}" href="#pickup" data-pickup-id="${esc(e.id)}" data-pickup-game="${esc(e.game)}" onclick="event.preventDefault();openPickupFromHome(this.dataset.pickupId,this.dataset.pickupGame)" title="${esc(e.title)} · 픽업 일정으로 이동">${img}</a>`;let officialX=upcomingPickup&&mode==='list'&&e.type==='pickup'&&Object.hasOwn(pickupOfficialX,e.game)?pickupOfficialX[e.game]:'';let link=officialX||(/^https?:\/\//i.test(e.url||'')?e.url:u);return `<a class="scheduleBannerWrap scheduleBannerWrap-${mode}" href="${esc(link)}" target="_blank" rel="noopener noreferrer" title="${esc(e.title)} · ${officialX?'공식 X 열기':'출처 열기'}">${img}</a>`;}
 function homeSlide(type,items){if(type==='pickup')items=state.events.filter(e=>state.selected.includes(e.game)&&overviewPickupActive(e)).sort(pickupOrder);let title=type==='pickup'?'픽업 일정':'이벤트',n=items.length,i=n?((homeSlides[type]||0)%n):0,e=items[i];return `<section class="panel overviewSlide ${type==='event'?'overviewEvent':''}" data-slide-type="${type}" data-slide-count="${n}"><div class="sectionhead"><h2>${title}</h2>${n?`<div class="right slideControls"><button aria-label="이전 ${title}" onclick="moveHomeSlide('${type}',-1,${n})" ${n<2?'disabled':''}>‹</button><small>${i+1} / ${n}</small><button aria-label="다음 ${title}" onclick="moveHomeSlide('${type}',1,${n})" ${n<2?'disabled':''}>›</button></div>`:''}</div><div class="overviewBody">${e?`${type==='event'?eventBanner(e,'slide'): ''}<div class="slideDetails">${type==='event'?`<div class="slideGame">${sideIcon(game(e.game))}<span>${esc(game(e.game).name)}</span></div>`:''}${type==='pickup'?eventBanner(e,'slide'):''}<div class="slideTitleLine"><div class="slideTitle">${/^https?:\/\//i.test(e.url||'')?`<a class="slideTitleLink" href="${esc(e.url)}" target="_blank" rel="noopener noreferrer">${esc(e.title)}</a>`:esc(e.title)}</div>${type==='pickup'?pickupKindTag(e):''}</div><div class="${type==='pickup'?'homePickupFooter':''}"><div class="slideMeta">${e.start?pickupStartText(e):''}${e.start&&(e.end||['pickup','event'].includes(e.type))?' ~ ':''}${e.end?pickupEndText(e):['pickup','event'].includes(e.type)?'미정':''}</div>${type==='pickup'?`<div class="slideGame">${sideIcon(game(e.game))}<span>${esc(game(e.game).name)}</span></div>`:''}</div>${type==='event'?`<div class="slideMeta">${e.start&&localK(e.start)>Date.now()?'예정 · '+remaining(e.start):'진행 중'+(e.end?' · '+scheduleRemaining(e):'')}</div>`:''}${type!=='pickup'&&e.note?`<div class="muted">${esc(e.note)}</div>`:''}</div>`:`<div class="empty">등록된 ${type==='pickup'?'픽업':'이벤트'}가 없습니다.</div>`}</div></section>`}
 let progressGame='',taskDrag=null;
-function homeProgress(items){
+function homeProgress(){
  const games=selectedGames();
  if(!games.length)return '<div class="empty">MY GAMES에서 게임을 추가하세요.</div>';
  const gameId=games.some(g=>g.id===progressGame)?progressGame:games[0].id;
+ const items=tasksForGame(gameId).filter(activeTask);
  return `<div class="progressGames">${games.map(g=>`<button type="button" title="${esc(g.name)}" aria-label="${esc(g.name)}" aria-pressed="${g.id===gameId}" data-progress-game="${esc(g.id)}" onclick="selectProgressGame(this)">${sideIcon(g)}</button>`).join('')}</div>
- <div class="overviewBody">${['daily','weekly','season'].map(group=>{
+ <div class="overviewBody">${['daily','weekly','season','event'].map(group=>{
  const a=items.filter(t=>t.game===gameId&&taskGroup(t)===group),n=a.filter(done).length;
  return `<div class="overviewTask"><div class="line"><span>${taskSymbol(group)}${taskGroups[group]}</span><small>${n}/${a.length}</small></div><div class="progress"><i data-meter="home-${group}" style="width:${a.length?n/a.length*100:0}%"></i></div></div>`
  }).join('')}</div>`
@@ -1240,7 +1257,7 @@ function selectProgressGame(btn){
  const before=readMeters();
  const section=btn.closest('.overviewProgress');
  section.querySelector('.overviewBody').remove();
- bar.outerHTML=homeProgress(state.tasks.filter(activeTask));
+ bar.outerHTML=homeProgress();
  section.querySelector('.progressGames').scrollLeft=offset;
  animateMeters(before);
 }
@@ -1354,7 +1371,7 @@ function finishTaskDrag(e){
 }
 for(const ev of ['pointerup','pointercancel','lostpointercapture'])document.addEventListener(ev,finishTaskDrag);
 
-function home(){if(filter!=='all')return compactGameHome();let now=Date.now(),ts=state.tasks.filter(t=>visible(t.game)&&activeTask(t)),es=state.events.filter(e=>visible(e.game)),valid=e=>!e.done&&(!e.end||scheduleEnd(e)>now),ordered=items=>items.sort((a,b)=>Number(!!a.start&&localK(a.start)>now)-Number(!!b.start&&localK(b.start)>now)||(a.end||a.start||'9999').localeCompare(b.end||b.start||'9999')),broadcast=es.filter(e=>e.type==='broadcast'&&e.start&&localK(e.start)>now).sort((a,b)=>a.start.localeCompare(b.start));return `<div class="overviewGrid"><section class="panel overviewCalendar">${calendar()}</section><div class="overviewRight">${homeSlide('pickup',overviewSlideItems('pickup',now))}<section class="panel overviewBroadcast"><h2>예정된 방송</h2><div class="overviewBody">${broadcast.map(e=>`<div class="overviewBroadcastRow">${sideIcon(game(e.game))}<div><strong>${esc(e.title)}<br>${esc(e.release)}</strong><small>${esc(game(e.game).name)} · ${fmt(e.start)}</small></div><small>${remaining(e.start)}</small></div>`).join('')||'<div class="empty">예정된 방송이 없습니다.</div>'}</div></section><section class="panel overviewProgress"><div class="sectionhead"><h2>숙제 진행률</h2></div>${homeProgress(ts)}</section></div><div class="overviewLower">${newsPanel()}</div></div>`}
+function home(){if(filter!=='all')return compactGameHome();let now=Date.now(),es=state.events.filter(e=>visible(e.game)),valid=e=>!e.done&&(!e.end||scheduleEnd(e)>now),ordered=items=>items.sort((a,b)=>Number(!!a.start&&localK(a.start)>now)-Number(!!b.start&&localK(b.start)>now)||(a.end||a.start||'9999').localeCompare(b.end||b.start||'9999')),broadcast=es.filter(e=>e.type==='broadcast'&&e.start&&localK(e.start)>now).sort((a,b)=>a.start.localeCompare(b.start));return `<div class="overviewGrid"><section class="panel overviewCalendar">${calendar()}</section><div class="overviewRight">${homeSlide('pickup',overviewSlideItems('pickup',now))}<section class="panel overviewBroadcast"><h2>예정된 방송</h2><div class="overviewBody">${broadcast.map(e=>`<div class="overviewBroadcastRow">${sideIcon(game(e.game))}<div><strong>${esc(e.title)}<br>${esc(e.release)}</strong><small>${esc(game(e.game).name)} · ${fmt(e.start)}</small></div><small>${remaining(e.start)}</small></div>`).join('')||'<div class="empty">예정된 방송이 없습니다.</div>'}</div></section><section class="panel overviewProgress"><div class="sectionhead"><h2>숙제 진행률</h2></div>${homeProgress()}</section></div><div class="overviewLower">${newsPanel()}</div></div>`}
 const gameTypeChoices={update:'버전 업데이트',broadcast:'공식 방송',video:'공식 영상',event:'이벤트 일정',pickup:'픽업 일정',code:'리딤코드'};
 const gameTypeColors={update:'#9395ff',pickup:'#e6a657',event:'#56b89b',code:'#da83ac',broadcast:'#65a9e8',video:'#e34d4d',memo:'#8c9db3'};
 const pickupKindChoices={new:'신규',rerun:'복각',collab:'콜라보'};
