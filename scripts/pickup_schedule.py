@@ -259,7 +259,17 @@ def main():
         missing=wanted-docs.keys()
         if missing:raise ValueError('Missing schedule files: '+', '.join(str(paths[g]) for g in sorted(missing)))
         print('Pickup init verified:',','.join(sorted(wanted)))
-        targets={g:'init|'+g for g in sorted(wanted) if 'init|'+g not in state['attempts']}
+        # Only a new, explicitly targeted manual dispatch can retry a failed init.
+        for g in sorted(wanted):
+            key='init|'+g
+            past=state['attempts'].get(key,{})
+            if past.get('ok') or g in state['ready']:
+                print('Pickup init already verified',g)
+                continue
+            if past and (raw!=g or past.get('count',0)>=2):
+                print('::warning::Pickup init skipped (individual recovery only, at most two attempts)',g)
+                continue
+            targets[g]=key
     elif safe and env.get('GITHUB_EVENT_NAME')=='schedule' and env.get('GT_CRON')==TICK and env.get('GT_AUTO')=='true' and env.get('GT_PAGE_ALLOWED')=='true':
         import collect_videos as videos
         cache=videos.cache_read()
@@ -279,6 +289,18 @@ def main():
         if env.get('GT_PAGE_ALLOWED')!='true':raise RuntimeError('Browser collection disabled: verify page visit permission first')
         batch(state,docs,targets,now,reserve,pickup_page.capture)
     else:print('Pickup schedule: no external request')
+    details=[]
+    for game in targets:
+        for e in docs[game]['events']:
+            if e.get('type')!='pickup' or not e.get('untilUpdate') or not e.get('start'):continue
+            if e['start'][:10]>now.date().isoformat() or (e.get('end') and e['end'][:10]<now.date().isoformat()):continue
+            end=tags.gg_dates(e).get('end')
+            label=game+' · '+str(e['title']).replace('\n',' ').replace('\r',' ')
+            if end:
+                details.append(label+' · 픽업지지 종료일 '+end.replace('T',' '))
+            else:
+                details.append(label+' · 픽업지지 종료일 미확인')
+                print('::warning title=픽업 종료일 미확인::'+label.replace('%','%25'))
     summary=env.get('GITHUB_STEP_SUMMARY')
     if summary:
         with open(summary,'a',encoding='utf8') as f:
@@ -290,6 +312,7 @@ def main():
             for game,key in targets.items():
                 attempt=state['attempts'][key]
                 print(f"- {game} · {attempt['count']}회차 · "+('일정 확인' if attempt.get('ok') else '일정 미확인'),file=f)
+            for detail in details:print('- '+detail,file=f)
     remember(state,docs)
     review(state,docs,summary,now.date())
     if not STATE.exists() or state!=read(STATE):save(STATE,state)
