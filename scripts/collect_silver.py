@@ -4,6 +4,7 @@ from html.parser import HTMLParser
 import xml.etree.ElementTree as ET
 from urllib.error import HTTPError, URLError
 from pathlib import Path
+import silver_chart as sc
 import version_calendar as vc
 from event_rules import mark_attendance
 import schedule_time as st
@@ -15,9 +16,9 @@ CACHE_TTL=6*3600
 def load_cache():
  try:
   cache=json.loads(CACHE_PATH.read_text())
-  if cache.get('schema')==3 and all(isinstance(cache.get(k),dict) for k in ('cards','details','ocr')):return cache
+  if cache.get('schema')==4 and all(isinstance(cache.get(k),dict) for k in ('cards','details','ocr')):return cache
  except (OSError,ValueError,AttributeError):pass
- return {'schema':3,'cards':{},'details':{},'ocr':{}}
+ return {'schema':4,'cards':{},'details':{},'ocr':{}}
 def fresh(record,now=None):
  try:return 0<=(time.time() if now is None else now)-record['checked']<CACHE_TTL
  except (KeyError,TypeError):return False
@@ -191,11 +192,25 @@ def attach_image(row,raw,url,article_images=()):
  return row
 
 ARTICLE_IMAGES_JS=r"""() => {
- const heading=[...document.querySelectorAll('h1,h2,h3,h4')].find(e=>/기간 한정|이벤트 안내|탐정의 지령|버전 일정표|특별 방송/.test(e.innerText||''));
+ const heading=[...document.querySelectorAll('h1,h2,h3,h4')].find(e=>/기간 한정|이벤트 안내|탐정의 지령|버전 일정표|특별 방송|업데이트|패치 노트/.test(e.innerText||''));
  let root=document.querySelector('article');
  if(!root && heading){let p=heading.parentElement; for(let i=0;p&&i<6;i++,p=p.parentElement){if(p===document.body||p.querySelector('nav,footer'))break;if(p.querySelector('img') && (p.innerText||'').length>50){root=p;break;}}}
  if(!root)return [];
- return [...root.querySelectorAll('img')].map(e=>({src:e.currentSrc||e.getAttribute('data-src')||e.src||'',label:[e.alt,e.title,e.getAttribute('aria-label')].filter(Boolean).join(' '),w:e.naturalWidth||0,h:e.naturalHeight||0})).filter(e=>e.src).slice(0,20);
+ const out=[];
+ const walker=document.createTreeWalker(root,NodeFilter.SHOW_ELEMENT|NodeFilter.SHOW_TEXT);
+ let context='';
+ while(walker.nextNode()){
+  const e=walker.currentNode;
+  if(e.nodeType===3){
+   const t=e.textContent.trim();
+   if(/[「【\[]/.test(t)&&!/이벤트 기간|오픈 기간/.test(t))context=t.slice(0,100);
+  }else if(e.tagName==='IMG'){
+   const src=e.currentSrc||e.getAttribute('data-src')||e.src||'';
+   if(src)out.push({src,label:[e.alt,e.title].filter(Boolean).join(' '),context,w:e.naturalWidth,h:e.naturalHeight});
+   context='';
+  }
+ }
+ return out.slice(0,50);
 }"""
 
 def parse(text,url,raw='',article_images=()):
@@ -206,10 +221,37 @@ def parse(text,url,raw='',article_images=()):
  formal={(r['type'],r['title'],r['start'][:10]) for r in rows if not r.get('preview')}
  return [attach_image(r,raw,url,article_images if len(rows)==1 else ()) for r in rows if not r.get('preview') or (r['type'],r['title'],r['start'][:10]) not in formal]
 
+def notice_events(text,url,images,thumbnail,update,day):
+ rows=[];hints=[]
+ blocks=list(sc.sections(text))
+ for name,heading,*lines in blocks:
+  if not sc.allowed({'title':heading}):continue
+  body='\n'.join(lines)
+  body=re.sub(r'(?m)^[◆◇\s]*(?:이벤트|오픈)\s*기간\s*[:：]', '[이벤트 기간] ',body)
+  part=parse_original('「'+name+'」 이벤트 안내\n'+body,url)
+  matching=[im for im in images if im.get('src') and im.get('w',0)>=400 and im.get('h',0)>=160 and
+            (sc.norm(name) in sc.norm(im.get('label','')) or sc.norm(name) in sc.norm(im.get('context','')))]
+  pic=image_url(matching[0]['src'],url) if len(matching)==1 else ''
+  kind='official-section'
+  if not update and len(blocks)==1 and thumbnail:pic=thumbnail;kind='official-card'
+  if pic and not part and day:hints.append(dict(name=name,image=pic,url=url,kind=kind,day=day))
+  for row in part:
+   if not sc.allowed(row):continue
+   if pic:row.update(image=pic,imageKind=kind,imageSource=url)
+   if update:row['updateSection']=True
+   rows.append(row)
+ return rows,hints
+
 def merge(prior,row):
  if row.get("preview") and prior and not prior.get("preview"):return prior
+ if prior and row.get('chartPending'):return prior
+ if prior and row.get('updateSection') and not prior.get('chartPending') and not prior.get('updateSection') and prior.get('end'):
+  if row.get('image') and not prior.get('image'):return {**prior,**{k:row[k] for k in ('image','imageKind','imageSource')}}
+  return prior
  row=tags.reconcile(prior,row)
  result={**prior,**row}
+ if not row.get('chartPending'):result.pop('chartPending',None)
+ if not row.get('updateSection'):result.pop('updateSection',None)
  if prior.get('image') and (not row.get('image') or (prior.get('imageKind')=='official-card' and row.get('imageKind')!='official-card')):
   for key in ('image','imageSource','imageKind'):
    if key in prior:result[key]=prior[key]
@@ -325,7 +367,7 @@ def direct_discovery(cache):
     raise ValueError('invalid or duplicate list card')
    seen.add((category,i))
    if str(item.get('is_draft','0'))=='1':continue
-   if category!='events' and not re.search(r'픽업|공연|이벤트|버전|방송|프리뷰|출시|점검|지령|독백',title):continue
+   if category!='events' and not re.search(r'픽업|공연|이벤트|버전|방송|프리뷰|출시|점검|지령|독백|업데이트|패치\s*노트',title):continue
    if i in selected:continue
    dt.date.fromisoformat(date)
    thumb=image_url(item['banner_img'],BASE)
@@ -340,7 +382,7 @@ def direct_discovery(cache):
   previous=cache['cards'].get(key,{})
   if previous.get('id')!=i or not fresh(previous):
    cache['details'].pop(i,None)
-   cache['cards'][key]={'id':i,'title':title,'checked':time.time()}
+   cache['cards'][key]={'id':i,'title':title,'date':date,'checked':time.time()}
   for old in [k for k,v in cache['cards'].items() if k!=key and v.get('id')==i]:
    del cache['cards'][old]
  print('Silver direct listing OK: notices=',len(selected),'ids=',sorted(selected,key=int),flush=True)
@@ -408,7 +450,7 @@ def click_discovery(deadline=None,cache=None):
        print('Silver category unavailable:',category,n,'discovery budget reached',flush=True);break
       if title in seen_titles:continue
       # Skip unrelated guidance in fallback lists, but retain actual event and broadcast notices.
-      if category!='이벤트' and not re.search(r'픽업|공연|이벤트|버전|방송|프리뷰|출시|점검|지령|독백',title):continue
+      if category!='이벤트' and not re.search(r'픽업|공연|이벤트|버전|방송|프리뷰|출시|점검|지령|독백|업데이트|패치\s*노트',title):continue
       try:
        if read_titles()!=titles:
         if load(category,n)!=titles:raise RuntimeError('category list changed')
@@ -434,7 +476,7 @@ def click_discovery(deadline=None,cache=None):
         found.update(hit)
         seen_titles.add(title)
         if date and len(hit)==1:
-         i=next(iter(hit)); cards[key]={'id':i,'title':title,'checked':time.time()}
+         i=next(iter(hit)); cards[key]={'id':i,'title':title,'date':date,'checked':time.time()}
          # New/changed list fingerprint or periodic card refresh forces a fresh detail.
          cache['details'].pop(i,None)
         for i in hit:
@@ -513,19 +555,26 @@ def image_schedule_rows(images,url,cache=None):
  import subprocess,tempfile
  out=[]
  cache=cache if cache is not None else load_cache()
- for im in images[:2]:
+ for im in images[:6]:
   src=im.get('src',''); host=urllib.parse.urlparse(src).hostname
-  if src in (CHART_URL,EVENT_CHART) or host!='s.elementagames.com' or not src.startswith('https://'):continue
-  if im.get('w',0)<800 or im.get('h',0)<400:continue
+  if src==CHART_URL or host!='s.elementagames.com' or not src.startswith('https://'):continue
+  if 0<im.get('w',0)<700 or 0<im.get('h',0)<400:continue
   try:
    with urllib.request.urlopen(src,timeout=6) as r: data=r.read(12_000_001)
    if len(data)>12_000_000:continue
    key=hashlib.sha256(data+b'\0'+url.encode()+b'\0'+src.encode()).hexdigest()
    record=cache['ocr'].get(key,{})
-   if isinstance(record.get('rows'),list):
+   if record.get('rows') and (not record.get('review') or fresh(record)):
+    if record.get('review'):print('::warning::Silver image OCR review required',record['review'],url)
     rows=record['rows'];out.extend(rows)
     print('Silver image OCR cache hit:',len(rows),'source=',src,flush=True)
     if not rows:print('Silver image OCR review required: ambiguous layout or missing explicit dates',flush=True)
+    continue
+   result=sc.extract(data,src,url,entry)
+   if result is not None:
+    rows,review=result
+    out.extend(rows)
+    cache['ocr'][key]={'checked':time.time(),'rows':rows,'review':review}
     continue
    with tempfile.TemporaryDirectory() as td:
     f=Path(td)/'chart';f.write_bytes(data)
@@ -542,7 +591,7 @@ def image_schedule_rows(images,url,cache=None):
     cache['ocr'][key]={'checked':time.time(),'rows':rows}
     print('Silver image OCR auto accepted:',len(rows),'source=',src,flush=True)
     if not rows:print('Silver image OCR review required: ambiguous layout or missing explicit dates',flush=True)
-  except Exception as exc:print('Silver image OCR unavailable:',str(exc)[:120],flush=True)
+  except Exception as exc:print('::warning::Silver image OCR unavailable:',src,str(exc)[:120],flush=True)
  return out
 
 def official_broadcast_rows(text,url,raw=''):
@@ -572,7 +621,7 @@ def official_broadcast_rows(text,url,raw=''):
 def main():
  started=time.monotonic()
  old=json.loads(DATA.read_text()); events={e['id']:dict(e) for e in old['events']}; ids={'258','306','282','244','230','210'}; discovered=set(); thumbnails={}; errors=0; parsed=0
- cache=load_cache(); reviewed_chart(events)
+ cache=load_cache(); reviewed_chart(events); hints=[]
  def stage(label):
   print(f'Silver timing {label}: {time.monotonic()-started:.1f}s elapsed',flush=True)
  def apply_rows(rows):
@@ -581,6 +630,7 @@ def main():
    row=dict(row)
    if row['type']=='pickup':
     prior=tags.previous_round_item(events.values(),row) or {}
+   elif row['type']=='event':prior=sc.match(events.values(),row)
    else:prior=next((e for e in events.values() if e.get('type')==row['type'] and e.get('title')==row['title'] and e.get('start','')[:10]==row['start'][:10]),{})
    if prior:row['id']=prior['id']
    events[row['id']]=merge(prior,row);parsed+=1
@@ -596,7 +646,7 @@ def main():
   for i in ordered:
    record=cache['details'].get(i,{})
    if record.get('releaseChecked') and fresh(record) and isinstance(record.get('rows'),list) and (record.get('scopedTags') or not any(r.get('type')=='pickup' and r.get('preview') for r in record['rows'])):
-    apply_rows(record['rows']);print('Silver detail cache hit:',i,'rows=',len(record['rows']),flush=True)
+    hints.extend(record.get('hints',[]));apply_rows(record['rows']);print('Silver detail cache hit:',i,'rows=',len(record['rows']),flush=True)
    else:pending.append(BASE+'newsDetail?id='+i)
   for url,text,raw,images in rendered_pages(pending) if pending else ():
    if time.monotonic()-started>245:
@@ -606,16 +656,28 @@ def main():
    titles=[v.get('title','') for v in cache['cards'].values() if v.get('id')==detail_id]
    title=next((s for s in titles if vc.kind(s)),None) or vc.heading(text)
    vc.offer('silver',title,text,url,[i.get('src','') for i in images])
+   update=bool(re.search(r'업데이트|패치\s*노트|점검', ' '.join(titles) or title or '')) and not any('이벤트 안내' in t for t in titles)
+   day=next((v['date'] for v in cache['cards'].values() if v.get('id')==detail_id and v.get('date')),None) or next((m[0] for m in re.finditer(r'20\d\d-\d\d-\d\d',text[:500])),None)
+   sections,extra_hints=notice_events(text,url,images,thumbnails.get(detail_id),update,day)
+   hints.extend(extra_hints)
+   if update or len(list(sc.sections(text)))>1:
+    rows=[r for r in rows if r['type']!='event']+sections
+   else:
+    rows.extend(r for r in sections if not any(x['id']==r['id'] for x in rows))
+   rows=[r for r in rows if r['type']!='event' or not re.search('스토리|중대사건|개인의뢰|퀘스트',sc.norm(r['title']))]
    schedule_rows=[r for r in rows if r['type'] in ('pickup','event') and not r.get('preview')]
-   if len(schedule_rows)==1 and thumbnails.get(detail_id):
+   if not update and len(schedule_rows)==1 and thumbnails.get(detail_id) and len(list(sc.sections(text)))<=1:
     original=schedule_rows[0]; rows=[card_banner(r,thumbnails[detail_id],url) if r is original else r for r in rows]
    extra=official_broadcast_rows(text,url,raw)
    rows.extend(r for r in extra if not any(x["id"]==r["id"] for x in rows))
    # If OCR is necessary, run it even if the discovery consumed time; don't cache
    # a chart whose OCR was skipped or failed. Time limits still apply.
-   chart=bool(images and '버전 일정표' in text)
+   chart=url==CHART_NOTICE or bool(re.search(r'버전\s*일정표',text+' '+' '.join(titles)))
+   if url==CHART_NOTICE and not any(im.get('src')==EVENT_CHART for im in images):
+    images=[{'src':EVENT_CHART}]+list(images)
    if chart and time.monotonic()-started<210:
     rows.extend(image_schedule_rows(images,url,cache))
+    if not any(r.get('chartPending') for r in rows):print('::warning::Silver image OCR review required: no limited events',url)
    if images and (rows or re.search('버전 일정표|특별 방송',text)):
     print('Silver article image candidates:',url, json.dumps(images,ensure_ascii=False)[:1800],flush=True)
    print('Silver browser detail:',url,'parsed=',len(rows),flush=True)
@@ -624,11 +686,13 @@ def main():
    # from its own list card and appears as a full line in the loaded article.
    known_titles={v.get('title') for v in cache['cards'].values() if v.get('id')==detail_id and fresh(v)}
    verified_title=bool(known_titles & {line.strip() for line in text.splitlines() if line.strip()}) and len(text)>500
-   known_chart=chart and all(im.get('src') in (CHART_URL,EVENT_CHART) for im in images)
-   if detail_id and ((rows or verified_title) and not chart or known_chart):
-    cache['details'][detail_id]={'checked':time.time(),'rows':rows,'scopedTags':True,'releaseChecked':True}
+   known_chart=chart and any(r.get('chartPending') for r in rows) and not any(v.get('review') and any(r in rows for r in v['rows']) for v in cache['ocr'].values())
+   if detail_id and ((rows or verified_title or extra_hints) and not chart or known_chart):
+    cache['details'][detail_id]={'checked':time.time(),'rows':rows,'hints':extra_hints,'scopedTags':True,'releaseChecked':True}
  except Exception as exc:
   print('Silver browser detail unavailable:',str(exc).splitlines()[0][:200]);errors+=1
+ sc.enrich(events.values(),hints)
+ print('Silver pending chart events:',[(e['title'],e['start']) for e in events.values() if e.get('chartPending')])
  stage('details')
  try:save_cache(cache)
  except OSError as exc:print('Silver cache write unavailable:',str(exc)[:120],flush=True)
@@ -694,6 +758,15 @@ def test():
  assert attach_image(event,'',BASE,[{'src':'/portrait.jpg','w':400,'h':1600}])['image'].endswith('portrait.jpg')
  assert parse('「테스트」 이벤트 안내\n[이벤트 기간]\n2026/12/14 12:00 ~ 별도 안내 시 (KST)',BASE)[0]['end']==''
  assert not parse('「테스트」 이벤트 안내\n[이벤트 기간]\n2026/12/14 12:00 ~ 상시',BASE)
+ rows,hints=notice_events('「테스트 대회」 이벤트 안내\n[이벤트 기간]\n2027/3/1 10:00 ~ 2027/3/5 11:59 (KST)\n이벤트 「봄 축제」\n이벤트 기간: 2027/3/4 10:00 ~ 2027/3/6 11:59 (KST)',BASE,[dict(src='/spring.jpg',context='이벤트 「봄 축제」',w=900,h=500)],'ignore',True,'')
+ assert len(rows)==2 and 'image' not in rows[0] and rows[1]['image'].endswith('spring.jpg')
+ earlier=entry('event','봄 축제','2027-02-12','',BASE,chartPending=True)
+ later=entry('event','봄 축제','2027-03-03','',BASE,chartPending=True)
+ assert not sc.match([earlier],later) and sc.match([earlier,later],rows[1])==later
+ updated=merge(later,dict(rows[1],id=later['id']))
+ assert not updated.get('chartPending') and merge(updated,later)==updated and updated['end']=='2027-03-06T11:59'
+ assert sc.date_near('0102',dt.date(2026,12,28),10)==dt.date(2027,1,2)
+ assert not any(sc.allowed(mark_attendance(entry('event',n,'','',''),n)) for n in ('개막 출석','시즌 패스','중대 사건'))
  print('Silver v1.19 parser, preview, broadcast, image and merge fixtures OK')
 if __name__=='__main__':
  if '--test' in sys.argv:test()
