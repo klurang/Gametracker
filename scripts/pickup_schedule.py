@@ -49,7 +49,11 @@ def apply_cards(cards,docs,targets,today):
                          and (not e.get('end') or e['end'][:10]>=today.isoformat() or abs((dt.date.fromisoformat(e['end'][:10])-dt.date.fromisoformat(start[:10])).days)<=3)]
                 if len(matches)==1:
                     e=matches[0]
-                    tags.prefer(e,dict(tags.gg_dates(e),end=start))
+                    dates=tags.gg_dates(e)
+                    if len(start)>10 or dates.get('end','')[:10]!=start:
+                        dates['end']=start
+                    tags.prefer(e,dates)
+                    e.pop('versionEndKind',None)
                     if g!='endfield' or not isinstance(targets,dict) or not targets[g].startswith(g+'|'):valid.add(g)
                 continue
             row=dict(key,start=start,end='',preview=True,source='pickupgg',code='',note='',done=False,
@@ -145,7 +149,17 @@ def batch(state,docs,targets,now,commit,request):
     Path('pickup-view.json').write_text(json.dumps(cards,ensure_ascii=False))
     valid=apply_cards(cards,docs,targets,now.date())
     for game,key in targets.items():
+        # A planned row alone cannot verify a pending, maintenance-bound end.
+        missing=[e for e in docs[game]['events'] if e.get('type')=='pickup'
+                 and e.get('untilUpdate') and e.get('start') and e['start'][:10]<=now.date().isoformat()
+                 and (not e.get('end') or e['end'][:10]>=now.date().isoformat())
+                 and not tags.gg_dates(e).get('end')]
+        if missing and game in valid:
+            state['attempts'][key]['partial']=True
+            print('::warning::Pickup schedule incomplete',game,'missing running ends',len(missing))
+            continue
         if game in valid:
+            state['attempts'][key].pop('partial',None)
             state['attempts'][key]['ok']=True
             state['ready'].setdefault(game,now.isoformat())
         else:print('::warning::No verified schedule for',game)
@@ -311,7 +325,7 @@ def main():
             if not targets:print('- 이번 실행에서 조회 요청 없음',file=f)
             for game,key in targets.items():
                 attempt=state['attempts'][key]
-                print(f"- {game} · {attempt['count']}회차 · "+('일정 확인' if attempt.get('ok') else '일정 미확인'),file=f)
+                print(f"- {game} · {attempt['count']}회차 · "+('일정 확인' if attempt.get('ok') else '진행 중 종료일 누락' if attempt.get('partial') else '일정 미확인'),file=f)
             for detail in details:print('- '+detail,file=f)
     remember(state,docs)
     review(state,docs,summary,now.date())

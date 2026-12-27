@@ -5,16 +5,21 @@ import json
 from pathlib import Path
 
 READ = """() => Array.from(document.querySelectorAll('.ns-group')).flatMap(group=>{
- const first=group.querySelector('.ns-when')?.innerText||'';
+ const first=group.querySelector('.ns-when');
  return Array.from(group.querySelectorAll('.ns-row')).map(row=>{
  const info=row.querySelector('.ns-name');
+ const cell=row.querySelector('.ns-when');
+ const when=cell?.innerText?.trim()?cell:first;
+ const date=when?.innerText?.trim()||'';
+ const hints=[when?.title,when?.getAttribute('aria-label'),
+   ...Array.from(row.querySelectorAll('time,.ns-when [title],.ns-when [aria-label]')).flatMap(x=>[x.innerText,x.title,x.getAttribute('aria-label')])].filter(Boolean);
  return [row.querySelector('a[href^="/game/"]')?.getAttribute('href'),
- info?.querySelector('b')?.innerText, (row.querySelector('.ns-when')?.innerText||'').trim()||first,
+ info?.querySelector('b')?.innerText, date,
  (row.innerText||'').split(/\\s+/).includes('복각'), row.classList.contains('is-running'),
  row.classList.contains('is-forecast')||/해외 기준|미정|전반 예상|후반 예상/.test(info?.innerText||''),
  Array.from(row.querySelectorAll('*')).some(el=>[el.innerText,el.title,el.getAttribute('aria-label')].some(v=>v?.trim()==='무료'))
    || (row.innerText||'').split(/\\s+/).includes('무료'),
- row.querySelector('a[href^="/game/"] img')?.alt||row.querySelector('a[href^="/game/"]')?.title||''];
+ row.querySelector('a[href^="/game/"] img')?.alt||row.querySelector('a[href^="/game/"]')?.title||'',hints];
  });
 })"""
 
@@ -93,12 +98,25 @@ def capture():
 
 def day(text,today):
     if '오늘' in text:return today
-    m=re.search(r'(\d{1,2})/(\d{1,2})',text)
+    if '내일' in text:return today+dt.timedelta(days=1)
+    m=re.search(r'(?<!\d)(\d{1,2})\s*(?:/|월)\s*(\d{1,2})(?!\d)',text)
     if not m:return
     for year in (today.year,today.year+1):
         try:d=dt.date(year,int(m[1]),int(m[2]))
         except ValueError:continue
         if 0<=(d-today).days<=120:return d
+
+def clock(text):
+    if re.search(r'예상|미정|남음|카운트다운|\d+:\d+:\d+',text):return ''
+    times=set()
+    for m in re.finditer(r'(?<!\d)(오전|오후)?\s*([01]?\d|2[0-3])(?:\s*:\s*([0-5]\d)(?!\d)|시(?:\s*([0-5]?\d)분)?)',text):
+        mode,h,mm,minute=m.groups()
+        h=int(h)
+        if mode:
+            if not 1<=h<=12:continue
+            h=h%12+12*(mode=='오후')
+        times.add(f'{h:02d}:{int(mm or minute or 0):02d}')
+    return times.pop() if len(times)==1 else ''
 
 def parse(rows,games,today):
     out={g:[] for g in games}
@@ -114,9 +132,13 @@ def parse(rows,games,today):
         d=day(text,today)
         if not d:continue
         stamp=d.isoformat()
-        if '점검' not in text and '예상' not in text and '예정' not in text:
-            m=re.search(r'\b([01]?\d|2[0-3]):([0-5]\d)\b',text)
-            if m:stamp+='T'+m[1].zfill(2)+':'+m[2]
+        if not re.search('예상|미정|예정',text):
+            t=clock(text)
+            if not t and len(attrs)>2 and isinstance(attrs[2],list):
+                options={clock(h) for h in attrs[2] if isinstance(h,str) and day(h,today)==d}
+                options.discard('')
+                if len(options)==1:t=options.pop()
+            if t:stamp+='T'+t
         key=(g,name,running,stamp)
         if key in seen:
             if seen[key]!=rerun:raise ValueError('conflicting tags')
