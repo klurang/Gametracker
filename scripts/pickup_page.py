@@ -76,6 +76,49 @@ def extract(page):
     print('Pickup calendar planned',len(planned),'running',len(running))
     return planned+running
 
+def schedule_response(response):
+    from urllib.parse import urlsplit
+    u=urlsplit(response.url)
+    return (u.scheme=='https' and u.path.endswith('/rest/v1/events') and response.ok
+            and response.request.resource_type in ('fetch','xhr'))
+
+def add_end_times(cards,responses,today):
+    """Join only an already displayed running pickup to its own public calendar record."""
+    import unicodedata
+    def norm(s):
+        return re.sub(r'[\s·・\u200b\ufeff]','',unicodedata.normalize('NFKC',s)).casefold()
+    ends={}
+    for response in responses:
+        try:
+            events=response.json()
+        except Exception:
+            continue
+        if not isinstance(events,list):continue
+        for e in events:
+            if not isinstance(e,dict) or e.get('type') not in ('pickup','rerun'):continue
+            if e.get('category')!='pickup' or e.get('subtype')=='free' or e.get('is_forecast') or e.get('status')!='confirmed':continue
+            date=e.get('end_date') or ''
+            if not e.get('start_date') or not e['start_date']<=today.isoformat()<=date:continue
+            t=e.get('end_time') or ''
+            if not re.fullmatch(r'(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d)?',t):continue
+            if not isinstance(e.get('characters'),list):continue
+            for name in e['characters']:
+                if not isinstance(name,str):continue
+                key=('/game/'+str(e.get('game_id')),norm(name),date)
+                ends.setdefault(key,set()).add((e['start_date'],t[:5],'예상 종료' in (e.get('note') or '')))
+    hits=0
+    for row in cards:
+        if len(row)!=9 or not row[4] or row[5] or row[6] or not row[1]:continue
+        d=day(row[2],today)
+        if not d:continue
+        options=ends.get((row[0],norm(row[1]),d.isoformat()),set())
+        if len(options)!=1:continue
+        start,hm,estimated=next(iter(options))
+        row.append(dict(end=d.isoformat()+'T'+hm,estimated=estimated or '예상' in row[2]))
+        hits+=1
+    print('Pickup calendar matched end clocks:',hits)
+    return cards
+
 def capture():
     from playwright.sync_api import sync_playwright
     with sync_playwright() as pw:
@@ -88,9 +131,14 @@ def capture():
                     return r.abort()
                 return r.continue_()
             page.route('**/*',route)
+            responses=[]
+            page.on('response',lambda r:responses.append(r) if schedule_response(r) else None)
             res=page.goto('https://pickupgg.com/',wait_until='domcontentloaded',timeout=35000)
             if not res or res.status!=200:raise ValueError('calendar unavailable')
-            try:return extract(page)
+            try:
+                cards=extract(page)
+                from zoneinfo import ZoneInfo
+                return add_end_times(cards,responses,dt.datetime.now(ZoneInfo('Asia/Seoul')).date())
             finally:
                 if not Path('pickup-view.json').exists() and page.locator('.ns-row').count():
                     Path('pickup-view.json').write_text(json.dumps(page.evaluate(READ),ensure_ascii=False))
@@ -139,6 +187,9 @@ def parse(rows,games,today):
                 options.discard('')
                 if len(options)==1:t=options.pop()
             if t:stamp+='T'+t
+        if running and len(attrs)>3 and isinstance(attrs[3],dict):
+            end=attrs[3].get('end','')
+            if re.fullmatch(stamp[:10]+r'T(?:[01]\d|2[0-3]):[0-5]\d',end):stamp=end
         key=(g,name,running,stamp)
         if key in seen:
             if seen[key]!=rerun:raise ValueError('conflicting tags')

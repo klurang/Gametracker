@@ -39,6 +39,7 @@ import pickup_page
 def apply_cards(cards,docs,targets,today):
     parsed=pickup_page.parse(cards,{g:GAMES[g] for g in targets},today)
     valid=set()
+    estimates={(r[0],r[1],r[9]['end']) for r in cards if len(r)>9 and isinstance(r[9],dict) and r[9].get('estimated') and r[9].get('end')}
     for g,items in parsed.items():
         events=docs[g]['events']
         for name,start,rerun,running in sorted(items,key=lambda r:r[3]):
@@ -52,10 +53,13 @@ def apply_cards(cards,docs,targets,today):
                     dates=tags.gg_dates(e)
                     if len(start)>10 or dates.get('end','')[:10]!=start:
                         dates['end']=start
+                        if ('/game/'+GAMES[g],name,start) in estimates:e['ggEndEstimated']=True
+                        else:e.pop('ggEndEstimated',None)
                     tags.prefer(e,dates)
                     e.pop('versionEndKind',None)
                     if g!='endfield' or not isinstance(targets,dict) or not targets[g].startswith(g+'|'):valid.add(g)
                 continue
+            if isinstance(targets,dict) and targets[g].startswith('repair|'):continue
             row=dict(key,start=start,end='',preview=True,source='pickupgg',code='',note='',done=False,
                 url='https://pickupgg.com/game/'+GAMES[g],pickupKind='rerun' if rerun else 'new',pickupKindSource='pickupgg')
             row['id']=g+'-'+hashlib.sha256('|'.join((*tags.identity(row),start[:10])).encode()).hexdigest()[:20]
@@ -139,11 +143,32 @@ def remember(state,docs):
             if tags.identity(e)[1] in saved.get(game,[]) and e.get('pickupKind')!='collab':
                 e.update(pickupKind='collab',pickupKindSource='collab-memory')
 
+def active(rows,today):
+    day=today.isoformat()
+    for e in rows:
+        if e.get('type')!='pickup' or not e.get('start') or e['start'][:10]>day:continue
+        if e.get('end') and e['end'][:10]<day:continue
+        yield e
+
+def pending_ends(doc,today):
+    for e in active(doc['events'],today):
+        if not e.get('id') or len(e.get('end') or '')>10:continue
+        if (today-dt.date.fromisoformat(e['start'][:10])).days<=60:
+            yield e['game']+'|'+e['id']+'|'+e['start'][:10]
+
 def batch(state,docs,targets,now,commit,request):
     if not targets:return
     for key in targets.values():
         entry=state['attempts'].setdefault(key,{'count':0})
         entry.update(count=entry['count']+1,at=now.isoformat())
+        entry.pop('ok',None)
+        entry.pop('partial',None)
+    # Reserve once per active round, even on a timeout. A manual refresh
+    # remains possible. Do not create any additional Actions runs.
+    checks=state.setdefault('endChecks',{})
+    for game in targets:
+        for token in pending_ends(docs[game],now.date()):checks[token]=now.date().isoformat()
+    state['endChecks']={k:v for k,v in checks.items() if v>=(now.date()-dt.timedelta(days=90)).isoformat()}
     commit(state)
     cards=request()
     Path('pickup-view.json').write_text(json.dumps(cards,ensure_ascii=False))
@@ -151,7 +176,7 @@ def batch(state,docs,targets,now,commit,request):
     for game,key in targets.items():
         # A planned row alone cannot verify a pending, maintenance-bound end.
         missing=[e for e in docs[game]['events'] if e.get('type')=='pickup'
-                 and e.get('untilUpdate') and e.get('start') and e['start'][:10]<=now.date().isoformat()
+                 and (e.get('untilUpdate') or len(e.get('end') or '')<=10) and e.get('start') and e['start'][:10]<=now.date().isoformat()
                  and (not e.get('end') or e['end'][:10]>=now.date().isoformat())
                  and not tags.gg_dates(e).get('end')]
         if missing and game in valid:
@@ -273,17 +298,14 @@ def main():
         missing=wanted-docs.keys()
         if missing:raise ValueError('Missing schedule files: '+', '.join(str(paths[g]) for g in sorted(missing)))
         print('Pickup init verified:',','.join(sorted(wanted)))
-        # Only a new, explicitly targeted manual dispatch can retry a failed init.
-        for g in sorted(wanted):
-            key='init|'+g
-            past=state['attempts'].get(key,{})
-            if past.get('ok') or g in state['ready']:
-                print('Pickup init already verified',g)
-                continue
-            if past and (raw!=g or past.get('count',0)>=2):
-                print('::warning::Pickup init skipped (individual recovery only, at most two attempts)',g)
-                continue
-            targets[g]=key
+        # Each fresh user dispatch is a single shared refresh. Do not reset
+        # registration timestamps or consume the preview retry budget.
+        targets={g:'init|'+g for g in sorted(wanted)}
+    elif safe and auto and allowed and env.get('GITHUB_EVENT_NAME')=='workflow_dispatch' and env.get('GT_TASK') in ('cf_hour','cf_full'):
+        for g,doc in docs.items():
+            if g not in state['ready'] and 'init|'+g not in state['attempts']:continue
+            if any(k not in state.get('endChecks',{}) for k in pending_ends(doc,now.date())):
+                targets[g]='repair|'+g
     elif safe and env.get('GITHUB_EVENT_NAME')=='schedule' and env.get('GT_CRON')==TICK and env.get('GT_AUTO')=='true' and env.get('GT_PAGE_ALLOWED')=='true':
         import collect_videos as videos
         cache=videos.cache_read()
@@ -298,20 +320,34 @@ def main():
             if key:targets[g]=key
     if env.get('GT_CRON')==TICK:
         print('Pickup gates', 'safe',safe,'auto',env.get('GT_AUTO')=='true','allowed',env.get('GT_PAGE_ALLOWED')=='true')
+    if env.get('GT_TASK')=='pickup_init' and env.get('GITHUB_EVENT_NAME')=='workflow_dispatch' and not targets:
+        raise RuntimeError('Start a new pickup_init run on main. Re-runs cannot reserve a new batch.')
     if targets:
         print('Pickup reserved batch',targets)
         if env.get('GT_PAGE_ALLOWED')!='true':raise RuntimeError('Browser collection disabled: verify page visit permission first')
-        batch(state,docs,targets,now,reserve,pickup_page.capture)
+        if all(key.startswith('repair|') for key in targets.values()):
+            # A browser failure during a background repair must not discard
+            # other games' successful hourly collection.
+            def repair_capture():
+                try:return pickup_page.capture()
+                except Exception as exc:
+                    print('::warning::Pickup end repair unavailable',type(exc).__name__)
+                    return []
+            batch(state,docs,targets,now,reserve,repair_capture)
+        else:batch(state,docs,targets,now,reserve,pickup_page.capture)
     else:print('Pickup schedule: no external request')
     details=[]
     for game in targets:
         for e in docs[game]['events']:
-            if e.get('type')!='pickup' or not e.get('untilUpdate') or not e.get('start'):continue
+            if e.get('type')!='pickup' or not e.get('start'):continue
             if e['start'][:10]>now.date().isoformat() or (e.get('end') and e['end'][:10]<now.date().isoformat()):continue
             end=tags.gg_dates(e).get('end')
             label=game+' · '+str(e['title']).replace('\n',' ').replace('\r',' ')
-            if end:
-                details.append(label+' · 픽업지지 종료일 '+end.replace('T',' '))
+            if end and len(end)==10:
+                details.append(label+' · 픽업지지 '+end+' (시각 미확인)')
+                if len(e.get('end') or '')<=10:print('::warning::Pickup clock unavailable',game,e['title'],end)
+            elif end:
+                details.append(label+' · 픽업지지 종료일 '+end.replace('T',' ')+(' (픽업지지 예상 종료)' if e.get('ggEndEstimated') else ''))
             else:
                 details.append(label+' · 픽업지지 종료일 미확인')
                 print('::warning title=픽업 종료일 미확인::'+label.replace('%','%25'))
