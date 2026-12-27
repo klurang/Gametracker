@@ -2,7 +2,7 @@
   "schema": 1,
   "game": "silver",
   "mode": "automatic-partial",
-  "verified": "2026-12-27T15:54:22.171292+09:00",
+  "verified": "2026-12-27T16:24:28.647882+09:00",
   "events": [
     {
       "id": "silver-1057b025ac1ca3dde551",
@@ -10,7 +10,7 @@
       "type": "pickup",
       "title": "신데렐라",
       "start": "2026-12-14T12:00",
-      "end": "2027-01-04",
+      "end": "2027-01-04T12:59",
       "url": "https://silverpalace.elementagames.com/ko-kr/newsDetail?id=258",
       "source": "silver-official",
       "code": "",
@@ -23,7 +23,7 @@
       "imageKind": "official-card",
       "pickupKindSource": "saved",
       "ggPeriod": {
-        "end": "2027-01-04"
+        "end": "2027-01-04T12:59"
       },
       "noticePeriod": {
         "start": "2026-12-14T12:00",

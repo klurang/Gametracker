@@ -111,7 +111,7 @@
       "type": "pickup",
       "title": "로시",
       "start": "2026-12-16T13:00",
-      "end": "",
+      "end": "2027-01-06T07:00",
       "url": "https://endfield.gryphline.com/ko-kr/news/0733",
       "source": "endfield-official",
       "done": false,
@@ -121,7 +121,15 @@
       "preview": false,
       "imageKind": "official-card",
       "cachedBanner": "./data/endfield-banners/e567f46a092d73cf8631.webp",
-      "cachedSource": "https://web-static.hg-cdn.com/upload/image/20261214/0ec5ffaa4db3d0a1b839cf4b61e1a075.png"
+      "cachedSource": "https://web-static.hg-cdn.com/upload/image/20261214/0ec5ffaa4db3d0a1b839cf4b61e1a075.png",
+      "ggEndEstimated": true,
+      "ggPeriod": {
+        "end": "2027-01-06T07:00"
+      },
+      "noticePeriod": {
+        "start": "2026-12-16T13:00",
+        "end": ""
+      }
     },
     {
       "id": "endfield-6d3ee3fb028544506c1a",
