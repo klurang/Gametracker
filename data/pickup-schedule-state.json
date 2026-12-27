@@ -19,6 +19,14 @@
     "init|endfield": {
       "count": 1,
       "at": "2026-12-27T01:16:59.986183+09:00"
+    },
+    "repair|endfield": {
+      "count": 1,
+      "at": "2026-12-27T16:24:44.155922+09:00"
+    },
+    "repair|silver": {
+      "count": 1,
+      "at": "2026-12-27T16:24:44.155922+09:00"
     }
   },
   "ready": {
@@ -39,5 +47,9 @@
     "silver",
     "ww"
   ],
-  "periodMigration1": true
+  "periodMigration1": true,
+  "endChecks": {
+    "endfield|endfield-4a3582747b374ec156f9|2026-12-16": "2026-12-27",
+    "silver|silver-1057b025ac1ca3dde551|2026-12-14": "2026-12-27"
+  }
 }
