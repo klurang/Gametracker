@@ -82,7 +82,7 @@ def prepare():
     print('Selected:',task,sorted(jobs))
     for key in FULL:output(key,key in jobs)
     output('feeds',' '.join(k for k in FEEDS if k in jobs))
-    output('browser',bool(jobs & {'news','silver','azur','ww'}))
+    output('browser',bool(jobs & {'news','silver','azur','ww','zzz'}))
     output('images',bool(jobs & {'nte',*AUX}))
     output('ocr',bool(jobs & {'zzz','endfield','silver','preview','banners','x','ww','azur','nte'}))
     output('cleanup',bool(jobs & set(AUX)))

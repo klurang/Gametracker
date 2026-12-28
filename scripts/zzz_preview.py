@@ -15,11 +15,11 @@ from pathlib import Path
 CACHE=Path('data/zzz-preview.json')
 DIR=Path('data/zzz-banners')
 CHANNEL='1586984691054022780'
-HOSTS={'fastcdn.hoyoverse.com','pbs.twimg.com','cdn.discordapp.com','media.discordapp.net'}
+HOSTS={'fastcdn.hoyoverse.com','pbs.twimg.com','cdn.discordapp.com','media.discordapp.net','nng-phinf.pstatic.net'}
 def download(url):
     from urllib.parse import urlsplit
     if urlsplit(url).scheme!='https' or urlsplit(url).hostname not in HOSTS:raise ValueError('Unsupported image host')
-    req=urllib.request.Request(url,headers={'User-Agent':'Gametracker public news reader'})
+    req=urllib.request.Request(url,headers={'User-Agent':'Gametracker public news reader','Referer':'https://game.naver.com/'})
     with urllib.request.urlopen(req,timeout=15) as f:
         if urlsplit(f.url).hostname not in HOSTS:raise ValueError('Image redirected off approved host')
         content=f.read(15*1024*1024+1)
@@ -153,10 +153,151 @@ def discord():
         result.extend(e.get('image',{}).get('url','') for e in m.get('embeds',[]))
     return list(dict.fromkeys(u for u in result if u))[:4]
 
+def verify_official_art(rows,cache,now,fetch=download):
+    """Only static landscape banners are usable; cache results by source URL."""
+    from concurrent.futures import ThreadPoolExecutor
+    from PIL import Image
+    seen=cache.setdefault('officialArt',{})
+    candidates=[e for e in rows.values() if e.get('imageKind')=='official-card' and e.get('image')]
+    # Old pickup associations were unverified. Never let them enter the reusable art cache.
+    def clear(e):
+        for k in ('image','imageKind','imageSource','imageMatch'):e.pop(k,None)
+    for e in candidates:
+        if e['type']=='pickup' and e.get('imageMatch') not in ('after-heading-v2','lounge-section-v1'):clear(e)
+    candidates=[e for e in candidates if e.get('image')]
+    urls=list(dict.fromkeys(e['image'] for e in candidates if e['image'] not in seen))
+    def check(url):
+        try:
+            with Image.open(io.BytesIO(fetch(url))) as im:
+                w,h=im.size
+                return url, im.format in ('JPEG','PNG','WEBP') and not getattr(im,'is_animated',False) and w>=500 and h>=280 and abs(w/h-16/9)<.12
+        except Exception as exc:
+            print('ZZZ official art deferred',type(exc).__name__)
+            return url,None
+    with ThreadPoolExecutor(max_workers=5) as pool:
+        for url,result in pool.map(check,urls):
+            if result is not None:seen[url]=result
+    for e in candidates:
+        # If the source is portrait/animated or cannot be verified, the recap
+        # crop is eligible instead; never display a complete vertical guide.
+        if seen.get(e['image']) is not True:clear(e)
+
+LOUNGE='https://game.naver.com/lounge/ZZZ/board/'
+def lounge_cards(title,parts,versions,source):
+    """Associate one notice section with its own image, not adjacent weapon art."""
+    from collect_zzz import name_key,span,VER
+    from event_rules import mark_attendance
+    body='\n'.join(p for p in parts if isinstance(p,str))
+    version=re.search(VER,title)
+    v=version[1] if version else ''
+    cards=[]
+    if '기간 한정 채널' in title:
+        m=re.search(r'변조 이벤트 기간은\s*([^\n]+)',body)
+        period=span(m[1],versions,v) if m else None
+        if not period:return []
+        # Lounge order: channel heading → one image → agent/weapon description.
+        for i,p in enumerate(parts):
+            if not isinstance(p,str) or not re.fullmatch(r'「[^」]+」\s*변조 이벤트',p):continue
+            section=[]
+            for q in parts[i+1:]:
+                if isinstance(q,str) and re.fullmatch(r'「[^」]+」\s*변조 이벤트',q):break
+                section.append(q)
+                if isinstance(q,str) and '변조 획득 확률' in q:break
+            imgs=[q['image'] for q in section if isinstance(q,dict)]
+            desc=' '.join(q for q in section if isinstance(q,str))
+            n=re.search(r'한정\s*S급\s*에이전트\s*\[([^\]（(]+)',desc)
+            if n and len(imgs)==1:cards.append(dict(kind='pickup',name=n[1].strip(),period=list(period),image=imgs[0],source=source))
+    else:
+        n=re.fullmatch(r'「(.+)」\s*이벤트 설명',title)
+        if not n:return []
+        p=re.search(r'\[이벤트 기간\]\s*([^\n]+)',body)
+        period=span(p[1],versions,v) if p else None
+        if not period:return []
+        probe={'type':'event','game':'zzz','title':n[1]}
+        mark_attendance(probe,n[1],body)
+        if any(probe.get(k) for k in ('returnEvent','topUpEvent','seasonPass')):return []
+        # Graphic header, footer and long animated guide do not qualify.
+        imgs=[q['image'] for q in parts if isinstance(q,dict) and q.get('w',0)>=500 and q.get('h',0)>=280 and abs(q['w']/q['h']-16/9)<.12 and not re.search(r'\.gif(?:[?]|$)',q['image'],re.I)]
+        if len(imgs)==1:cards.append(dict(kind='event',name=n[1],period=list(period),image=imgs[0],source=source))
+    return cards
+
+def discover_lounge(rows,versions,cache,now):
+    from collect_zzz import name_key
+    from playwright.sync_api import sync_playwright
+    import time
+    posts=cache.setdefault('loungePosts',{})
+    active=[e for e in rows.values() if e['type'] in ('pickup','event') and (e.get('end') or e['start'])[:10]>=now.date().isoformat()]
+    event_names={name_key(e['title']) for e in active if e['type']=='event'}
+    pickup_rounds=[e for e in active if e['type']=='pickup']
+    if not active:return
+    deadline=time.monotonic()+70
+    with sync_playwright() as pw:
+        browser=pw.chromium.launch(headless=True)
+        try:
+            page=browser.new_page(locale='ko-KR',timezone_id='Asia/Seoul')
+            page.set_default_timeout(9000)
+            page.goto(LOUNGE+'11',wait_until='domcontentloaded',timeout=12000)
+            selector='table tbody tr a[href*="/ZZZ/board/detail/"]'
+            page.wait_for_selector(selector,state='attached')
+            links=page.locator(selector).evaluate_all("""xs=>xs.filter(a=>a.closest('tr').innerText.includes('젠레스존제로')).map(a=>[a.pathname.split('/').pop(),a.innerText.trim()])""")
+            for pid,title in links:
+                if time.monotonic()>deadline:break
+                if not pid.isdigit():continue
+                match=re.fullmatch(r'「(.+)」\s*이벤트 설명',title)
+                if not ((match and name_key(match[1]) in event_names) or ('기간 한정 채널' in title and pickup_rounds)):continue
+                prior=posts.get(pid,{})
+                if prior.get('cards') or (now.timestamp()-prior.get('checked',0)<21600):continue
+                try:
+                    source=LOUNGE+'detail/'+pid
+                    page.goto(source,wait_until='domcontentloaded',timeout=10000)
+                    page.wait_for_selector('.se-main-container',state='attached')
+                    data=page.evaluate("""()=>({title:document.querySelector('strong[class*="feed_title"]')?.innerText,author:[...document.querySelectorAll('span[class*="_name_"]')].some(e=>e.innerText.trim()==='젠레스존제로'),parts:[...document.querySelectorAll('.se-main-container p,.se-main-container img')].map(e=>e.tagName==='IMG'?{image:e.currentSrc||e.src,w:e.naturalWidth,h:e.naturalHeight}:e.innerText.replace(/\u200b/g,'').trim()).filter(x=>x!=='')})""")
+                    if not data['author'] or data['title']!=title:continue
+                    # Lazy-loaded dimensions may be absent just after DOM load;
+                    # wait for images to settle, not for ads or other network activity.
+                    try:page.wait_for_function("()=>[...document.querySelectorAll('.se-main-container img')].every(i=>i.complete)",timeout=4500)
+                    except Exception:pass
+                    imgs=page.locator('.se-main-container img').evaluate_all("xs=>xs.map(e=>[e.currentSrc||e.src,e.naturalWidth,e.naturalHeight])")
+                    sizes={u:(w,h) for u,w,h in imgs}
+                    for q in data['parts']:
+                        if isinstance(q,dict) and q['image'] in sizes:q['w'],q['h']=sizes[q['image']]
+                    cards=lounge_cards(title,data['parts'],versions,source)
+                    posts[pid]={'cards':cards,'checked':now.timestamp()}
+                    print('ZZZ Lounge',pid,title,len(cards),'banner candidates')
+                except Exception as exc:print('ZZZ Lounge notice deferred',pid,type(exc).__name__)
+        finally:browser.close()
+
+def apply_lounge(rows,cache,fetch=download):
+    from collect_zzz import name_key
+    from PIL import Image
+    cache.setdefault('officialArt',{})
+    cards=[c for p in cache.get('loungePosts',{}).values() for c in p.get('cards',[])]
+    for e in rows.values():
+        if e['type'] not in ('event','pickup'):continue
+        boundary=(e.get('noticePeriod') or {}).get('start') or e['start']
+        matched=[c for c in cards if c['kind']==e['type'] and name_key(c['name'])==name_key(e['title']) and c['period'][0][:10]==boundary[:10]]
+        if len({c['image'] for c in matched})!=1:continue
+        c=matched[0];u=c['image']
+        from urllib.parse import urlsplit
+        if urlsplit(u).hostname!='nng-phinf.pstatic.net':continue
+        result=cache['officialArt'].get(u)
+        if result is None:
+            try:
+                with Image.open(io.BytesIO(fetch(u))) as im:
+                    w,h=im.size
+                    result=im.format in ('JPEG','PNG','WEBP') and not getattr(im,'is_animated',False) and w>=500 and h>=280 and abs(w/h-16/9)<.12
+                cache['officialArt'][u]=result
+            except Exception as exc:print('ZZZ Lounge image deferred',type(exc).__name__);continue
+        if result:e.update(image=u,imageKind='official-card',imageSource=c['source'],imageMatch='lounge-section-v1')
+
 def process(rows,versions,previews,now,fetch=download):
     from collect_zzz import row,merge,VER,name_key
     cache=json.loads(CACHE.read_text()) if CACHE.exists() else {}
     entries=cache.setdefault('images',{})
+    verify_official_art(rows,cache,now,fetch)
+    try:discover_lounge(rows,versions,cache,now)
+    except Exception as exc:print('::warning::ZZZ Lounge lookup deferred',type(exc).__name__)
+    apply_lounge(rows,cache,fetch)
     for x,title,article,url,anchor in previews[-2:]:
         v=re.search(VER,title)
         if not v:continue

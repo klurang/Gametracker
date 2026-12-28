@@ -85,9 +85,7 @@ def event(title,body,period,url,image='',preview=False):
         e['freeCharacter']=True;e.pop('attendance',None)
     if e.get('freeCharacter'):e.pop('taskEligible',None)
     if re.search(r'리두\s*펀드|시즌\s*패스|배틀\s*패스',title):e['seasonPass']=True
-    if re.search(r'복귀.{0,20}(?:초대|로프꾼|이벤트)',body):e['taskEligible']=False
-    if re.search(r'누적\s*충전|(?:모노크롬|캐시\s*\[?패키지).{0,60}구매',body):e['taskEligible']=False
-    if e.get('attendance') or e.get('seasonPass'):return None
+    if any(e.get(k) for k in ('attendance','seasonPass','returnEvent','topUpEvent')):return None
     if image:e.update(image=image,imageKind='official-card',imageSource=url)
     return e
 
@@ -108,9 +106,11 @@ def official_picks(body,versions,v,url):
     if not p:return
     period=span(p[1],versions,v)
     if not period:return
-    for m in re.finditer(r'IMG (https://[^\s]+)\s+「([^」]+)」\s*변조 이벤트\s*이벤트 기간 동안 한정\s*S급\s*에이전트\s*\[([^\]（(]+)',body):
-        title=m[3].strip()
-        e=row('pickup',title,*period,url,preview=False,**({'pickupKind':'collab'} if title in ('로빈','카프카') and v=='3.4' else {}),image=m[1],imageKind='official-card',imageSource=url)
+    for m in re.finditer(r'「([^」]+)」\s*변조 이벤트\s*이벤트 기간 동안 한정\s*S급\s*에이전트\s*\[([^\]（(]+)[^\n]*',body):
+        title=m[2].strip()
+        e=row('pickup',title,*period,url,preview=False,**({'pickupKind':'collab'} if title in ('로빈','카프카') and v=='3.4' else {}) )
+        pic=re.match(r'\s+IMG (https://[^\s]+)',body[m.end():])
+        if pic:e.update(image=pic[1],imageKind='official-card',imageSource=url,imageMatch='after-heading-v2')
         if len(period[1])==10:e.update(untilUpdate=True,versionEndKind='estimated')
         yield e
 
@@ -132,7 +132,7 @@ def merge(rows,e):
             if old.get('pickupKind') in ('collab','rerun'):e['pickupKind']=old['pickupKind']
             e=reconcile(old,e)
         if not e.get('image') and old.get('image'):
-            for k in ('image','imageKind','imageSource'):
+            for k in ('image','imageKind','imageSource','imageMatch'):
                 if k in old:e[k]=old[k]
         if old.get('freeCharacter'):e['freeCharacter']=True
     rows[e['id']]=e
@@ -176,8 +176,18 @@ def collect(items=None,now=None,art=True):
             if nv in versions or ann['start'][:10]<=record['start'][:10] or not 0<=(dt.date.fromisoformat(end[:10])-dt.date.fromisoformat(ann['start'][:10])).days<=28:continue
             if record.get('end'):
                 merge(rows,row('update',ann.get('versionTitle',nv+' 버전 업데이트'),end[:10],'',ann['noticeUrl'],preview=True,maintenance=end))
+    excluded=set()
     for x,title,a,url,anchor in parsed:
         v=re.search(VER,title);v=v[1] if v else ''
+        # Exclude even a previously stored event when its detailed notice is
+        # published later. Do not suppress other ordinary web/Drop campaigns.
+        n=re.search(r'「(.+?)」',title)
+        if n and re.search(r'이벤트 설명|웹\s*이벤트|드롭스|Drops',title,re.I):
+            probe={'type':'event','game':'zzz','title':n[1]}
+            mark_attendance(probe,n[1],a.text)
+            if any(probe.get(k) for k in ('returnEvent','topUpEvent','seasonPass')) or (probe.get('attendance') and not probe.get('freeCharacter') and not re.search(r'로그인\s*(?:시|하면).{0,55}한정\s*S급\s*에이전트',a.text)):
+                excluded.add(name_key(n[1]))
+                continue
         if '업데이트 공지' in title and v in versions:
             for e in patch_events(a.text,versions,v,url):merge(rows,e)
         elif '기간 한정 채널' in title:
@@ -202,6 +212,7 @@ def collect(items=None,now=None,art=True):
                 if n and p and (period:=span(p[1],versions,v)):
                     e=event(n[1],a.text,period,url,a.images[0] if a.images else '')
                     if e:e['taskEligible']=False;merge(rows,e)
+    rows={k:e for k,e in rows.items() if e['type']!='event' or (name_key(e['title']) not in excluded and not any(e.get(f) for f in ('attendance','returnEvent','topUpEvent','seasonPass')))}
     if art:
         from zzz_preview import process
         process(rows,versions,previews,now)
@@ -218,7 +229,8 @@ def test():
     assert span('3.4 버전 업데이트 후 ~ 2027/01/12 15:59(KST)',versions)==('2026-12-02T12:00','2027-01-12T15:59')
     assert not event('출석','누적 7일 로그인 시 보상',('2026-12-02','2027-01-01'),'u')
     assert event('특별한 손님','로그인 시 한정 S급 에이전트 [로빈] 획득',('2026-12-02','2027-01-01'),'u')['freeCharacter']
-    assert event('시사회 답례','누적 충전 시 보상',('2026-12-02','2027-01-01'),'u')['taskEligible'] is False
+    assert not event('시사회 답례','누적 충전 시 보상',('2026-12-02','2027-01-01'),'u')
+    assert not event('복귀 초대','복귀 또는 신규 로프꾼 초대 시 보상',('2026-12-02','2027-01-01'),'u')
     assert not event('리두 펀드','',('2026-12-02','2027-01-01'),'u')
     from zzz_preview import phase_span
     assert phase_span('변조 기간: 1월 121 13:00 ~ 1월 12일 15:59(KST)',dt.date(2026,11,20),versions['3.4'])==('2027-01-01T13:00','2027-01-12T15:59')

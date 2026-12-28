@@ -52,10 +52,12 @@
         "복각 채널"
       ],
       "site_hosts": [
-        "zenless.hoyoverse.com"
+        "zenless.hoyoverse.com",
+        "game.naver.com"
       ],
       "image_hosts": [
-        "fastcdn.hoyoverse.com"
+        "fastcdn.hoyoverse.com",
+        "nng-phinf.pstatic.net"
       ],
       "formal_card_feed": true
     }

@@ -8,7 +8,7 @@ import re
 from urllib.parse import urlsplit
 from pickup_banner_store import (
     DATA, ROOT, INDEX, CONFIG, load_index, read_json, save_json,
-    stored, register, download, safe_url, art_rows,
+    stored, register, download, safe_url, art_rows, canonical,
 )
 
 def pickup_rows(feed, game):
@@ -52,11 +52,29 @@ def import_formal_cards(index, game, rows, config, offline=False):
         if e.get("end") and e["end"][:10] < today:
             continue
         name, source, url = e["title"], e.get("imageSource",""), e.get("image","")
-        if stored(index,game,name) or not source or source != e.get("url") or not safe_url(source,config["site_hosts"]) or not safe_url(url,config["image_hosts"]):
+        if not source or (source != e.get("url") and not (game=="zzz" and e.get("imageMatch")=="lounge-section-v1" and re.fullmatch(r"https://game.naver.com/lounge/ZZZ/board/detail/\d+",source))) or not safe_url(source,config["site_hosts"]) or not safe_url(url,config["image_hosts"]):
+            continue
+        key=canonical(index,game,name)
+        prior=index["entries"].get(key)
+        # The original ZZZ adapter matched the previous image. Re-register
+        # only those legacy automatic site entries against validated new matches.
+        if game=="zzz" and e.get("imageMatch") not in ("after-heading-v2","lounge-section-v1"):
+            continue
+        migration=game=="zzz" and prior and prior.get("kind")=="official-site" and not prior.get("zzzMatch")
+        if stored(index,game,name) and not migration:
             continue
         try:
-            added += register(index,game,name,"official-site",source,download(url,config["image_hosts"]))
+            if game=="zzz" and e.get("imageMatch")=="lounge-section-v1":
+                from zzz_preview import download as lounge_download
+                raw=lounge_download(url)
+            else:raw=download(url,config["image_hosts"])
+            if migration:index["entries"].pop(key,None)
+            changed=register(index,game,name,"official-site",source,raw)
+            if game=="zzz" and changed:index["entries"][key]["zzzMatch"]=e["imageMatch"]
+            if migration and not changed:index["entries"][key]=prior
+            added += changed
         except Exception as exc:
+            if migration:index["entries"][key]=prior
             print("Official card unavailable; existing image retained:",game,name,type(exc).__name__)
     return added
 

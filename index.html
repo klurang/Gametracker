@@ -1155,7 +1155,7 @@ function showScheduledEvent(e){
  if(e.type!=='event')return true;
  const name=(e.title||'').replace(/\s+/g,'');
  if(e.game&&e.source===e.game+'-official'){
-  if(e.attendance===true)return false;
+  if(e.attendance===true||e.returnEvent===true||e.topUpEvent===true)return false;
   if(!/드롭스|drops/i.test(name)&&/출석(?:체크|일수|이벤트|보상|선물|부)|누적출석|(?:로그인|접속)(?:시)?(?:보상|선물|이벤트)|(?:누적)?\d+일(?:간)?(?:로그인|접속)|check-?in(?:event|reward)|dailylogin/i.test(name))return false;
   if(e.game==='azur'&&/\/news\/event\/(3586586|3600460)$/.test(e.url||''))return false;
  }
@@ -1213,7 +1213,7 @@ function legacyNteBanner(e){const k=String(e.title||'').trim().toLowerCase()+'|'
 function officialPickupBanner(e){
  if(['ww','endfield','zzz'].includes(e.game)&&e.type==='pickup'&&e.imageKind==='official-card')return validBannerUrl(e.image);
  if(e.type!=='pickup')return '';
- const cached=pickupLibraryEntry(e);return (cached?.kind!=='official-manual'?cached?.url:'')||(legacyNteBanner(e)?.kind==='official'?legacyNteBanner(e).url:'')||
+ const entry=pickupLibraryEntry(e),cached=e.game==='zzz'&&entry?.kind==='official-site'&&!entry.zzzMatch?null:entry;return (cached?.kind!=='official-manual'?cached?.url:'')||(legacyNteBanner(e)?.kind==='official'?legacyNteBanner(e).url:'')||
  (e.game==='silver'&&e.preview===false&&e.imageKind==='official-card'&&e.imageSource===e.url?validBannerUrl(e.image):'')||cached?.url||'';
 }
 async function refreshPickupBannerLibrary(){

@@ -17,6 +17,13 @@ def mark_attendance(row, heading, body=''):
         LABEL.search(label) or REWARD.search(re.sub(r'\s+', '', body[:4000]))
     ):
         row['attendance'] = True
+    # Return campaigns and real-money recharge rewards are excluded from the
+    # calendar as well as the checklist. Only inspect the individual notice.
+    start = re.sub(r'\s+', '', (body or '')[:1400])
+    if re.search(r'복귀(?:유저|이용자|방랑자|로프꾼|초대|이벤트|지원|혜택|보상|자전용)', label) or re.search(r'복귀(?:또는신규)?(?:로프꾼|유저|이용자|방랑자)(?:를|을)?초대|복귀(?:로프꾼|유저|이용자)(?:전용|혜택|보상)',start):
+        row['returnEvent']=True
+    if re.search(r'누적충전|첫충전|충전(?:금액|이벤트|보상)',label) or re.search(r'누적(?:충전|결제)|(?:모노크롬|캐시\[?패키지|유료재화).{0,100}구매하면.{0,60}(?:획득|보상)|충전(?:금액|누적액).{0,40}(?:달성|보상)',start):
+        row['topUpEvent']=True
     return classify_task(row, heading, body)
 
 # Only affects checklist eligibility. Keep official calendar events intact.

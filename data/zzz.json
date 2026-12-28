@@ -58,9 +58,10 @@
       "source": "zzz-official",
       "done": false,
       "preview": false,
-      "image": "https://fastcdn.hoyoverse.com/content-v2/nap/167269/ea41fde7ad25ad0cd88c223035ed26c6_744142200172186561.jpg",
+      "image": "https://fastcdn.hoyoverse.com/content-v2/nap/167269/ce43595ff4ffafbdc0a1d86369660a0f_7396462633838044927.png",
       "imageKind": "official-card",
       "imageSource": "https://zenless.hoyoverse.com/ko-kr/news/167269",
+      "imageMatch": "after-heading-v2",
       "pickupKind": "new",
       "pickupKindSource": "history"
     },
@@ -75,9 +76,10 @@
       "source": "zzz-official",
       "done": false,
       "preview": false,
-      "image": "https://fastcdn.hoyoverse.com/content-v2/nap/167269/208bf1e221a7c114f8d9d3209a654230_2943707074440331125.png",
+      "image": "https://fastcdn.hoyoverse.com/content-v2/nap/167269/59a5835c9c238772633c02295db78434_7900848803694986683.jpg",
       "imageKind": "official-card",
       "imageSource": "https://zenless.hoyoverse.com/ko-kr/news/167269",
+      "imageMatch": "after-heading-v2",
       "pickupKind": "new",
       "pickupKindSource": "history"
     },
@@ -137,8 +139,7 @@
       "done": false,
       "preview": false,
       "maintenance": "2026-12-02T07:00",
-      "actualStart": "2026-12-02T12:00",
-      "note": ""
+      "actualStart": "2026-12-02T12:00"
     },
     {
       "id": "zzz-21f83854bfef38a9e5ad",
@@ -152,25 +153,10 @@
       "done": false,
       "preview": false,
       "freeCharacter": true,
-      "image": "https://fastcdn.hoyoverse.com/content-v2/nap/167532/01888632203601fe3cba4c6e61e176c6_3440948270365796485.png",
+      "image": "https://nng-phinf.pstatic.net/MjAyNjEyMDFfMTU5/MDAxNzk2MDkyNTg1MjU0.GmdmrO6XdPFCs6P_WcqASfQre0EMB3wfK3mmb8IjFX4g.y4CriFEBEwBnm4RHwclNGM_LJ3jqY3q3yM_A9es9MhYg.PNG/KR-1920.png?type=w1678",
       "imageKind": "official-card",
-      "imageSource": "https://zenless.hoyoverse.com/ko-kr/news/167532"
-    },
-    {
-      "id": "zzz-280c54b92d4c9e648255",
-      "game": "zzz",
-      "type": "event",
-      "title": "리두로의 귀환, 꿈의 재탄생",
-      "start": "2026-12-02T12:00",
-      "end": "2027-01-13T06:59",
-      "url": "https://zenless.hoyoverse.com/ko-kr/news/167563",
-      "source": "zzz-official",
-      "done": false,
-      "preview": false,
-      "taskEligible": false,
-      "image": "https://fastcdn.hoyoverse.com/content-v2/nap/167563/b958ad84a324b77987eced90a468fb2c_7936006408172280867.jpg",
-      "imageKind": "official-card",
-      "imageSource": "https://zenless.hoyoverse.com/ko-kr/news/167563"
+      "imageSource": "https://game.naver.com/lounge/ZZZ/board/detail/8531079",
+      "imageMatch": "lounge-section-v1"
     },
     {
       "id": "zzz-2e06cd9d1301e6771d00",
@@ -183,9 +169,10 @@
       "source": "zzz-official",
       "done": false,
       "preview": false,
-      "image": "https://fastcdn.hoyoverse.com/content-v2/nap/167503/5e7a08ed63913a4a27db499e9caa8737_6686791892740404095.png",
+      "image": "https://nng-phinf.pstatic.net/MjAyNjExMzBfMjUw/MDAxNzk2MDA2MDYyNzcw.maJ-rZmYzQWGRzUyYwtide9aa5GP1UwCDh_il555RTEg.cee1zY3bnN6IhIqZ_P8bHR9Z2QiVksFwDqADf8GDYtUg.JPEG/1-KR-1920.jpg?type=w1678",
       "imageKind": "official-card",
-      "imageSource": "https://zenless.hoyoverse.com/ko-kr/news/167503",
+      "imageSource": "https://game.naver.com/lounge/ZZZ/board/detail/8526249",
+      "imageMatch": "lounge-section-v1",
       "pickupKind": "new",
       "pickupKindSource": "history"
     },
@@ -200,9 +187,10 @@
       "source": "zzz-official",
       "done": false,
       "preview": false,
-      "image": "https://fastcdn.hoyoverse.com/content-v2/nap/167527/6538be428a4ccaaebd497b4764c236dd_7088686764906954753.gif",
+      "image": "https://nng-phinf.pstatic.net/MjAyNjExMzBfMzIg/MDAxNzk2MDIzMzkyMzc4.tpvIbTeydGXV4tt8QDc1IRkhSp3O4NE7jWW-rfOFzUIg.rgPWKt9wK1AY-vXJ-EALZaoNhjJlLpcruOisQKwURbwg.JPEG/KR-P1.jpg?type=w1678",
       "imageKind": "official-card",
-      "imageSource": "https://zenless.hoyoverse.com/ko-kr/news/167527"
+      "imageSource": "https://game.naver.com/lounge/ZZZ/board/detail/8527907",
+      "imageMatch": "lounge-section-v1"
     },
     {
       "id": "zzz-d6520bed41134c36d19d",
@@ -216,26 +204,11 @@
       "done": false,
       "preview": false,
       "pickupKind": "collab",
-      "image": "https://fastcdn.hoyoverse.com/content-v2/nap/167503/366e6d7256c43842a44872aaf7a92a5e_411838845502861047.jpg",
+      "image": "https://nng-phinf.pstatic.net/MjAyNjExMzBfMTc4/MDAxNzk2MDA2MDg3ODM2.eC7IPcuHCPpv3mBhNw5YL1CK_TW0C8OOCmbBxDoXkk8g.HW4VIYu3bk90jQ9ezwHmr95s8dLvZx9pKuZZPJoulgkg.JPEG/3-KR-1920.jpg?type=w1678",
       "imageKind": "official-card",
-      "imageSource": "https://zenless.hoyoverse.com/ko-kr/news/167503",
+      "imageSource": "https://game.naver.com/lounge/ZZZ/board/detail/8526249",
+      "imageMatch": "lounge-section-v1",
       "pickupKindSource": "saved"
-    },
-    {
-      "id": "zzz-dfc9c237000b6a694305",
-      "game": "zzz",
-      "type": "event",
-      "title": "시사회 답례",
-      "start": "2026-12-02T12:00",
-      "end": "2027-01-13T06:59",
-      "url": "https://zenless.hoyoverse.com/ko-kr/news/167505",
-      "source": "zzz-official",
-      "done": false,
-      "preview": false,
-      "taskEligible": false,
-      "image": "https://fastcdn.hoyoverse.com/content-v2/nap/167505/d46d46b916f6698785b2dc00a8abfb71_967308095774290960.jpg",
-      "imageKind": "official-card",
-      "imageSource": "https://zenless.hoyoverse.com/ko-kr/news/167505"
     },
     {
       "id": "zzz-e2f9934b3b8cc018c409",
@@ -248,9 +221,10 @@
       "source": "zzz-official",
       "done": false,
       "preview": false,
-      "image": "https://fastcdn.hoyoverse.com/content-v2/nap/167536/aec8c3e889dded78212ac48a098a27d5_4152221246865628159.png",
+      "image": "https://nng-phinf.pstatic.net/MjAyNjEyMDFfMTgw/MDAxNzk2MDk0NDI2NTI2.vIq9XjrUoias7qZN0oZV443XGuXxIAYAKxOrLxoAJYgg.DLhXfB-PZTUJNLg-bjzdAFYKDCQrJe3Lh43vnZ8325Yg.PNG/KR-1920.png?type=w1678",
       "imageKind": "official-card",
-      "imageSource": "https://zenless.hoyoverse.com/ko-kr/news/167536"
+      "imageSource": "https://game.naver.com/lounge/ZZZ/board/detail/8531300",
+      "imageMatch": "lounge-section-v1"
     },
     {
       "id": "zzz-8c8413e2b0bc5cfa36c0",
@@ -263,9 +237,10 @@
       "source": "zzz-official",
       "done": false,
       "preview": false,
-      "image": "https://fastcdn.hoyoverse.com/content-v2/nap/167653/974a975fbc3bd9443d187dcda2ac7d4e_793584267846828507.png",
+      "image": "https://nng-phinf.pstatic.net/MjAyNjEyMDdfMjA2/MDAxNzk2NjEwMjU3ODIy.NRiLKmrOdU2vB66hmruGYITX0U8sPFOcxuw1dvAaFMsg.PfW5PVPYUrsVpmEvlf9U-wJ3D1R4Xf4O_r3EdSl2Ze0g.PNG/KR-1920.png?type=w1678",
       "imageKind": "official-card",
-      "imageSource": "https://zenless.hoyoverse.com/ko-kr/news/167653"
+      "imageSource": "https://game.naver.com/lounge/ZZZ/board/detail/8556209",
+      "imageMatch": "lounge-section-v1"
     },
     {
       "id": "zzz-4bd57bc6f924399f022e",
@@ -293,9 +268,10 @@
       "source": "zzz-official",
       "done": false,
       "preview": false,
-      "image": "https://fastcdn.hoyoverse.com/content-v2/nap/168282/1bd8e3193d1cabd1b38bf6341a4200b8_6475116509237452764.png",
+      "image": "https://nng-phinf.pstatic.net/MjAyNjEyMTRfOCAg/MDAxNzk3MjE0ODkzMDU2._59I7zuSqdy3msUi7c_F91_SakYaJ_GREbV7wsrW4x8g.remNyOZFo3wSmKQ8PxqdDdEHRY1ekzK3mbejNtGiWJ4g.PNG/KR-1920.png?type=w1678",
       "imageKind": "official-card",
-      "imageSource": "https://zenless.hoyoverse.com/ko-kr/news/168282"
+      "imageSource": "https://game.naver.com/lounge/ZZZ/board/detail/8582516",
+      "imageMatch": "lounge-section-v1"
     },
     {
       "id": "zzz-6dccd91ff21c5cd4fb38",
@@ -308,9 +284,10 @@
       "source": "zzz-official",
       "done": false,
       "preview": false,
-      "image": "https://fastcdn.hoyoverse.com/content-v2/nap/168415/7477248d55cff68127efa1cfa96554bc_1447172404776903638.png",
+      "image": "https://nng-phinf.pstatic.net/MjAyNjEyMjRfMTYy/MDAxNzk4MDgyNDc1ODM3.PpyuSf6gdhcg0oN-TXnSIvXrvyrdcTg4xO4RhvcUxjwg.RvoeBNm_0_ARfedewvxNnqtA-lYbQilDkDpPZ9n6q0Ig.PNG/KR-1920.png?type=w1678",
       "imageKind": "official-card",
-      "imageSource": "https://zenless.hoyoverse.com/ko-kr/news/168415"
+      "imageSource": "https://game.naver.com/lounge/ZZZ/board/detail/8609036",
+      "imageMatch": "lounge-section-v1"
     },
     {
       "id": "zzz-8d2518c189e67502728f",
@@ -400,8 +377,7 @@
       "source": "zzz-official",
       "done": false,
       "preview": true,
-      "maintenance": "2027-01-13T07:00",
-      "note": ""
+      "maintenance": "2027-01-13T07:00"
     }
   ],
   "versions": {
