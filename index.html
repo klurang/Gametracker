@@ -1736,7 +1736,7 @@ function dayView(ds){showCalendarDay(ds,true)}
 function taskFoldState(id,active){state.taskCollapsed=state.taskCollapsed||{};let prev=state.taskCollapsed[id],pending=active.filter(t=>!done(t)).map(t=>t.id+':'+period(t)).sort(),complete=active.length>0&&pending.length===0;let record=prev&&typeof prev==='object'?prev:null;let collapsed=record?record.collapsed:(complete&&prev!==false);if(record){if(pending.some(k=>!record.pending.includes(k)))collapsed=false;}let next={collapsed:!!collapsed,complete,pending};if(JSON.stringify(prev)!==JSON.stringify(next)){state.taskCollapsed[id]=next;save()}return next}
 function toggleTaskFold(id){let active=tasksForGame(id).filter(activeTask),record=taskFoldState(id,active);state.taskCollapsed[id]={...record,collapsed:!record.collapsed};save();render()}
 function tasksPage(){let gs=orderedGames("tasks").filter(g=>visible(g.id));return sectionReset("tasks")+gs.map(g=>{let active=tasksForGame(g.id).filter(activeTask),n=active.filter(done).length,complete=active.length>0&&n===active.length,collapsed=taskFoldState(g.id,active).collapsed;return `<div class="panel sortableSection ${collapsed?'taskCollapsed':''}" data-section-page="tasks" data-section-game="${esc(g.id)}"><div class="sectionhead"><h2>${sideIcon(g)}<button type="button" class="taskGameName" aria-expanded="${!collapsed}" onclick="toggleTaskFold('${g.id}')" title="${collapsed?'펼치기':'접기'}">${esc(g.name)}</button></button></h2><div class="right">${complete?`<span class="taskComplete is-complete">✓ 숙제 완료 ${n}/${active.length}</span>`:collapsed?`<span class="taskComplete">숙제 ${n}/${active.length}</span>`:''}${taskResetControls(g.id)}</div></div>${collapsed?'':groupedTasks(g)}</div>`}).join('')||'<div class="panel empty">게임에서 게임을 선택하세요.</div>'}
-function gameOpts(id){return selectedGames().map(g=>`<option value="${g.id}" ${id===g.id?'selected':''}>${esc(g.name)}</option>`).join('')}const taskGroups={daily:'일일',weekly:'주간',monthly:'월간',season:'시즌',event:'이벤트'};
+function gameOpts(id){return selectedGames().map(g=>`<option value="${g.id}" ${id===g.id?'selected':''}>${esc(g.name)}</option>`).join('')}const taskGroups={daily:'일일',weekly:'주간',monthly:'월간',season:'시즌•기간',event:'이벤트'};
 const taskGroup=t=>t.group==='event'?'event':['daily','weekly','monthly'].includes(t.cycle)?t.cycle:'season';
 function repeatWindow(t,n){
  const days=t.cycle==='biweekly'?14:Number(t.days);
@@ -1895,7 +1895,7 @@ function groupedTasks(g){
 }
 function taskFields(f){
  const season=['season','event'].includes(f.elements.group.value);
- f.querySelector('[for="taskMode"]').textContent=f.elements.group.value==='event'?'이벤트 유형':'시즌 유형';
+ f.querySelector('[for="taskMode"]').textContent=f.elements.group.value==='event'?'이벤트 유형':'시즌•기간 유형';
  const mode=f.elements.mode,isEvent=f.elements.group.value==='event';
  const prior=mode.value;
  const last=mode.options[3];
@@ -1921,7 +1921,7 @@ function taskForm(id='',gid=''){
  <label for="taskGame">게임</label><select id="taskGame" name="game" onchange="this.form.elements.versionTime.value='';taskFields(this.form)">${gameOpts(t.game)}</select>
  <label for="taskTitle">숙제 이름</label><input id="taskTitle" name="title" required value="${esc(t.title)}">
  <label for="taskGroup">분류</label><select id="taskGroup" name="group" onchange="taskFields(this.form)">${opts(taskGroups,taskGroup(t))}</select>
- <div data-for-cycle="season biweekly interval once version"><label for="taskMode">시즌 유형</label><select id="taskMode" name="mode" onchange="taskFields(this.form)">${opts({season:'기간 지정 (버전 · 이벤트)',biweekly:'격주',interval:'지정 일수마다 반복',...(t.group==='event'?{once:'한 번만'}:{version:'버전 종료'})},t.cycle)}${t.cycle==='once'&&t.group!=='event'?'<option value="once" selected data-legacy>한 번만 (기존)</option>':''}</select></div>
+ <div data-for-cycle="season biweekly interval once version"><label for="taskMode">시즌•기간 유형</label><select id="taskMode" name="mode" onchange="taskFields(this.form)">${opts({season:'기간 지정 (버전 · 이벤트)',biweekly:'격주',interval:'지정 일수마다 반복',...(t.group==='event'?{once:'한 번만'}:{version:'버전 종료'})},t.cycle)}${t.cycle==='once'&&t.group!=='event'?'<option value="once" selected data-legacy>한 번만 (기존)</option>':''}</select></div>
  <div data-for-cycle="version"><p class="muted" data-version-preview></p><label for="versionTime">종료 시간 (KST · 선택)</label><input id="versionTime" name="versionTime" type="time" value="${esc(t.versionTime||'')}" oninput="versionPreview(this.form)"><small>시간을 비우면 공식 업데이트 시작 시간을 사용하며, 발표 전에는 게임 기본 리셋 시간을 적용합니다.</small></div>
  <div data-for-cycle="weekly"><label>리셋 요일</label><select name="weekly"><option value="">게임 기본</option>${[...'일월화수목금토'].map((v,i)=>`<option value="${i}" ${t.weekly===i?'selected':''}>${v}요일</option>`).join('')}</select></div>
  <div data-for-cycle="interval"><label>반복 간격 (일)</label><input type="number" min="1" step="1" name="days" required value="${esc(t.days||10)}"></div>
