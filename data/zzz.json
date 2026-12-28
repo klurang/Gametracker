@@ -218,7 +218,8 @@
       "pickupKind": "collab",
       "image": "https://fastcdn.hoyoverse.com/content-v2/nap/167503/366e6d7256c43842a44872aaf7a92a5e_411838845502861047.jpg",
       "imageKind": "official-card",
-      "imageSource": "https://zenless.hoyoverse.com/ko-kr/news/167503"
+      "imageSource": "https://zenless.hoyoverse.com/ko-kr/news/167503",
+      "pickupKindSource": "saved"
     },
     {
       "id": "zzz-dfc9c237000b6a694305",
@@ -370,7 +371,8 @@
       "pickupKind": "collab",
       "image": "./data/zzz-banners/e589ec828ca3778fc8b9.webp",
       "imageKind": "preview",
-      "imageSource": "https://fastcdn.hoyoverse.com/content-v2/nap/167399/430e8c876da93b2dde310276d79d78b4_3012119335776615475.jpg"
+      "imageSource": "https://fastcdn.hoyoverse.com/content-v2/nap/167399/430e8c876da93b2dde310276d79d78b4_3012119335776615475.jpg",
+      "pickupKindSource": "saved"
     },
     {
       "id": "zzz-8295d211886b97c7f746",

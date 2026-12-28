@@ -117,8 +117,21 @@
       "url": "https://gachafeed.moe/silverpalace/codes/",
       "source": "gachafeed",
       "note": "만료일 미확인 · 게임 내 사용 미검증"
+    },
+    {
+      "id": "gf-c788d90a95fa43dd18f5",
+      "game": "zzz",
+      "type": "code",
+      "title": "SEASUNBRINGER",
+      "code": "SEASUNBRINGER",
+      "end": "",
+      "expiryDate": "",
+      "active": true,
+      "url": "https://gachafeed.moe/zzz/codes/",
+      "source": "gachafeed",
+      "note": "만료일 미확인 · 게임 내 사용 미검증"
     }
   ],
   "mode": "rss",
-  "checked": "2026-12-25T18:08:46.779699+00:00"
+  "checked": "2026-12-28T06:24:14.122633+00:00"
 }
