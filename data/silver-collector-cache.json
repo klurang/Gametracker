@@ -51,6 +51,28 @@
     }
   },
   "details": {
+    "244": {
+      "checked": 1798467893.0976732,
+      "rows": [
+        {
+          "id": "silver-146a13a5dd7e825b804f",
+          "game": "silver",
+          "type": "update",
+          "title": "1.0 버전 정식 출시",
+          "start": "2026-12-14T12:00",
+          "end": "",
+          "url": "https://silverpalace.elementagames.com/ko-kr/newsDetail?id=244",
+          "source": "silver-official",
+          "code": "",
+          "note": "",
+          "done": false,
+          "preview": false
+        }
+      ],
+      "hints": [],
+      "scopedTags": true,
+      "releaseChecked": true
+    },
     "27": {
       "checked": 1798453485.2306066,
       "rows": [],
@@ -157,33 +179,11 @@
       "hints": [],
       "scopedTags": true,
       "releaseChecked": true
-    },
-    "244": {
-      "checked": 1798439076.2442083,
-      "rows": [
-        {
-          "id": "silver-146a13a5dd7e825b804f",
-          "game": "silver",
-          "type": "update",
-          "title": "1.0 버전 정식 출시",
-          "start": "2026-12-14T12:00",
-          "end": "",
-          "url": "https://silverpalace.elementagames.com/ko-kr/newsDetail?id=244",
-          "source": "silver-official",
-          "code": "",
-          "note": "",
-          "done": false,
-          "preview": false
-        }
-      ],
-      "hints": [],
-      "scopedTags": true,
-      "releaseChecked": true
     }
   },
   "ocr": {
     "4270e088090da26768d9996151767c5689abd4db7596a84bd7dd84c8cf6990e5": {
-      "checked": 1798460668.7419612,
+      "checked": 1798467892.067615,
       "rows": []
     }
   }
