@@ -43,6 +43,21 @@
         "dszw1qtcnsa5e.cloudfront.net"
       ],
       "formal_card_feed": true
+    },
+    "zzz": {
+      "feed": "zzz.json",
+      "x_account": "ZZZ_KO",
+      "pickup_keywords": [
+        "기간 한정 채널",
+        "복각 채널"
+      ],
+      "site_hosts": [
+        "zenless.hoyoverse.com"
+      ],
+      "image_hosts": [
+        "fastcdn.hoyoverse.com"
+      ],
+      "formal_card_feed": true
     }
   }
 }

@@ -13,7 +13,7 @@ from zoneinfo import ZoneInfo
 import pickup_kind as tags
 
 KST = ZoneInfo('Asia/Seoul')
-GAMES = {'endfield':'endfield','ww':'wuwa','nte':'nte','silver':'silverpalace','azur':'azurpromilia'}
+GAMES = {'zzz':'zzz','endfield':'endfield','ww':'wuwa','nte':'nte','silver':'silverpalace','azur':'azurpromilia'}
 STATE = Path('data/pickup-schedule-state.json')
 TICK = '33 15-21 * * *'
 KINDS = {'new':'new','신규':'new','픽업':'new','rerun':'rerun','복각':'rerun'}
@@ -198,6 +198,11 @@ def batch(state,docs,targets,now,commit,request):
             import endfield_preview as preview
             saved=json.loads(p.read_text())
             if saved.get('guide'):preview.decorate(docs['endfield'],saved['guide'])
+    if 'zzz' in valid:
+        p=Path('data/zzz-preview.json')
+        if p.exists():
+            import zzz_preview
+            zzz_preview.decorate({e['id']:e for e in docs['zzz']['events']},json.loads(p.read_text()).get('images',{}))
     return valid
 
 def restore_observed(snapshot,docs):
@@ -224,7 +229,7 @@ def review(state,docs,summary,today):
     import html
     def safe(s):return html.escape(str(s)).replace('|','&#124;').replace('\n',' ').replace('\r',' ')
     def period(d):return ' ~ '.join((d.get(k) or '—').replace('T',' ') for k in ('start','end'))
-    names={'ww':'명조','nte':'이환','silver':'실버 팰리스','azur':'아주르 프로밀리아','endfield':'엔드필드'}
+    names={'zzz':'젠레스 존 제로','ww':'명조','nte':'이환','silver':'실버 팰리스','azur':'아주르 프로밀리아','endfield':'엔드필드'}
     before=state.get('periodConflicts',{})
     pending={}
     rows=[]
@@ -301,11 +306,6 @@ def main():
         # Each fresh user dispatch is a single shared refresh. Do not reset
         # registration timestamps or consume the preview retry budget.
         targets={g:'init|'+g for g in sorted(wanted)}
-    elif safe and auto and allowed and env.get('GITHUB_EVENT_NAME')=='workflow_dispatch' and env.get('GT_TASK') in ('cf_hour','cf_full'):
-        for g,doc in docs.items():
-            if g not in state['ready'] and 'init|'+g not in state['attempts']:continue
-            if any(k not in state.get('endChecks',{}) for k in pending_ends(doc,now.date())):
-                targets[g]='repair|'+g
     elif safe and env.get('GITHUB_EVENT_NAME')=='schedule' and env.get('GT_CRON')==TICK and env.get('GT_AUTO')=='true' and env.get('GT_PAGE_ALLOWED')=='true':
         import collect_videos as videos
         cache=videos.cache_read()

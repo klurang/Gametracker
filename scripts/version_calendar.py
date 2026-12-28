@@ -16,7 +16,7 @@ KST=ZoneInfo('Asia/Seoul')
 DATA=Path('data')
 TMP=Path('.version-input')
 LEDGER=DATA/'version-calendar.json'
-GAMES=('nte','silver','azur','ww')
+GAMES=('nte','silver','azur','ww','zzz')
 VER=re.compile(r'(?<![\d.])(?:v(?:er\.?)?\s*(\d+\.\d+(?:\.\d+)?)|(\d+\.\d+(?:\.\d+)?)\s*버전)(?![\d.])',re.I)
 PRE=re.compile(r'미리\s*보기|프리뷰|방송\s*(?:총?\s*정리|요약)|버전\s*(?:일정표|PV|트레일러|업데이트 소개)|특별\s*방송',re.I)
 PATCH=re.compile(r'패치\s*노트|업데이트\s*(?:상세|내용|내역|안내|공지|정보)|버전\s*업데이트\s*$')
@@ -25,7 +25,7 @@ WHEN=re.compile(r'(?<![\d.])(?:(20\d\d)\s*[년./-]\s*)?(\d{1,2})\s*(?:월\s*(\d{
 LIVE=r'(?:정식\s*)?(?:업데이트|출시|오픈|개방|개시|시작|공개|찾아옵니다)'
 HOSTS={'nte':{'nte.perfectworld.com','images.nte.perfectworld.com'},
        'silver':{'s.elementagames.com'},'azur':{'dszw1qtcnsa5e.cloudfront.net'},
-       'ww':{'nng-phinf.pstatic.net'}}
+       'ww':{'nng-phinf.pstatic.net'},'zzz':{'fastcdn.hoyoverse.com'}}
 def load(path,default):
     return json.loads(path.read_text(encoding='utf8')) if path.exists() else default
 
