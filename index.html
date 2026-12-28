@@ -1477,7 +1477,16 @@ function resolveVersionEnds(key,events){
   const day=e.start.slice(0,10),next=updates.find(u=>u.start.slice(0,10)>day),base=updates.filter(u=>u.start.slice(0,10)<=day).at(-1);
   if(next?.maintenance){e.end=next.maintenance;e.versionEndKind='';continue}
   const end=next?.start.slice(0,10)||(base&&nextVersionEstimate(base.start));
-  if(end&&end>day){e.end=end;e.versionEndKind=next?'announced':'estimated'}
+  if(end&&end>day){
+   if(key==='endfield'&&e.type==='event'){
+    // Official Asia maintenance starts at 06:00 UTC+8 (07:00 KST).
+    // Prefer the latest observed maintenance clock; a future official notice
+    // takes precedence above. Keep the calculated date/time as a normal deadline.
+    const previous=updates.filter(u=>u.start.slice(0,10)<=day&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(u.maintenance||'')).at(-1);
+    e.end=end+'T'+(previous?.maintenance.slice(11,16)||'07:00');
+    e.versionEndKind='';
+   }else{e.end=end;e.versionEndKind=next?'announced':'estimated'}
+  }
  }
 }
 function storeOfficialCalendar(key,payload,live=false){
