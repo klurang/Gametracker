@@ -159,10 +159,44 @@ def choose_image(content,name,pickup,repeated=()):
     unique=list(dict.fromkeys(src for _,src in items))
     return unique[0] if len(unique)==1 else ''
 
+def broadcast_version(title):
+    if not re.search(r'생\s*방송|특별\s*방송|프리뷰\s*방송|공식\s*방송',title,re.I):return ''
+    if re.search(r'요약|총정리|다시\s*보기|방송\s*종료|당첨|하이라이트',title):return ''
+    versions=set(re.findall(r'(\d+\.\d+(?:\.\d+)?)\s*버전',title))
+    return next(iter(versions)) if len(versions)==1 else ''
+
+def broadcast_id(version):
+    return 'azur-'+hashlib.sha1(('version-broadcast:'+version).encode()).hexdigest()[:20]
+
+def broadcast_notice(d):
+    if not official(d):return None
+    title=d['title']
+    v=broadcast_version(title)
+    if not v or not re.search(r'예고|안내',title) or str(d['boardId']) not in ('6808','6809','8058'):return None
+    body=clean(d['content'])
+    anchor=dt.datetime.fromtimestamp(d['createDate'],KST).date()
+    times=set()
+    for m in re.finditer(r'(?:방송\s*)?일시\s*[:：]\s*('+DATE+r')\s*',body):
+        dm=re.match(DATE,m[1])
+        try:
+            day=date_match(dm,anchor.year)
+            if not dm[1] and anchor.month==12 and day.month==1:day=day.replace(year=anchor.year+1)
+            tail=body[m.end():]
+            t=st.clock(tail)
+            if not t or not -7<=(day-anchor).days<=60:continue
+            start,_,note=st.korean_range('azur',day.isoformat()+'T'+t,'',st.label(tail))
+            if not note and 'T' in start:times.add(start)
+        except (ValueError,TypeError):continue
+    if len(times)!=1:return None
+    e=row('broadcast',v+' 버전 특별 방송',next(iter(times)),'',d)
+    e.update(id=broadcast_id(v),noticeUrl=e['url'],noticePublishedAt=d['createDate'])
+    return e
+
 def detail(d,update_times,repeated=()):
     if not official(d):return None
     title=d['title'];body=clean(d['content'])
     if str(d['boardId'])!='6811':
+        if (broadcast:=broadcast_notice(d)):return broadcast
         if (result:=maintenance(d)) and (v:=version_title(d)):
             day,t=result
             return row('update',v,day+'T'+t,'',d)
@@ -207,6 +241,7 @@ def eligible(x,board):
     title=x.get('title','')
     if board=='6811':
         return '당첨' not in title and '인연 관측' not in title and '도약 관측' not in title and ('운명 관측' in title or '[인게임]' in title or '드롭스 이벤트' in title)
+    if board in ('6808','6809','8058') and broadcast_version(title) and re.search(r'예고|안내',title):return True
     if board=='6809':return vc.kind(title)=='preview'
     return '업데이트 서버 점검' in title or bool(vc.kind(title))
 
@@ -325,6 +360,7 @@ def main():
         if e:=detail(d,updates,repeated):
             # Preserve a temporary crop for the same pickup when its notice is refreshed.
             previous=rows.get(e['id'],{})
+            if e['type']=='broadcast' and previous.get('noticePublishedAt',0)>e.get('noticePublishedAt',0):continue
             if e['type']=='pickup':
                 previous=previous or tags.previous_round_item(rows.values(),e) or {}
                 if previous:

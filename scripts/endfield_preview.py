@@ -71,17 +71,45 @@ def decorate(doc,g):
             pic=g['portraits'].get(e['title'])
             if pic:e.update(image=pic,imageKind='guide')
 
-def discover(now):
-    ids={}
+def discord_messages():
     token=os.getenv('DISCORD_BOT_TOKEN')
-    if token:
-        try:
-            messages=json.loads(get('https://discord.com/api/v10/channels/'+CHANNEL+'/messages?limit=50',token))
-            for m in messages:
-                if not m.get('flags',0)&2:continue
-                links=re.findall(r'https://(?:www\.)?(?:x\.com|twitter\.com)/AKEndfieldKR/status/(\d+)',json.dumps(m),re.I)
-                if len(set(links))==1:ids[links[0]]=m
-        except Exception as ex:print('::warning::Endfield Discord',type(ex).__name__)
+    if not token:return []
+    try:return json.loads(get('https://discord.com/api/v10/channels/'+CHANNEL+'/messages?limit=50',token))
+    except Exception as ex:print('::warning::Endfield Discord',type(ex).__name__);return []
+
+def broadcast_fallback(doc,messages,now):
+    """Official X advance notices via the already configured Discord mirror.
+    Do not turn an announcement into a post-broadcast confirmation signal."""
+    from collect_videos import preview_notice, merge_broadcast, notice_rank, matching_broadcast
+    events={e['id']:e for e in doc['events']}
+    for m in reversed(messages):
+        if not m.get('flags',0)&2 or str(m.get('channel_id',CHANNEL))!=CHANNEL:continue
+        links=set(re.findall(r'https://(?:www\.)?(?:x\.com|twitter\.com)/AKEndfieldKR/status/(\d+)',json.dumps(m),re.I))
+        if len(links)!=1:continue
+        pid=next(iter(links))
+        stamp=dt.datetime.fromtimestamp(((int(pid)>>22)+1288834974657)/1000,KST)
+        if not 0<=(now-stamp).total_seconds()<=30*86400:continue
+        parts=[m.get('content','')]+[e.get(k,'') or '' for e in m.get('embeds',[]) for k in ('title','description')]
+        text='\n'.join(parts)
+        # Locate the actual announcement sentence, not the rest of the promotional copy.
+        for line in text.splitlines():
+            if not re.search(r'방송(?:이|은|\s*일시|\s*시간)',line):continue
+            row=preview_notice('endfield',line,text,'https://x.com/AKEndfieldKR/status/'+pid,stamp.date(),'discord-x')
+            if not row:continue
+            if row['start']<now.strftime('%Y-%m-%dT%H:%M'):continue
+            keys=matching_broadcast('endfield',row,events)
+            if any(notice_rank(events[k])==2 for k in keys):continue
+            merge_broadcast(events,row)
+            break
+    doc['events']=list(events.values())
+
+def discover(now,messages=None):
+    ids={}
+    if messages is None:messages=discord_messages()
+    for m in messages:
+        if not m.get('flags',0)&2:continue
+        links=re.findall(r'https://(?:www\.)?(?:x\.com|twitter\.com)/AKEndfieldKR/status/(\d+)',json.dumps(m),re.I)
+        if len(set(links))==1:ids[links[0]]=m
     try:
         q=urllib.parse.quote_plus('site:x.com/AKEndfieldKR "특별 방송 정보"')
         for pid in re.findall(r'x\.com/AKEndfieldKR/status/(\d+)',get('https://search.yahoo.co.jp/search?p='+q).decode(),re.I):
@@ -288,8 +316,13 @@ def run():
         decorate(doc,g)
         print('Endfield guide',g['day'],list(g['portraits']),len(g['events']),'event images')
     post=state.get('post')
-    if not post or not post.get('photos') or now-dt.datetime.fromisoformat(post['at'])>dt.timedelta(days=2):
-        post=discover(now)
+    need_post=not post or not post.get('photos') or now-dt.datetime.fromisoformat(post['at'])>dt.timedelta(days=2)
+    from collect_videos import notice_rank
+    need_broadcast=not any(e.get('type')=='broadcast' and notice_rank(e)==2 and e.get('start','')>=now.strftime('%Y-%m-%dT%H:%M') for e in doc['events'])
+    messages=discord_messages() if need_post or need_broadcast else []
+    if need_broadcast:broadcast_fallback(doc,messages,now)
+    if need_post:
+        post=discover(now,messages)
         if post:state['post']=post
     if post and now-dt.datetime.fromisoformat(post['at'])<dt.timedelta(days=3):
         print('Endfield preview post',post['pid'])

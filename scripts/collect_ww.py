@@ -9,6 +9,7 @@ import time
 import urllib.request
 from pathlib import Path
 import version_calendar as vc
+from collect_videos import preview_title, preview_notice, merge_broadcast
 from event_rules import mark_attendance
 import ww_event_art as event_art
 from zoneinfo import ZoneInfo
@@ -259,9 +260,9 @@ def run():
         links=listing(page,'28')
         try:
             notice=listing(page,'1')
-            links.update({i:t for i,t in notice.items() if event_art.INTRO.match(t) or vc.kind(t) or DROPS.search(t)})
+            links.update({i:t for i,t in notice.items() if event_art.INTRO.match(t) or vc.kind(t) or DROPS.search(t) or preview_title(t)})
         except Exception as ex:print('WW patch list unavailable',type(ex).__name__)
-        ids=[i for i,t in links.items() if (event_art.INTRO.match(t) or vc.kind(t) or DROPS.search(t) or re.search(r'점검|이벤트|캐릭터.*튜닝',t)) and not re.search(r'커뮤니티|댓글 이벤트|^「[^」]+」 무기',t)]
+        ids=[i for i,t in links.items() if (event_art.INTRO.match(t) or vc.kind(t) or DROPS.search(t) or preview_title(t) or re.search(r'점검|이벤트|캐릭터.*튜닝',t)) and not re.search(r'커뮤니티|댓글 이벤트|^「[^」]+」 무기',t)]
         if not ids:raise RuntimeError('WW Lounge board returned no eligible notices')
         try:
             for pid,title in listing(page,'11').items():
@@ -277,9 +278,9 @@ def run():
         for pid in dict.fromkeys(ids):
             record=cache['posts'].get(pid,{})
             try:
-                if not record or (vc.kind(record.get('title',''))=='patch' and not record.get('eventFormat')) or time.time()-record['checked']>21600 or record.get('label')!=links.get(pid):
+                if not record or (vc.kind(record.get('title',''))=='patch' and not record.get('eventFormat')) or (preview_title(record.get('title','')) and not record.get('broadcastFormat')) or time.time()-record['checked']>21600 or record.get('label')!=links.get(pid):
                     title,body=notice_read(page,pid,links.get(pid,''),budget)
-                    record=dict(title=title,body=body,firstSeen=record.get("firstSeen",int(time.time())),eventFormat=1,checked=int(time.time()),label=links.get(pid))
+                    record=dict(title=title,body=body,firstSeen=record.get("firstSeen",int(time.time())),eventFormat=1,broadcastFormat=1,checked=int(time.time()),label=links.get(pid))
                     cache['posts'][pid]=record
                 posts[pid]=record
             except Exception as ex:
@@ -301,6 +302,9 @@ def run():
                     merge(rows,row)["patchVersion"]=vc.version(r["title"])
                     count+=1
                 continue
+            if preview_title(r['title']):
+                if broadcast:=preview_notice('ww',r['title'],r['body'],POST+pid,source='official-lounge'):
+                    merge_broadcast(rows,broadcast)
             if vc.kind(r['title'])=='preview':continue
             found=list(parse(pid,r['title'],r['body'],updates))
             if '캐릭터' in r['title'] and '튜닝' in r['title'] and any(not url for _,url in found):
@@ -334,7 +338,7 @@ def run():
         event_art.decorate(rows.values(),posts,cache,today,ROOT,POST,IMG,hashid,min(started+300,time.monotonic()+80))
     except Exception as ex:
         print('WW temporary art unavailable',type(ex).__name__,str(ex)[:100])
-    cache['posts']={pid:{**r,'body':compact(r['body'])} for pid,r in posts.items()}
+    cache['posts']={pid:{**r,'body':r['body'] if preview_title(r['title']) else compact(r['body'])} for pid,r in posts.items()}
     if not count and not updates:raise RuntimeError('WW no recognized schedules')
     tags.classify(rows.values(),doc['events'])
     doc['events']=sorted(rows.values(),key=lambda e:(e['start'],e['id']))
@@ -349,7 +353,7 @@ def compact(body):
     lines=[]
     for line in body.splitlines():
         t=line.strip()
-        if re.search(DATE,t) or EVENT_HEADING.fullmatch(t) or t.startswith('✦') and t.endswith('✦') or HEAD.fullmatch(t) or IMG.fullmatch(t) or re.search(r'점검\s*시간|이벤트\s*기간|\d+년\s*\d+월|버전\s*업데이트\s*후',t):
+        if re.search(DATE,t) or EVENT_HEADING.fullmatch(t) or t.startswith('✦') and t.endswith('✦') or HEAD.fullmatch(t) or IMG.fullmatch(t) or preview_title(t) or re.search(r'방송\s*(?:일시|시간|예정일)',t) or re.search(r'점검\s*시간|이벤트\s*기간|\d+년\s*\d+월|버전\s*업데이트\s*후',t):
             lines.append(t[:1000])
         elif m:=re.search(r'5\s*성\s*캐릭터\s*「[^」]+」|\d+\.\d+\s*버전\s*「[^」]+」',t):
             lines.append(m[0])

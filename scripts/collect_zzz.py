@@ -121,7 +121,7 @@ def announcement(title,body,anchor,url):
     year=anchor.year+(anchor.month==12 and int(m[1])==1)
     when=dt.datetime.fromisoformat(f'{year}-{int(m[1]):02d}-{int(m[2]):02d}T{m[3]}').isoformat(timespec='minutes')
     name=re.search(re.escape(v[1])+r'\s*버전\s*「([^」]+)」',title)
-    return row('broadcast',v[1]+' 버전 특별 방송',when,'','https://www.youtube.com/@ZZZ_KO',noticeUrl=url,preview=False,versionTitle=v[1]+' 버전'+(' 「'+name[1]+'」' if name else ' 업데이트'))
+    return row('broadcast',v[1]+' 버전 특별 방송',when,'',url,noticeUrl=url,preview=False,versionTitle=v[1]+' 버전'+(' 「'+name[1]+'」' if name else ' 업데이트'))
 
 def merge(rows,e):
     old=previous_round_item(rows.values(),e) if e['type']=='pickup' else next((r for r in rows.values() if r['type']==e['type'] and name_key(r['title'])==name_key(e['title']) and r['start'][:10]==e['start'][:10]),None)

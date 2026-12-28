@@ -362,6 +362,92 @@ def main():
     print(f'Official videos success={success}/{len(selected)}')
     return 0 if success==len(selected) else 1
 
+# Shared announcement priority. The existing YouTube cache and pickup trigger
+# consume the original rows, not these display-only merged rows.
+NOTICE_HOSTS={'nte':'nte.perfectworld.com','silver':'silverpalace.elementagames.com',
+              'azur':'azurpromilia.nexon.com','ww':'game.naver.com',
+              'endfield':'endfield.gryphline.com','zzz':'zenless.hoyoverse.com'}
+PREVIEW_NAME=re.compile(r'특별\s*(?:생)?방송|프리뷰|미리\s*보기|예고\s*방송|생\s*방송')
+NOT_PREVIEW=re.compile(r'드롭스|총\s*정리|요약|종료|다시\s*보기|하이라이트|당첨|방송\s*정보|응원\s*이벤트')
+
+def preview_title(title):
+    return bool(vc.version(title) and PREVIEW_NAME.search(title) and not NOT_PREVIEW.search(title))
+
+def preview_notice(game,title,body,url,anchor=None,source='official-site'):
+    """Accept only a version broadcast notice with an explicit start clock."""
+    import schedule_time as st
+    if not preview_title(title):return None
+    anchor=anchor or dt.datetime.now(KST).date()
+    body=vc.clean(body)
+    date=r'(?:(20\d\d)\s*[년./-]\s*)?(\d{1,2})\s*(?:월\s*(\d{1,2})\s*일|[./-]\s*(\d{1,2}))'
+    pattern=re.compile(r'(?:특별\s*(?:생)?방송|프리뷰\s*(?:특별\s*)?방송|방송\s*(?:일시|시간|예정일)|생\s*방송|방송)\s*(?:이|은|을|는|일시|시간|예정일|:|：|\s)*'+date+r'\s*(?:\([월화수목금토일]\))?\s*(?:저녁|아침)?\s*('+st.CLOCK.pattern+r')',re.I)
+    times=set()
+    for m in pattern.finditer(body):
+        year,mo,d1,d2,clock=m.groups()[:5]
+        try:
+            day=dt.date(int(year or anchor.year),int(mo),int(d1 or d2))
+            if not year:
+                if anchor.month==12 and day.month==1:day=day.replace(year=anchor.year+1)
+                elif anchor.month==1 and day.month==12:day=day.replace(year=anchor.year-1)
+                if not -7<=(day-anchor).days<=60:continue
+            t=st.clock(clock)
+            tail=body[m.end():].lstrip()
+            if re.match(r'\s*(?:~|～|∼|부터\s*[^\n]*까지)',tail):continue
+            zone=st.label(tail)
+            if not zone and game=='ww':zone='KST' # Korean official Lounge notice
+            if not zone:continue
+            start,_,note=st.korean_range(game,day.isoformat()+'T'+t,'',zone)
+            if not note and 'T' in start:times.add(start)
+        except (ValueError,TypeError):continue
+    if len(times)!=1:return None
+    v=vc.version(title);start=next(iter(times))
+    ident=game+'-'+hashlib.sha1(('notice-broadcast:'+v+':'+start[:10]).encode()).hexdigest()[:20]
+    return dict(id=ident,game=game,type='broadcast',title=v+' 버전 특별 방송',start=start,end='',url=url,
+                noticeUrl=url,noticeSource=source,source=game+'-official',done=False,preview=False)
+
+def notice_rank(row):
+    if row.get('noticeSource') in ('official-lounge','discord-x'):return 1
+    url=row.get('noticeUrl') or row.get('url','')
+    host=urllib.parse.urlsplit(url).hostname
+    if row.get('noticeUrl') or host==NOTICE_HOSTS.get(row.get('game')):return 2
+    return 0
+
+def matching_broadcast(game,row,events):
+    """Never join different versions; Endfield may broadcast the same version twice."""
+    options=[]
+    v=vc.version(row.get('title',''))
+    vid=id_from_url(row.get('url',''))
+    day=dt.date.fromisoformat(row['start'][:10])
+    for k,r in events.items():
+        if r.get('type')!='broadcast':continue
+        if k==row['id'] or (vid and vid==id_from_url(r.get('url',''))):return [k]
+        rv=vc.version(r.get('title',''))
+        if v and rv and v!=rv:continue
+        try:distance=abs((day-dt.date.fromisoformat(r['start'][:10])).days)
+        except (ValueError,KeyError):continue
+        if v and v==rv and distance<=(1 if game=='endfield' else 7):options.append(k)
+        elif not (v and rv) and distance==0 and (row.get('start')==r.get('start') or row.get('title')==r.get('title')):options.append(k)
+    return options
+
+def merge_broadcast(events,row,*,youtube=False):
+    game=row['game']
+    options=matching_broadcast(game,row,events)
+    if len(options)>1:
+        # Multiple candidate broadcasts: do not attach to the wrong one.
+        print('Broadcast match ambiguous:',game,row['title'],row['start']);return
+    old=events.get(options[0],{}) if options else {}
+    if youtube:
+        if old and notice_rank(old):
+            if old['start']!=row['start']:print('Broadcast time discrepancy:',game,old['start'],row['start'],'retained notice time')
+            result=dict(old,url=row['url'],noticeUrl=old.get('noticeUrl') or old['url'])
+        else:result=dict(row,id=old.get('id',row['id']))
+    elif old and notice_rank(old)>notice_rank(row):
+        return
+    else:result=dict(row,id=old.get('id',row['id']))
+    v=vc.version(result['title'])
+    if v:result['title']=v+' 버전 특별 방송'
+    events[result['id']]=result
+
 def publish(dest):
     import pickup_kind as tags
     import collect_nte as nte
@@ -375,17 +461,20 @@ def publish(dest):
         path=dest/(game+'.json');payload=read(path,{})
         if not isinstance(payload.get('events'),list):continue
         events={r['id']:r for r in payload['events']}
+        for e in events.values():
+            if e.get('type')=='broadcast' and e.get('noticeUrl') and not id_from_url(e.get('url','')):
+                e['url']=e['noticeUrl']
         for row in schedule:
             if row.get('type')=='update' and (Path('data/version-calendar.json').exists() or os.getenv('GT_VERSIONS')=='1'):
                 continue  # Shared version calendar owns these rows after migration.
+            if row.get('type')=='broadcast':
+                merge_broadcast(events,row,youtube=True)
+                continue
             if game=='nte':
                 # Allow API to supplement, never to replace a confirmed website update.
                 if row.get('type')=='update' and any(r.get('type')=='update' and not r.get('preview') and r.get('title','').split(' 버전')[0]==row.get('title','').split(' 버전')[0] for r in events.values()):continue
                 nte.merge(events,row)
             elif game in ('azur','ww','endfield','zzz'):
-                if game in ('ww','zzz'):
-                    same=next((k for k,r in events.items() if r['type']=='broadcast' and r['title']==row['title'] and r['start'][:10]==row['start'][:10]),None)
-                    if same:row=dict(row,id=same)
                 events[row['id']]=row
             else:
                 if row.get('type')=='pickup':

@@ -116,7 +116,7 @@ def broadcast(title,text,url):
   except ValueError:continue
   v=re.search(r'(\d+\.\d+)\s*버전',title+' '+line)
   name=v[1]+' 버전 특별 방송' if v else '정식 출시 프리뷰 특별 방송' if '정식 출시' in title else title.strip()
-  return [entry('broadcast',name,start,'',url)]
+  return [entry('broadcast',name,start,'',url,noticeUrl=url)] if url.startswith(BASE) else [entry('broadcast',name,start,'',url)]
  return []
 def youtube_page_rows(raw):
  # Only explicit scheduled stream timestamps, never video publication dates.
@@ -615,7 +615,7 @@ def official_broadcast_rows(text,url,raw=''):
   # Keep the official notice as the source unless it contains exactly one video link.
   links=set(re.findall(r'https://(?:www\.)?youtube\.com/watch\?v=([A-Za-z0-9_-]{11})|https://youtu\.be/([A-Za-z0-9_-]{11})',raw))
   target='https://www.youtube.com/watch?v='+next(iter(links))[0] if len(links)==1 and next(iter(links))[0] else 'https://www.youtube.com/watch?v='+next(iter(links))[1] if len(links)==1 else url
-  out.append(entry('broadcast',name,start,'',target));break
+  out.append(entry('broadcast',name,start,'',target,noticeUrl=url));break
  return out
 
 def main():

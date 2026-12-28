@@ -32,7 +32,7 @@ def extract_announcements(text,url,links=()):
  lines=[x.strip() for x in text.splitlines() if x.strip() and not x.startswith('[IMG:')]
  def emit(typ,title,start,end='',link=url):
   ident='nte-'+hashlib.sha256((typ+'|'+title+'|'+start[:10]).encode()).hexdigest()[:20]
-  out.append(dict(id=ident,game='nte',type=typ,title=title,start=start,end=end,url=link,code='',note='',source='nte-official',done=False,preview=False))
+  out.append(dict(id=ident,game='nte',type=typ,title=title,start=start,end=end,url=link,code='',note='',source='nte-official',done=False,preview=False,**({'noticeUrl':url} if typ=='broadcast' else {})))
  def stamp(y,m,d,h,mi):
   return datetime.datetime(int(y or year),int(m),int(d),int(h),int(mi)).isoformat(timespec='minutes')
  # Require a version-update heading, not an ordinary mid-version maintenance notice.
@@ -414,7 +414,7 @@ def main():
  official_count=len(found)
  # Verified past broadcast, retained even if the rolling feed no longer contains it.
  seed=entry('broadcast','1.6 버전 특별 방송','2026-12-09T20:30','','https://www.youtube.com/watch?v=NVOMzgo9Bl4')
- found.setdefault(seed['id'],seed)
+ if not any(e['type']=='broadcast' and e['title']==seed['title'] for e in found.values()):found.setdefault(seed['id'],seed)
  seed=entry('update','1.6 버전 「인형의 아름다운 소원」','2026-12-23','','https://www.youtube.com/channel/'+CHANNEL,preview=True);seed['note']='공식 PV 출시 예정일 · 점검 시간 미확정';found.setdefault(seed['id'],seed)
  merged={e['id']:e for e in old['events']}
  for e in sorted(found.values(),key=lambda e: not e.get('preview',False)):merge(merged,e)

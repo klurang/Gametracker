@@ -4,6 +4,7 @@ def stream(s):
 import html, hashlib, datetime as dt, urllib.request, sys
 from pathlib import Path
 from event_rules import mark_attendance
+from collect_videos import preview_title, preview_notice, merge_broadcast
 
 BASE='https://endfield.gryphline.com/ko-kr/news'
 OUT=Path('data/endfield.json')
@@ -36,6 +37,9 @@ def row(kind,title,start,end,url,**kw):
                 type=kind,title=title,start=start,end=end,url=url,source='endfield-official',done=False,**kw)
 
 def parse(heading,text,url,image,updates):
+    if preview_title(heading):
+        if e:=preview_notice('endfield',heading,text,url):yield e
+        return
     if '버전 업데이트' in heading:
         asia=re.search(r'Asia 서버\s*:\s*(.+?)\s*\(UTC\+8\)',text)
         period=PAIR.search(asia[1]) if asia else None
@@ -89,7 +93,7 @@ def collect(fetch=read,extra=None):
     today=dt.datetime.now(dt.timezone(dt.timedelta(hours=9))).date().isoformat()
     cache={}
     for cid,title in sorted(items.items(),key=lambda p:'버전 업데이트' not in p[1]):
-        if not re.search('버전 업데이트 (설명|점검|안내)|헤드헌팅|이벤트',title) or '출석' in title:continue
+        if not (preview_title(title) or re.search('버전 업데이트 (설명|점검|안내)|헤드헌팅|이벤트',title)) or '출석' in title:continue
         if old.get('checked',{}).get(cid)==[title,today] and rows:
             cache[cid]=[title,today]
             continue
@@ -99,6 +103,9 @@ def collect(fetch=read,extra=None):
             parsed=list(parse(title,body,url,img,[e for e in rows.values() if e['type']=='update']))
             if not parsed:raise ValueError('No schedule parsed')
             for e in parsed:
+                if e['type']=='broadcast':
+                    merge_broadcast(rows,e)
+                    continue
                 prev=rows.get(e['id'],{})
                 if e['type']=='update' and prev.get('maintenance') and '점검' in title and '설명' in prev['title']:continue
                 if prev.get('image') and not prev.get('preview') and not e.get('image') and e['type']!='update':
