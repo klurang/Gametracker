@@ -112,6 +112,43 @@
         "link": "patch",
         "maintenanceEnd": "2026-12-22T12:00"
       }
+    },
+    "zzz": {
+      "3.4": {
+        "row": {
+          "id": "zzz-b01de4947f54dd084809",
+          "game": "zzz",
+          "type": "update",
+          "title": "3.4 버전 「긴 나날의 끝자락」",
+          "start": "2026-12-02",
+          "end": "",
+          "url": "https://zenless.hoyoverse.com/ko-kr/news/167559",
+          "source": "zzz-official",
+          "done": false,
+          "preview": false,
+          "maintenance": "2026-12-02T07:00",
+          "actualStart": "2026-12-02T12:00",
+          "note": ""
+        },
+        "link": "fallback"
+      },
+      "3.5": {
+        "row": {
+          "id": "zzz-d911665d81cb107135ff",
+          "game": "zzz",
+          "type": "update",
+          "title": "3.5 버전 「우리들의 시대에」",
+          "start": "2027-01-13",
+          "end": "",
+          "url": "https://zenless.hoyoverse.com/ko-kr/news/168478",
+          "source": "zzz-official",
+          "done": false,
+          "preview": true,
+          "maintenance": "2027-01-13T07:00",
+          "note": ""
+        },
+        "link": "preview"
+      }
     }
   },
   "ocr": {}
