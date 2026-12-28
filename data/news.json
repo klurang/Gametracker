@@ -1,35 +1,7 @@
 {
   "schema": 1,
-  "updated": "2026-12-28T21:24:26+09:00",
+  "updated": "2026-12-29T03:24:42+09:00",
   "items": [
-    {
-      "title": "네크로맨서: 언데드 군단 RPG",
-      "url": "https://www.inven.co.kr/webzine/calendar/game/14344",
-      "source": "INVEN",
-      "category": "출시 확정",
-      "image": "https://static.inven.co.kr/column/webzine3/gamelogo/2026/i1657852741.jpg",
-      "release": "2026-12-29",
-      "precision": "day",
-      "region": "",
-      "genre": "",
-      "platform": "MOBILE",
-      "subculture": false,
-      "verified": true
-    },
-    {
-      "title": "페어리랜드 온라인",
-      "url": "https://www.inven.co.kr/webzine/calendar/game/14436",
-      "source": "INVEN",
-      "category": "출시 확정",
-      "image": "https://static.inven.co.kr/column/webzine3/gamelogo/2026/i1522593063.jpg",
-      "release": "2026-12-29",
-      "precision": "day",
-      "region": "",
-      "genre": "",
-      "platform": "PC",
-      "subculture": false,
-      "verified": true
-    },
     {
       "title": "캣걸 레이지: Claws of Fury",
       "url": "https://www.inven.co.kr/webzine/calendar/game/14433",
@@ -209,6 +181,34 @@
       "region": "",
       "genre": "",
       "platform": "PC, PS, SWITCH",
+      "subculture": false,
+      "verified": true
+    },
+    {
+      "title": "여동생 운전 가르치기",
+      "url": "https://www.inven.co.kr/webzine/calendar/game/14346",
+      "source": "INVEN",
+      "category": "출시 확정",
+      "image": "https://static.inven.co.kr/column/webzine3/gamelogo/2026/i1637430169.jpg",
+      "release": "2027-01-19",
+      "precision": "day",
+      "region": "",
+      "genre": "",
+      "platform": "PC",
+      "subculture": false,
+      "verified": true
+    },
+    {
+      "title": "키캡 키캡!",
+      "url": "https://www.inven.co.kr/webzine/calendar/game/14267",
+      "source": "INVEN",
+      "category": "출시 확정",
+      "image": "https://static.inven.co.kr/column/webzine3/gamelogo/2026/i1987885765.jpg",
+      "release": "2027-01-19",
+      "precision": "day",
+      "region": "",
+      "genre": "",
+      "platform": "PC",
       "subculture": false,
       "verified": true
     }
