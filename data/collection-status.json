@@ -2,13 +2,13 @@
   "schema": 1,
   "collectors": {
     "nte": {
-      "lastStarted": "2026-12-28T04:24:14.789780+00:00",
-      "lastAttempt": "2026-12-28T04:24:41.311228+00:00",
+      "lastStarted": "2026-12-28T05:24:17.816321+00:00",
+      "lastAttempt": "2026-12-28T05:24:45.403350+00:00",
       "status": "ok",
       "exitCode": 0,
       "changed": true,
-      "lastSuccess": "2026-12-28T04:24:41.311228+00:00",
-      "lastChanged": "2026-12-28T04:24:41.311228+00:00"
+      "lastSuccess": "2026-12-28T05:24:45.403350+00:00",
+      "lastChanged": "2026-12-28T05:24:45.403350+00:00"
     },
     "silver": {
       "lastStarted": "2026-12-28T04:24:14.790374+00:00",
@@ -20,13 +20,13 @@
       "lastChanged": "2026-12-28T04:24:35.794607+00:00"
     },
     "codes": {
-      "lastStarted": "2026-12-28T05:08:41.585746+00:00",
-      "lastAttempt": "2026-12-28T05:08:41.830440+00:00",
+      "lastStarted": "2026-12-28T05:24:19.487229+00:00",
+      "lastAttempt": "2026-12-28T05:24:19.725359+00:00",
       "status": "ok",
       "exitCode": 0,
       "changed": false,
       "lastChanged": "2026-12-25T18:08:47.059356+00:00",
-      "lastSuccess": "2026-12-28T05:08:41.830440+00:00"
+      "lastSuccess": "2026-12-28T05:24:19.725359+00:00"
     },
     "news": {
       "lastStarted": "2026-12-28T00:24:09.927296+00:00",
@@ -43,8 +43,8 @@
       "lastChanged": "2026-12-24T18:24:27.794352+00:00"
     },
     "videos": {
-      "lastStarted": "2026-12-28T04:24:44.387327+00:00",
-      "lastAttempt": "2026-12-28T04:24:49.224407+00:00",
+      "lastStarted": "2026-12-28T05:24:48.644844+00:00",
+      "lastAttempt": "2026-12-28T05:24:53.046788+00:00",
       "status": "ok",
       "exitCode": 0,
       "changed": false,
@@ -52,35 +52,35 @@
         "message": "Official videos endfield OK: 411 archived entries; Official videos ww OK: 824 archived entries; Official videos nte OK: 329 archived entries; Official videos silver OK: 57 archived entries; Official videos azur OK: 76 archived entries"
       },
       "lastChanged": "2026-12-27T10:24:38.725322+00:00",
-      "lastSuccess": "2026-12-28T04:24:49.224407+00:00",
+      "lastSuccess": "2026-12-28T05:24:53.046788+00:00",
       "failedChannels": []
     },
     "azur": {
-      "lastStarted": "2026-12-28T04:24:14.791606+00:00",
-      "lastAttempt": "2026-12-28T04:24:35.888043+00:00",
+      "lastStarted": "2026-12-28T05:24:17.817285+00:00",
+      "lastAttempt": "2026-12-28T05:24:35.207047+00:00",
       "status": "ok",
       "exitCode": 0,
       "changed": false,
-      "lastSuccess": "2026-12-28T04:24:35.888043+00:00",
+      "lastSuccess": "2026-12-28T05:24:35.207047+00:00",
       "lastChanged": "2026-12-26T06:24:20.006320+00:00"
     },
     "ww": {
-      "lastStarted": "2026-12-28T03:24:18.115141+00:00",
-      "lastAttempt": "2026-12-28T03:24:38.787338+00:00",
+      "lastStarted": "2026-12-28T05:24:17.817640+00:00",
+      "lastAttempt": "2026-12-28T05:24:27.833119+00:00",
       "status": "partial",
       "exitCode": 0,
       "changed": true,
-      "lastChanged": "2026-12-28T03:24:38.787338+00:00",
+      "lastChanged": "2026-12-28T05:24:27.833119+00:00",
       "lastSuccess": "2026-12-23T12:24:30.660509+00:00"
     },
     "endfield": {
-      "lastStarted": "2026-12-28T04:24:14.790868+00:00",
-      "lastAttempt": "2026-12-28T04:24:15.373543+00:00",
+      "lastStarted": "2026-12-28T05:24:17.818293+00:00",
+      "lastAttempt": "2026-12-28T05:24:19.485566+00:00",
       "status": "ok",
       "exitCode": 0,
       "changed": false,
       "lastChanged": "2026-12-27T15:24:37.143272+00:00",
-      "lastSuccess": "2026-12-28T04:24:15.373543+00:00"
+      "lastSuccess": "2026-12-28T05:24:19.485566+00:00"
     }
   },
   "youtubeUsage": {
@@ -96,16 +96,16 @@
       "2026-12-24": 317,
       "2026-12-25": 316,
       "2026-12-26": 386,
-      "2026-12-27": 337
+      "2026-12-27": 353
     },
     "lastRunUnits": 16,
-    "lastRunAt": "2026-12-28T04:24:49.224407+00:00",
+    "lastRunAt": "2026-12-28T05:24:53.046788+00:00",
     "limit": 10000
   },
   "retry": {
     "ww": {
-      "failures": 59,
-      "next": "2026-12-28T05:23:00+00:00"
+      "failures": 60,
+      "next": "2026-12-28T07:23:00+00:00"
     },
     "silver": {
       "failures": 15,
