@@ -238,7 +238,8 @@
     "https://nng-phinf.pstatic.net/MjAyNjEyMTRfOCAg/MDAxNzk3MjE0ODkzMDU2._59I7zuSqdy3msUi7c_F91_SakYaJ_GREbV7wsrW4x8g.remNyOZFo3wSmKQ8PxqdDdEHRY1ekzK3mbejNtGiWJ4g.PNG/KR-1920.png?type=w1678": true,
     "https://nng-phinf.pstatic.net/MjAyNjEyMDdfMjA2/MDAxNzk2NjEwMjU3ODIy.NRiLKmrOdU2vB66hmruGYITX0U8sPFOcxuw1dvAaFMsg.PfW5PVPYUrsVpmEvlf9U-wJ3D1R4Xf4O_r3EdSl2Ze0g.PNG/KR-1920.png?type=w1678": true,
     "https://nng-phinf.pstatic.net/MjAyNjEyMDFfMTgw/MDAxNzk2MDk0NDI2NTI2.vIq9XjrUoias7qZN0oZV443XGuXxIAYAKxOrLxoAJYgg.DLhXfB-PZTUJNLg-bjzdAFYKDCQrJe3Lh43vnZ8325Yg.PNG/KR-1920.png?type=w1678": true,
-    "https://nng-phinf.pstatic.net/MjAyNjEyMDFfMTU5/MDAxNzk2MDkyNTg1MjU0.GmdmrO6XdPFCs6P_WcqASfQre0EMB3wfK3mmb8IjFX4g.y4CriFEBEwBnm4RHwclNGM_LJ3jqY3q3yM_A9es9MhYg.PNG/KR-1920.png?type=w1678": true
+    "https://nng-phinf.pstatic.net/MjAyNjEyMDFfMTU5/MDAxNzk2MDkyNTg1MjU0.GmdmrO6XdPFCs6P_WcqASfQre0EMB3wfK3mmb8IjFX4g.y4CriFEBEwBnm4RHwclNGM_LJ3jqY3q3yM_A9es9MhYg.PNG/KR-1920.png?type=w1678": true,
+    "https://nng-phinf.pstatic.net/MjAyNjExMjNfMTYw/MDAxNzk1NDAwMjU1MzY1.qvE61ivwL7gubXdSDu7mn549Mme6oPVaW8sV51ZV6Ocg.qW8ATjsuXFgqvVXHlKOJS5zExVpe9Y827uCy4wC7EW8g.JPEG/KR-1920%C3%971080.jpg?type=w1678": true
   },
   "loungePosts": {
     "8526249": {
@@ -355,6 +356,25 @@
         }
       ],
       "checked": 1798440057.869424
+    },
+    "8499520": {
+      "cards": [
+        {
+          "kind": "event",
+          "name": "데이터 현상금-실전 시뮬레이션",
+          "period": [
+            "2026-11-25T05:00",
+            "2026-11-30T04:59"
+          ],
+          "image": "https://nng-phinf.pstatic.net/MjAyNjExMjNfMTYw/MDAxNzk1NDAwMjU1MzY1.qvE61ivwL7gubXdSDu7mn549Mme6oPVaW8sV51ZV6Ocg.qW8ATjsuXFgqvVXHlKOJS5zExVpe9Y827uCy4wC7EW8g.JPEG/KR-1920%C3%971080.jpg?type=w1678",
+          "source": "https://game.naver.com/lounge/ZZZ/board/detail/8499520"
+        }
+      ],
+      "checked": 1798442654.291902
+    },
+    "8435287": {
+      "cards": [],
+      "checked": 1798442654.291902
     }
   }
 }
