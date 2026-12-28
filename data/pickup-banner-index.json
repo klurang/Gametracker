@@ -62,14 +62,26 @@
       "width": 914
     },
     "zzz|로빈": {
-      "height": 1080,
+      "height": 944,
       "id": "zzz-cccc782456025c0f",
       "kind": "official-site",
       "name": "로빈",
-      "sha256": "a752bd4d659ab50d660b0505f4261d055c5504019ae3aeb54771de970ae02944",
-      "source": "https://zenless.hoyoverse.com/ko-kr/news/167503",
-      "url": "./data/pickup-banners/zzz/zzz-로빈-cccc782456025c0f-a752bd4d659a.webp",
-      "width": 1920
+      "sha256": "9be4f3a64ac2ece65d055114d403a1652cb18d8bcc7fe3ebf0a64d5426675e22",
+      "source": "https://game.naver.com/lounge/ZZZ/board/detail/8526249",
+      "url": "./data/pickup-banners/zzz/zzz-로빈-cccc782456025c0f-9be4f3a64ac2.webp",
+      "width": 1678,
+      "zzzMatch": "lounge-section-v1"
+    },
+    "zzz|태양을 가져온 자": {
+      "height": 944,
+      "id": "zzz-4fca80255956a01b",
+      "kind": "official-site",
+      "name": "태양을 가져온 자",
+      "sha256": "e0b14c1d3b6ab6ead72a7787ab06113131b8f706d26a3cd03f064a8d45f7d279",
+      "source": "https://game.naver.com/lounge/ZZZ/board/detail/8526249",
+      "url": "./data/pickup-banners/zzz/zzz-태양을-가져온-자-4fca80255956a01b-e0b14c1d3b6a.webp",
+      "width": 1678,
+      "zzzMatch": "lounge-section-v1"
     }
   },
   "eventEntries": {
