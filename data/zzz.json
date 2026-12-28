@@ -139,7 +139,8 @@
       "done": false,
       "preview": false,
       "maintenance": "2026-12-02T07:00",
-      "actualStart": "2026-12-02T12:00"
+      "actualStart": "2026-12-02T12:00",
+      "note": ""
     },
     {
       "id": "zzz-21f83854bfef38a9e5ad",
@@ -377,7 +378,8 @@
       "source": "zzz-official",
       "done": false,
       "preview": true,
-      "maintenance": "2027-01-13T07:00"
+      "maintenance": "2027-01-13T07:00",
+      "note": ""
     }
   ],
   "versions": {
