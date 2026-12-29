@@ -107,10 +107,19 @@ def collect(fetch=read,extra=None):
                     merge_broadcast(rows,e)
                     continue
                 prev=rows.get(e['id'],{})
+                if e['type']=='event' and not prev:
+                    # Same guide event, correcting a preview date/name punctuation.
+                    normal=lambda t:re.sub(r'[^가-힣a-z0-9]','',t.lower())
+                    candidates=[r for r in rows.values() if r['type']=='event' and r.get('preview') and r.get('guideVersion') and normal(r['title'])==normal(e['title']) and abs((dt.date.fromisoformat(r['start'][:10])-dt.date.fromisoformat(e['start'][:10])).days)<=3]
+                    if len(candidates)==1:
+                        prev=candidates[0];e['id']=prev['id']
                 if e['type']=='update' and prev.get('maintenance') and '점검' in title and '설명' in prev['title']:continue
                 if prev.get('image') and not prev.get('preview') and not e.get('image') and e['type']!='update':
                     for k in ('url','image','imageKind'):
                         if k in prev:e[k]=prev[k]
+                if e['type']=='event' and prev.get('guideVersion') and prev.get('image') and not e.get('image'):
+                    for k in ('image','imageKind','cachedBanner','cachedSource'):
+                        if prev.get(k):e[k]=prev[k]
                 if prev.get('taskEligible') is False:e['taskEligible']=False
                 if e['type']=='pickup':
                     from pickup_kind import previous_round_item, reconcile, gg_dates

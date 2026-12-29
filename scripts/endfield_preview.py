@@ -35,20 +35,36 @@ def guide(script,src):
     def ko(o):return o.get('name',{}).get('ko-kr')
     asia=data['loading']['timeByServer']['asia']
     day=dt.datetime.strptime(asia['openTime'].split()[0].replace('-','/'),'%Y/%m/%d').date().isoformat()
+    def period(t):
+        # Asia server guide clock is UTC+8; do not invent maintenance-end time.
+        if not t or t.get('endTimeDisplay')=='alwaysAvailable':return None
+        try:
+            def stamp(v):
+                return (dt.datetime.strptime(v.replace('-','/'),'%Y/%m/%d %H:%M:%S')+dt.timedelta(hours=1)).isoformat(timespec='minutes')
+            start,end=stamp(t['openTime']),stamp(t['closeTime'])
+        except (KeyError,ValueError,TypeError):return None
+        if start[:10]<day or end<=start:return None
+        return dict(start=start[:10] if t.get('startsAfterUpdate') else start,end=end,afterUpdate=bool(t.get('startsAfterUpdate')))
     events={}
-    for e in data['story']+data['gameplay']:
-        if ko(e) and image(e['visual']):
-            events[ko(e)]={'image':image(e['visual']),'gift':any(r.get('id','').startswith('chr_') for r in e.get('rewards',[]))}
+    for group in ('story','gameplay'):
+        for e in data[group]:
+            if not ko(e) or not image(e['visual']):continue
+            labels=[x.get('ko-kr','') for x in e.get('tags',[]) if isinstance(x,dict)]
+            desc=e.get('description',{})
+            events[ko(e)]={'image':image(e['visual']),'gift':any(r.get('id','').startswith('chr_') for r in e.get('rewards',[])),
+                           'category':group,'labels':labels,'body':desc.get('ko-kr','') if isinstance(desc,dict) else '',
+                           'period':period(e.get('timeByServer',{}).get('asia'))}
     rec=next((r for r in data['recommendations'] if r['targetTab']=='characters'),{})
     art=rec.get('visuals',[])
     chars=data['characters']
-    portraits={}
+    portraits={};pickup_periods={}
     for i,c in enumerate(chars):
         if not ko(c) or not c.get('gachaPoolId'):continue
         pic=image(art[i]) if len(art)==len(chars) else image(c['visual'])
         if pic:portraits[ko(c)]=pic
+        if p:=period(c.get("gachaTimeByServer",{}).get("asia")):pickup_periods[ko(c)]=p
     if not events and not portraits:raise ValueError('missing guide pictures')
-    return dict(day=day,src=src,events=events,portraits=portraits)
+    return dict(schema=2,day=day,src=src,version=data.get("meta",{}).get("version",""),events=events,portraits=portraits,pickupPeriods=pickup_periods)
 
 def norm(s):return re.sub('[^가-힣a-z0-9]','',s.lower())
 
@@ -58,6 +74,47 @@ def decorate(doc,g):
     updates=[e for e in doc['events'] if e['type']=='update']
     if not any(e['start'][:10]==day for e in updates) and (not updates or max(e['start'][:10] for e in updates)<day):
         doc['events'].append(row('update','버전 업데이트',day,'',PAGE,preview=True))
+    # Official guide periods are valid previews before the permitted GG query.
+    from event_rules import mark_attendance
+    from pickup_kind import previous_round_item,gg_dates,prefer
+    v=re.fullmatch(r'v(\d+)d(\d+)',g.get('version',''))
+    if v:
+        for e in doc['events']:
+            if e['type']=='update' and e.get('preview') and e['start'][:10]==day:
+                e['title']=v[1]+'.'+v[2]+' 버전 업데이트'
+    actual=next((e['start'] for e in doc['events'] if e['type']=='update' and not e.get('preview') and e['start'][:10]==day and 'T' in e['start']),None)
+    def from_period(kind,name,p):
+        a=actual if p.get('afterUpdate') and actual else p['start']
+        e=row(kind,name,a,p['end'],PAGE,preview=True,guideVersion=g.get('version',''))
+        if p.get('afterUpdate') and not actual:e['startLabel']='버전 업데이트 후'
+        return e
+    def add(e):
+        old=previous_round_item(doc['events'],e) if e['type']=='pickup' else next((r for r in doc['events'] if r['type']=='event' and norm(r['title'])==norm(e['title']) and r['start'][:10]==e['start'][:10]),None)
+        if not old:doc['events'].append(e);return
+        gg=gg_dates(old) if e['type']=='pickup' else {}
+        if old.get('preview') and old.get('guideVersion'):
+            old.update(start=e['start'],end=e['end'])
+            if e.get('startLabel'):old['startLabel']=e['startLabel']
+            else:old.pop('startLabel',None)
+        if gg:
+            notice=old.get('noticePeriod') if not old.get('preview') else {'start':e['start'],'end':e['end']}
+            # A GG planned card can have only its start; use the guide end
+            # as fallback until GG or a confirmed official notice supplies it.
+            if old.get('preview') and not old.get('end'):old['end']=e['end']
+            prefer(old,gg,notice)
+    for name,info in g['events'].items():
+        if info.get('category')!='gameplay' or not info.get('period'):continue
+        if re.search(r'상시|메인 선행 해제|시즌\s*패스|통행증|복귀|충전|출석',name):continue
+        e=from_period('event',name,info['period'])
+        mark_attendance(e,name,info.get('body','')+' '+' '.join(info.get('labels',[])))
+        if any(e.get(k) for k in ('attendance','returnEvent','topUpEvent','seasonPass')):continue
+        if info.get('gift'):e.update(freeCharacter=True,taskEligible=True)
+        add(e)
+    for name,p in g.get('pickupPeriods',{}).items():
+        e=from_period('pickup',name,p)
+        e.update(pickupKind='new',pickupKindSource='notice')
+        if pic:=g['portraits'].get(name):e.update(image=pic,imageKind='guide')
+        add(e)
     lookup={norm(k):v for k,v in g['events'].items()}
     for e in doc['events']:
         if not e.get('start') or not 0<=(dt.date.fromisoformat(e['start'][:10])-dt.date.fromisoformat(day)).days<=55:continue
@@ -69,7 +126,7 @@ def decorate(doc,g):
 
         if e['type']=='pickup' and e.get('preview') and e.get('pickupKind')=='new':
             pic=g['portraits'].get(e['title'])
-            if pic:e.update(image=pic,imageKind='guide')
+            if pic and not e.get('image'):e.update(image=pic,imageKind='guide')
 
 def discord_messages():
     token=os.getenv('DISCORD_BOT_TOKEN')
@@ -308,7 +365,7 @@ def run():
     g=state.get('guide')
     try:
         src=re.search(re.escape(CDN)+r'[\w.-]+/[\w.-]+\.js',get(PAGE).decode())[0]
-        if not g or src!=g['src']:
+        if not g or src!=g['src'] or g.get('schema')!=2:
             g=guide(get(src).decode(),src)
             state['guide']=g
     except Exception as ex:print('::warning::Endfield guide unavailable',type(ex).__name__)
