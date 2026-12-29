@@ -13,7 +13,7 @@ from zoneinfo import ZoneInfo
 import pickup_kind as tags
 
 KST = ZoneInfo('Asia/Seoul')
-GAMES = {'zzz':'zzz','endfield':'endfield','ww':'wuwa','nte':'nte','silver':'silverpalace','azur':'azurpromilia'}
+GAMES = {'cza':'czn','zzz':'zzz','endfield':'endfield','ww':'wuwa','nte':'nte','silver':'silverpalace','azur':'azurpromilia'}
 STATE = Path('data/pickup-schedule-state.json')
 TICK = '33 15-21 * * *'
 KINDS = {'new':'new','신규':'new','픽업':'new','rerun':'rerun','복각':'rerun'}
@@ -44,6 +44,17 @@ def apply_cards(cards,docs,targets,today):
         events=docs[g]['events']
         for name,start,rerun,running in sorted(items,key=lambda r:r[3]):
             key=dict(game=g,title=name,type='pickup')
+            if g=='cza':
+                names={tags.identity(dict(game=g,title=n)) for n in docs[g].get('combatants',[])}
+                if tags.identity(key) not in names:
+                    partners={tags.identity(dict(game=g,title=n)) for n in docs[g].get('partners',[])}
+                    if tags.identity(key) not in partners:
+                        # Keep the authorized observation without displaying an
+                        # unverified character, for the next official patch.
+                        pending=docs[g].setdefault('pendingPickupGG',[])
+                        item=dict(name=name,start=start,rerun=rerun,running=running,observed=today.isoformat())
+                        if item not in pending:pending.append(item)
+                    print('::warning::CZA pickup deferred (not verified combatant):',name);continue
             if running:
                 matches=[e for e in events if e.get('type')=='pickup' and tags.identity(e)==tags.identity(key)
                          and e.get('start') and e['start'][:10]<=today.isoformat()
@@ -89,6 +100,23 @@ def endfield_due(rows,now,state):
 
 def due(game,rows,now,state):
     if game=='endfield':return endfield_due(rows,now,state)
+    if game=='cza':
+        if game not in state['ready'] or now.hour>=7:return None
+        since=dt.datetime.fromisoformat(state['ready'][game]); candidates={}
+        for e in rows:
+            if e.get('game')!=game or e.get('type')!='broadcast' or not e.get('confirmedPreview') or e.get('source') not in ('cza-official','official-youtube'):continue
+            m=re.fullmatch(r'시즌 (\d+) 프리뷰 방송',e.get('title',''))
+            if not m:continue
+            try:start=dt.datetime.fromisoformat(e['start']).replace(tzinfo=KST)
+            except (KeyError,ValueError):continue
+            key='cza|season|'+m[1];candidates[key]=max(start,candidates.get(key,start))
+        for key,start in candidates.items():
+            if start<=since or (now.date()-start.date()).days!=1 or now-start<dt.timedelta(hours=3):continue
+            item=state['attempts'].get(key,{})
+            if item.get('ok') or item.get('count',0)>=2:continue
+            if item and now-dt.datetime.fromisoformat(item['at'])<dt.timedelta(hours=2):continue
+            return key
+        return None
     if game not in state['ready']:return None
     since=dt.datetime.fromisoformat(state['ready'][game])
     candidates={}
@@ -229,7 +257,7 @@ def review(state,docs,summary,today):
     import html
     def safe(s):return html.escape(str(s)).replace('|','&#124;').replace('\n',' ').replace('\r',' ')
     def period(d):return ' ~ '.join((d.get(k) or '—').replace('T',' ') for k in ('start','end'))
-    names={'zzz':'젠레스 존 제로','ww':'명조','nte':'이환','silver':'실버 팰리스','azur':'아주르 프로밀리아','endfield':'엔드필드'}
+    names={'cza':'카오스 제로 나이트메어','zzz':'젠레스 존 제로','ww':'명조','nte':'이환','silver':'실버 팰리스','azur':'아주르 프로밀리아','endfield':'엔드필드'}
     before=state.get('periodConflicts',{})
     pending={}
     rows=[]

@@ -34,6 +34,7 @@ def parse(raw, now=None):
         aliases.update({norm(n):('wuwa','ww') for n in ('Wuthering Waves','wuwa','명조','명조: 워더링 웨이브')})
         aliases.update({norm(n):('endfield','endfield') for n in ('Arknights: Endfield','Arknights Endfield','endfield','명일방주: 엔드필드')})
         aliases.update({norm(n):('zzz','zzz') for n in ('Zenless Zone Zero','zzz','젠레스 존 제로','젠존제')})
+        aliases.update({norm(n):('czn','cza') for n in ('Chaos Zero Nightmare','czn','카오스 제로 나이트메어','카제나')})
         path = u.path.strip('/').split('/')
         link_game = aliases.get(norm(path[-2])) if len(path)>=2 and path[-1]=='codes' and u.scheme=='https' and u.hostname=='gachafeed.moe' else None
         guid = re.fullmatch(r'([^:]+):([A-Za-z0-9_-]{4,64})',fields.get('guid',''))

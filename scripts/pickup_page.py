@@ -176,6 +176,7 @@ def parse(rows,games,today):
         if not g and 'endfield' in games and (path in ('/game/arknightsendfield','/game/arknights-endfield') or
              len(attrs)>1 and re.sub(r'[: ]','',str(attrs[1])) in ('명일방주엔드필드','엔드필드','ArknightsEndfield')):
             g='endfield'
+        if not g and 'cza' in games and (path in ('/game/cza','/game/czn','/game/chaos-zero-nightmare','/game/chaoszeronightmare') or len(attrs)>1 and re.sub(r'[:\s-]','',str(attrs[1])).casefold() in ('카오스제로나이트메어','카제나','chaoszeronightmare','czn')):g='cza'
         if not g or not name or guess:continue
         d=day(text,today)
         if not d:continue

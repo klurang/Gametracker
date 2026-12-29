@@ -12,7 +12,7 @@ from urllib.error import HTTPError, URLError
 from pathlib import Path
 import version_calendar as vc
 
-CHANNEL_IDS = {'zzz':'UCmry1hfaRHI_iTfxUMhC8mA','endfield':'UCIf9gYpmmIJV7flBhUhuqYQ','ww':'UCKuq0c-RXYaulECSuu5hFug','nte':'UC0042GfGERAl0AzXR0j8TPA','silver':'UC2_90rY9bL2-aAK1Ttox6Pw','azur':'UC-oeDuoqDPpQ_OmgVP2Rh2Q'}
+CHANNEL_IDS = {'cza':'UCniAsoSWiHsfeCJNJPZ0Jzg','zzz':'UCmry1hfaRHI_iTfxUMhC8mA','endfield':'UCIf9gYpmmIJV7flBhUhuqYQ','ww':'UCKuq0c-RXYaulECSuu5hFug','nte':'UC0042GfGERAl0AzXR0j8TPA','silver':'UC2_90rY9bL2-aAK1Ttox6Pw','azur':'UC-oeDuoqDPpQ_OmgVP2Rh2Q'}
 API='https://www.googleapis.com/youtube/v3/'
 CACHE=Path('.youtube-cache/channels.json')
 LEGACY=Path('data/videos.json')
@@ -90,12 +90,19 @@ def ordinary(game,item,known,excluded):
     if not VID.fullmatch(vid) or sn.get('channelId')!=CHANNEL_IDS[game] or not title or not stamp or stamp>dt.datetime.now(KST) or vid in excluded:return None,'invalid'
     if item.get('status',{}).get('privacyStatus')!='public' or BROADCAST.search(title) or sn.get('liveBroadcastContent') in ('live','upcoming'):return None,'broadcast/private'
     live=item.get('liveStreamingDetails') or {}
+    if game=='cza' and live:
+        import collect_cza as c
+        if c.PREVIEW.search(title):return None,'broadcast/private'
     # Completed premieres may also have liveStreamingDetails. Preserve known
     # normal videos and trailer-type premieres; reject other live archives.
     if live and not (live.get('actualEndTime') and (vid in known or TRAILER.search(title))):return None,'broadcast/private'
     # Accept all positive-length public uploads, including Shorts.
     if dur is None or dur==0:return None,'unknown duration'
     row=dict(id='video-'+hashlib.sha1((game+':'+vid).encode()).hexdigest()[:20],game=game,type='video',title=title,start=stamp.strftime('%Y-%m-%dT%H:%M'),end='',url='https://www.youtube.com/watch?v='+vid,source='official-youtube',done=False)
+    if game=='cza':
+        t=sn.get('thumbnails',{}).get('maxres',{})
+        if t.get('width',0)>=1280 and t.get('height',0)*16==t.get('width',0)*9 and t.get('url','').startswith('https://i.ytimg.com/'):
+            row['thumbnail16x9']=t['url']
     return row,'ok'
 
 def schedules(game,item):
@@ -104,6 +111,21 @@ def schedules(game,item):
     sn=item.get('snippet',{});vid=item.get('id','');title=sn.get('title','');desc=sn.get('description','')
     if not VID.fullmatch(vid) or sn.get('channelId')!=CHANNEL_IDS[game] or item.get('status',{}).get('privacyStatus')!='public':return []
     url='https://www.youtube.com/watch?v='+vid;stamp=published(sn)
+    if game=='cza':
+        import collect_cza as c
+        live=item.get('liveStreamingDetails') or {}
+        match=c.PREVIEW.search(title)
+        if match:
+            start=live.get('scheduledStartTime') or live.get('actualStartTime')
+            if start:
+                when=dt.datetime.fromisoformat(start.replace('Z','+00:00')).astimezone(KST).strftime('%Y-%m-%dT%H:%M')
+                n=next(x for x in match.groups() if x)
+                r=c.row('broadcast',f'시즌 {n} 프리뷰 방송',when,'',url,confirmedPreview=True,czaLiveLink=True,**({'airedAt':live['actualStartTime']} if live.get('actualStartTime') else {}));r['source']='official-youtube';return [r]
+        if stamp and c.PREVIEW.search(desc):
+            r=c.preview_row(title,desc,url,stamp.date())
+            if r:
+                r.pop('noticeUrl',None);r.pop('noticeSource',None);r['source']='official-youtube';return [r]
+        return []
     if game=='nte':
         rows=nte.video_entries(title,desc,url,stamp.year) if stamp else []
     elif game=='silver':
@@ -204,7 +226,7 @@ def collect(game,playlist,previous,legacy):
             counts['metadata']+=len(batch)
     def due(vid):
         rec=entries.get(vid,{})
-        if game=='endfield' and any(e.get('type')=='broadcast' and not e.get('airedAt') and
+        if game in ('endfield','cza') and any(e.get('type')=='broadcast' and not e.get('airedAt') and
                 -6*3600<=now-dt.datetime.fromisoformat(e['start']).replace(tzinfo=KST).timestamp()<12*3600
                 for e in rec.get('schedules',[])):return True
         return not rec or not valid(rec) or now-rec['checked']>=REFRESH_AGE
@@ -366,7 +388,7 @@ def main():
 # consume the original rows, not these display-only merged rows.
 NOTICE_HOSTS={'nte':'nte.perfectworld.com','silver':'silverpalace.elementagames.com',
               'azur':'azurpromilia.nexon.com','ww':'game.naver.com',
-              'endfield':'endfield.gryphline.com','zzz':'zenless.hoyoverse.com'}
+              'endfield':'endfield.gryphline.com','zzz':'zenless.hoyoverse.com','cza':'page.onstove.com'}
 PREVIEW_NAME=re.compile(r'특별\s*(?:생)?방송|프리뷰|미리\s*보기|예고\s*방송|생\s*방송')
 NOT_PREVIEW=re.compile(r'드롭스|총\s*정리|요약|종료|다시\s*보기|하이라이트|당첨|방송\s*정보|응원\s*이벤트')
 
@@ -437,9 +459,13 @@ def merge_broadcast(events,row,*,youtube=False):
         print('Broadcast match ambiguous:',game,row['title'],row['start']);return
     old=events.get(options[0],{}) if options else {}
     if youtube:
+        if game=='cza' and old.get('czaLiveLink') and not row.get('czaLiveLink'):return
         if old and notice_rank(old):
             if old['start']!=row['start']:print('Broadcast time discrepancy:',game,old['start'],row['start'],'retained notice time')
             result=dict(old,url=row['url'],noticeUrl=old.get('noticeUrl') or old['url'])
+            if game=='cza':
+                if row.get('airedAt'):result['airedAt']=row['airedAt']
+                if row.get('czaLiveLink'):result['czaLiveLink']=True
         else:result=dict(row,id=old.get('id',row['id']))
     elif old and notice_rank(old)>notice_rank(row):
         return
@@ -457,7 +483,7 @@ def publish(dest):
     for game,record in previous.items():
         archive,schedule=fresh_rows(record,include_expiry=True)
         videos.extend(archive)
-        if game not in ('nte','silver','azur','ww','endfield','zzz'):continue
+        if game not in ('nte','silver','azur','ww','endfield','zzz','cza'):continue
         path=dest/(game+'.json');payload=read(path,{})
         if not isinstance(payload.get('events'),list):continue
         events={r['id']:r for r in payload['events']}
