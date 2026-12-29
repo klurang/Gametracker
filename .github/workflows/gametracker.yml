@@ -18,7 +18,7 @@ on:
           - cf_hour
           - cf_full
       init_games:
-        description: 'pickup_init 전용 · 허용된 최초 조회 대상 ID (예 nte,silver,azur,ww,endfield,zzz)'
+        description: 'pickup_init 전용 · 허용된 최초 조회 대상 ID (예 nte,silver,azur,ww,endfield,zzz,cza)'
         type: string
         required: false
   schedule:
@@ -65,6 +65,7 @@ jobs:
       - run: python scripts/collect_endfield.py --test
       - run: python scripts/collect_ww.py --test
       - run: python scripts/collect_zzz.py --test
+      - run: python scripts/collect_cza.py --test
       - name: Initialize missing WW feed
         run: |
           if [ ! -f data/ww.json ]; then echo '{"schema":1,"game":"ww","events":[]}' > data/ww.json; fi
@@ -153,6 +154,8 @@ jobs:
           GT_PAGE_ALLOWED: ${{ vars.PICKUPGG_PAGE_ALLOWED }}
           GT_AUTO: ${{ vars.PICKUPGG_AUTO }}
         run: python scripts/pickup_schedule.py
+      - name: Match CZA official character PV art (cached only)
+        run: python scripts/collect_cza.py --finish
       - name: Save pickup observations
         if: always() && hashFiles('pickup-view.json') != ''
         uses: actions/upload-artifact@v7
@@ -215,7 +218,8 @@ jobs:
           if [ -f data/endfield-preview.json ]; then git add data/endfield-preview.json; fi
           if [ -d data/endfield-banners ]; then git add data/endfield-banners; fi
           git add data/version-calendar.json
-          git add data/pickup-schedule-state.json data/ww.json data/endfield.json data/zzz.json
+          git add data/pickup-schedule-state.json data/ww.json data/endfield.json data/zzz.json data/cza.json
+          if [ -f data/cza-collector-cache.json ]; then git add data/cza-collector-cache.json; fi
           if [ -f data/zzz-preview.json ]; then git add data/zzz-preview.json; fi
           if [ -d data/zzz-banners ]; then git add data/zzz-banners; fi
           if [ -f data/ww-cache.json ]; then git add data/ww-cache.json; fi
@@ -231,6 +235,10 @@ jobs:
           if [ -f .youtube-cache/channels.json ] && python -c 'import json,sys; sys.exit("zzz" not in json.load(open(".youtube-cache/channels.json"))["channels"])'; then
             touch data/zzz-youtube-ready
             git add data/zzz-youtube-ready
+          fi
+          if [ -f .youtube-cache/channels.json ] && python -c 'import json,sys; sys.exit("cza" not in json.load(open(".youtube-cache/channels.json"))["channels"])'; then
+            touch data/cza-youtube-ready
+            git add data/cza-youtube-ready
           fi
           git add data/nte.json data/news.json data/codes.json data/silver.json data/azur.json
           if [ -f data/collection-status.json ]; then git add data/collection-status.json; fi
@@ -287,7 +295,7 @@ jobs:
           fi
           cp data/default-tasks.json _site/data/
           if [ -d data/endfield-banners ]; then cp -r data/endfield-banners _site/data/; fi
-          cp data/ww.json data/endfield.json data/zzz.json _site/data/
+          cp data/ww.json data/endfield.json data/zzz.json data/cza.json _site/data/
           if [ -d data/zzz-banners ]; then cp -r data/zzz-banners _site/data/; fi
           if [ -d data/ww-banners ]; then cp -r data/ww-banners _site/data/; fi
           cp data/nte.json data/news.json data/codes.json data/silver.json data/azur.json _site/data/
