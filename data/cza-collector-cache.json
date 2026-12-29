@@ -1,0 +1,400 @@
+{
+  "articles": {
+    "14690580": {
+      "stamp": 1798425072241,
+      "parsed": {
+        "rows": [
+          {
+            "id": "cza-a947522f4ff752ceb04b",
+            "game": "cza",
+            "type": "pickup",
+            "title": "에테아",
+            "start": "2026-12-23T14:00",
+            "end": "2027-01-13T09:00",
+            "url": "https://page.onstove.com/chaoszeronightmare/kr/view/14690580",
+            "source": "cza-official",
+            "done": false,
+            "preview": false,
+            "czaStartMaintenance": "2026-12-23",
+            "czaEndMaintenance": "2027-01-13",
+            "pickupKind": "new",
+            "pickupKindSource": "notice"
+          },
+          {
+            "id": "cza-115682854531636b912c",
+            "game": "cza",
+            "type": "event",
+            "title": "언젠가 다가올 날을 기다리며",
+            "start": "2026-12-23T14:00",
+            "end": "2027-01-13T09:00",
+            "url": "https://page.onstove.com/chaoszeronightmare/kr/view/14690580",
+            "source": "cza-official",
+            "done": false,
+            "preview": false,
+            "czaStartMaintenance": "2026-12-23",
+            "czaEndMaintenance": "2027-01-13",
+            "image": "https://d2x8kymwjom7h7.cloudfront.net/live/application_no/96001/default/9285ab669b0b402d93ff63552c75b8a5.png",
+            "imageKind": "official-card",
+            "imageSource": "https://page.onstove.com/chaoszeronightmare/kr/view/14690580"
+          },
+          {
+            "id": "cza-30f2b37876899ea7cdac",
+            "game": "cza",
+            "type": "event",
+            "title": "에테아의 요리교실",
+            "start": "2026-12-23T14:00",
+            "end": "2027-01-13T09:00",
+            "url": "https://page.onstove.com/chaoszeronightmare/kr/view/14690580",
+            "source": "cza-official",
+            "done": false,
+            "preview": false,
+            "czaStartMaintenance": "2026-12-23",
+            "czaEndMaintenance": "2027-01-13",
+            "image": "https://d2x8kymwjom7h7.cloudfront.net/live/application_no/96001/default/1f22d0215a694c008caf562cedea3e18.png",
+            "imageKind": "official-card",
+            "imageSource": "https://page.onstove.com/chaoszeronightmare/kr/view/14690580"
+          },
+          {
+            "id": "cza-6e979379edfd029bd9bb",
+            "game": "cza",
+            "type": "event",
+            "title": "특별 전술 훈련 200%",
+            "start": "2026-12-23T14:00",
+            "end": "2026-12-30T03:00",
+            "url": "https://page.onstove.com/chaoszeronightmare/kr/view/14690580",
+            "source": "cza-official",
+            "done": false,
+            "preview": false,
+            "czaStartMaintenance": "2026-12-23",
+            "image": "https://d2x8kymwjom7h7.cloudfront.net/live/application_no/96001/default/42aaeba127634dd4881fa681305ad689.png",
+            "imageKind": "official-card",
+            "imageSource": "https://page.onstove.com/chaoszeronightmare/kr/view/14690580"
+          }
+        ],
+        "combatants": [
+          "에테아"
+        ],
+        "partners": [
+          "토냐"
+        ],
+        "seasons": [
+          {
+            "number": 6,
+            "name": "불멸에 관한 가설",
+            "day": "2026-12-23",
+            "url": "https://page.onstove.com/chaoszeronightmare/kr/view/14690580",
+            "rank": 3
+          }
+        ]
+      }
+    },
+    "14659037": {
+      "stamp": 1796396400590,
+      "parsed": {
+        "rows": [
+          {
+            "id": "cza-6ca56726c15576da2b77",
+            "game": "cza",
+            "type": "event",
+            "title": "그리움 저편의 봄날",
+            "start": "2026-12-02T14:00",
+            "end": "2026-12-23T09:00",
+            "url": "https://page.onstove.com/chaoszeronightmare/kr/view/14659037",
+            "source": "cza-official",
+            "done": false,
+            "preview": false,
+            "czaStartMaintenance": "2026-12-02",
+            "czaEndMaintenance": "2026-12-23",
+            "image": "https://d2x8kymwjom7h7.cloudfront.net/live/application_no/96001/default/98baa8cf99a34181a9c3df1eebee937e.png",
+            "imageKind": "official-card",
+            "imageSource": "https://page.onstove.com/chaoszeronightmare/kr/view/14659037"
+          },
+          {
+            "id": "cza-3241b3cf2facd3893b57",
+            "game": "cza",
+            "type": "event",
+            "title": "긴급 구출 프로토콜",
+            "start": "2026-12-02T14:00",
+            "end": "2026-12-23T03:00",
+            "url": "https://page.onstove.com/chaoszeronightmare/kr/view/14659037",
+            "source": "cza-official",
+            "done": false,
+            "preview": false,
+            "czaStartMaintenance": "2026-12-02"
+          }
+        ],
+        "combatants": [
+          "달리아"
+        ],
+        "partners": [
+          "에델린"
+        ],
+        "seasons": []
+      }
+    },
+    "14625539": {
+      "stamp": 1796050801434,
+      "parsed": {
+        "rows": [
+          {
+            "id": "cza-eaa8b095dfa2954ba7aa",
+            "game": "cza",
+            "type": "pickup",
+            "title": "리타",
+            "start": "2026-11-25T03:00",
+            "end": "2026-12-16T03:00",
+            "url": "https://page.onstove.com/chaoszeronightmare/kr/view/14625539",
+            "source": "cza-official",
+            "done": false,
+            "preview": false
+          },
+          {
+            "id": "cza-6da756d5f8ff4a48a5ae",
+            "game": "cza",
+            "type": "event",
+            "title": "악몽제 변경 안내",
+            "start": "2026-11-11T14:00",
+            "end": "2026-12-02T09:00",
+            "url": "https://page.onstove.com/chaoszeronightmare/kr/view/14625539",
+            "source": "cza-official",
+            "done": false,
+            "preview": false,
+            "czaStartMaintenance": "2026-11-11",
+            "czaEndMaintenance": "2026-12-02"
+          },
+          {
+            "id": "cza-08ee94fa4e5731f2de0f",
+            "game": "cza",
+            "type": "event",
+            "title": "기억을 비추는 불꽃",
+            "start": "2026-11-11T14:00",
+            "end": "2026-12-02T09:00",
+            "url": "https://page.onstove.com/chaoszeronightmare/kr/view/14625539",
+            "source": "cza-official",
+            "done": false,
+            "preview": false,
+            "czaStartMaintenance": "2026-11-11",
+            "czaEndMaintenance": "2026-12-02",
+            "image": "https://d2x8kymwjom7h7.cloudfront.net/live/application_no/96001/default/a7110ffe6ecd438fbeec5a601b8654d9.png",
+            "imageKind": "official-card",
+            "imageSource": "https://page.onstove.com/chaoszeronightmare/kr/view/14625539"
+          },
+          {
+            "id": "cza-948240da34a5a40e7a28",
+            "game": "cza",
+            "type": "event",
+            "title": "질서정연 이용 수칙",
+            "start": "2026-11-11T14:00",
+            "end": "2026-12-23T09:00",
+            "url": "https://page.onstove.com/chaoszeronightmare/kr/view/14625539",
+            "source": "cza-official",
+            "done": false,
+            "preview": false,
+            "czaStartMaintenance": "2026-11-11",
+            "czaEndMaintenance": "2026-12-23"
+          }
+        ],
+        "combatants": [
+          "블레이즈벨",
+          "리타"
+        ],
+        "partners": [
+          "비비안"
+        ],
+        "seasons": []
+      }
+    },
+    "14593113": {
+      "stamp": 1792997831756,
+      "parsed": {
+        "rows": [
+          {
+            "id": "cza-7c57e378f5e604f8145a",
+            "game": "cza",
+            "type": "pickup",
+            "title": "티페라",
+            "start": "2026-11-04T03:00",
+            "end": "2026-11-25T03:00",
+            "url": "https://page.onstove.com/chaoszeronightmare/kr/view/14593113",
+            "source": "cza-official",
+            "done": false,
+            "preview": false
+          },
+          {
+            "id": "cza-1a4998525e141301592a",
+            "game": "cza",
+            "type": "event",
+            "title": "나이트메어 드림 파크",
+            "start": "2026-10-21T14:00",
+            "end": "2026-12-23T09:00",
+            "url": "https://page.onstove.com/chaoszeronightmare/kr/view/14593113",
+            "source": "cza-official",
+            "done": false,
+            "preview": false,
+            "czaStartMaintenance": "2026-10-21",
+            "czaEndMaintenance": "2026-12-23"
+          },
+          {
+            "id": "cza-263b0ca0ab8463c66ea6",
+            "game": "cza",
+            "type": "event",
+            "title": "오버드라이브 : 시뮬레이션",
+            "start": "2026-10-21T14:00",
+            "end": "2026-11-04T03:00",
+            "url": "https://page.onstove.com/chaoszeronightmare/kr/view/14593113",
+            "source": "cza-official",
+            "done": false,
+            "preview": false,
+            "czaStartMaintenance": "2026-10-21"
+          }
+        ],
+        "combatants": [
+          "로스바이세",
+          "티페라"
+        ],
+        "partners": [
+          "시그"
+        ],
+        "seasons": [
+          {
+            "number": 5,
+            "name": "눈 위에 맺힌 약속",
+            "day": "2026-10-21",
+            "url": "https://page.onstove.com/chaoszeronightmare/kr/view/14593113",
+            "rank": 3
+          }
+        ]
+      }
+    },
+    "14688945": {
+      "stamp": 1798069922611,
+      "parsed": {
+        "maintenance": {
+          "2026-12-23": {
+            "start": "09:00",
+            "end": "14:00"
+          }
+        }
+      }
+    },
+    "14657239": {
+      "stamp": 1796191878341,
+      "parsed": {
+        "maintenance": {
+          "2026-12-02": {
+            "start": "09:00",
+            "end": "14:00"
+          }
+        }
+      }
+    },
+    "14677175": {
+      "stamp": 1797984145747,
+      "parsed": {
+        "combatants": [
+          "에테아"
+        ]
+      }
+    },
+    "14650043": {
+      "stamp": 1796627215043,
+      "parsed": {
+        "combatants": [
+          "달리아"
+        ]
+      }
+    },
+    "14616868": {
+      "stamp": 1794297847944,
+      "parsed": {
+        "combatants": [
+          "블레이즈벨"
+        ]
+      }
+    },
+    "14536070": {
+      "stamp": 1790521200707,
+      "parsed": {}
+    },
+    "14488871": {
+      "stamp": 1788912000603,
+      "parsed": {
+        "combatants": [
+          "올가"
+        ]
+      }
+    },
+    "14280284": {
+      "stamp": 1788333312843,
+      "parsed": {
+        "combatants": [
+          "아라벨라"
+        ]
+      }
+    },
+    "14061003": {
+      "stamp": 1785240001339,
+      "parsed": {}
+    },
+    "14048753": {
+      "stamp": 1785240000935,
+      "parsed": {}
+    },
+    "13609652": {
+      "stamp": 1781611200579,
+      "parsed": {}
+    },
+    "13395541": {
+      "stamp": 1779807603261,
+      "parsed": {
+        "combatants": [
+          "아델하이트"
+        ]
+      }
+    },
+    "13124655": {
+      "stamp": 1778230089102,
+      "parsed": {}
+    },
+    "12890460": {
+      "stamp": 1775530804010,
+      "parsed": {}
+    },
+    "12541608": {
+      "stamp": 1775052004016,
+      "parsed": {}
+    }
+  },
+  "invenArticles": {
+    "324916": [],
+    "324838": [
+      {
+        "number": 7,
+        "day": "2027-03-17",
+        "name": "",
+        "url": "https://www.inven.co.kr/webzine/news/?news=324838",
+        "rank": 1
+      },
+      {
+        "number": 8,
+        "day": "2027-06-09",
+        "name": "",
+        "url": "https://www.inven.co.kr/webzine/news/?news=324838",
+        "rank": 1
+      },
+      {
+        "number": 9,
+        "day": "2027-10-13",
+        "name": "",
+        "url": "https://www.inven.co.kr/webzine/news/?news=324838",
+        "rank": 1
+      }
+    ],
+    "324784": [],
+    "324644": [],
+    "324213": [],
+    "324094": [],
+    "324555": []
+  },
+  "invenChecked": "2026-12-29"
+}
