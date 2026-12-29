@@ -1,7 +1,7 @@
 {
   "guide": {
     "day": "2027-01-07",
-    "src": "https://web-static.hg-cdn.com/endfield/webview/_version_briefing/v2d0/version-v2d0.fc588b.js",
+    "src": "https://web-static.hg-cdn.com/endfield/webview/_version_briefing/v2d0/version-v2d0.a59558.js",
     "events": {
       "세상 끝까지": {
         "image": "https://web-static.hg-cdn.com/endfield/webview/_version_briefing/v2d0/assets/imgs/visual.9ca3c2.png",
@@ -21,7 +21,12 @@
       },
       "대박 행운권": {
         "image": "https://web-static.hg-cdn.com/endfield/webview/_version_briefing/v2d0/assets/imgs/visual.894b12.png",
-        "gift": false
+        "gift": false,
+        "slide": "./data/endfield-banners/e5f6fb29738c71db469a.webp",
+        "panel": [
+          2,
+          0
+        ]
       },
       "머나먼 땅의 항로": {
         "image": "https://web-static.hg-cdn.com/endfield/webview/_version_briefing/v2d0/assets/imgs/visual.8eaf18.webp",
@@ -55,6 +60,34 @@
     "portraits": {
       "와파린": "https://web-static.hg-cdn.com/endfield/webview/_version_briefing/v2d0/assets/imgs/chr_0041_warfarin.aa7362.png",
       "남치": "https://web-static.hg-cdn.com/endfield/webview/_version_briefing/v2d0/assets/imgs/chr_0042_namtch.de6864.webp"
-    }
+    },
+    "sheets": [
+      "2137906482435764473-0",
+      "2137906482435764473-1",
+      "2137906482435764473-2",
+      "2137906482435764473-3",
+      "2137906482435764473-4",
+      "2137906482435764473-5"
+    ]
+  },
+  "post": {
+    "pid": "2137906482435764473",
+    "at": "2026-12-29T22:40:00.451000+09:00",
+    "url": "https://pbs.twimg.com/media/Has8C41bMAAIcXA.jpg?name=orig",
+    "photos": [
+      "https://pbs.twimg.com/media/Has8C41bMAAIcXA.jpg?name=orig",
+      "https://pbs.twimg.com/media/Has8EHZaQAAtkzO.jpg?name=orig",
+      "https://pbs.twimg.com/media/Has8FJ6aIAAP4hn.jpg?name=orig",
+      "https://pbs.twimg.com/media/Has8Gi1asAALbtQ.jpg?name=orig",
+      "https://pbs.twimg.com/media/Has8H72aMAA0XbV.jpg?name=orig",
+      "https://pbs.twimg.com/media/Has8JdjbMAAkAV6.jpg?name=orig",
+      "https://pbs.twimg.com/media/Has8LA8bIAE-c3O.jpg?name=orig",
+      "https://pbs.twimg.com/media/Has8MuZa0AAM_g3.jpg?name=orig",
+      "https://pbs.twimg.com/media/Has8OYqbwAARFKH.jpg?name=orig",
+      "https://pbs.twimg.com/media/Has8PsrakAA1LR8.jpg?name=orig",
+      "https://pbs.twimg.com/media/Has8Q3kb0AAxmda.jpg?name=orig",
+      "https://pbs.twimg.com/media/Has8ToJbIAEK_XA.jpg?name=orig",
+      "https://pbs.twimg.com/media/Has8VJJaQAEiPIG.jpg?name=orig"
+    ]
   }
 }
