@@ -1,27 +1,61 @@
 {
   "guide": {
+    "schema": 2,
     "day": "2027-01-07",
     "src": "https://web-static.hg-cdn.com/endfield/webview/_version_briefing/v2d0/version-v2d0.48198c.js",
+    "version": "v2d0",
     "events": {
       "세상 끝까지": {
         "image": "https://web-static.hg-cdn.com/endfield/webview/_version_briefing/v2d0/assets/imgs/visual.9ca3c2.png",
-        "gift": false
+        "gift": false,
+        "category": "story",
+        "labels": [],
+        "body": "",
+        "period": null
       },
       "황금 가지의 '노래'": {
         "image": "https://web-static.hg-cdn.com/endfield/webview/_version_briefing/v2d0/assets/imgs/visual.99d2f3.webp",
-        "gift": false
+        "gift": false,
+        "category": "story",
+        "labels": [],
+        "body": "",
+        "period": null
       },
       "「전쟁의 메아리」 상시 도전 콘텐츠 업데이트": {
         "image": "https://web-static.hg-cdn.com/endfield/webview/_version_briefing/v2d0/assets/imgs/visual.8c2bbf.webp",
-        "gift": false
+        "gift": false,
+        "category": "gameplay",
+        "labels": [
+          "도전 이벤트"
+        ],
+        "body": "전쟁이 남긴 흔적은 여전히 당신의 검에 새겨져 있습니다. 훈장과 영광을 다시 한번 관리자님의 손에 거머쥘 그날까지, 그 흔적을 느끼고, 되새기며, 애도하는 길을 멈추지 마시길 바랍니다.",
+        "period": null
       },
       "기억의 흔적 · 생령과 먹빛": {
         "image": "https://web-static.hg-cdn.com/endfield/webview/_version_briefing/v2d0/assets/imgs/visual.7f2dd4.webp",
-        "gift": false
+        "gift": false,
+        "category": "gameplay",
+        "labels": [
+          "도전 이벤트"
+        ],
+        "body": "",
+        "period": {
+          "start": "2027-01-22T13:00",
+          "end": "2027-02-05T05:00",
+          "afterUpdate": false
+        }
       },
       "대박 행운권": {
         "image": "https://web-static.hg-cdn.com/endfield/webview/_version_briefing/v2d0/assets/imgs/visual.894b12.png",
         "gift": false,
+        "category": "gameplay",
+        "labels": [],
+        "body": "",
+        "period": {
+          "start": "2027-02-03T13:00",
+          "end": "2027-02-18T07:00",
+          "afterUpdate": false
+        },
         "slide": "./data/endfield-banners/e5f6fb29738c71db469a.webp",
         "panel": [
           2,
@@ -30,36 +64,120 @@
       },
       "머나먼 땅의 항로": {
         "image": "https://web-static.hg-cdn.com/endfield/webview/_version_briefing/v2d0/assets/imgs/visual.8eaf18.webp",
-        "gift": false
+        "gift": false,
+        "category": "gameplay",
+        "labels": [
+          "기념 이벤트"
+        ],
+        "body": "시선을 더 먼 곳으로 돌려 봅시다. 창백의 머나먼 땅에서 방주는 조약 때문에 존재를 감추고 있습니다.",
+        "period": {
+          "start": "2027-01-07",
+          "end": "2027-01-28T13:00",
+          "afterUpdate": true
+        },
+        "center": "./data/endfield-banners/d92cac3f637532e99545.webp"
       },
       "칼리의 머나먼 땅 여행기": {
         "image": "https://web-static.hg-cdn.com/endfield/webview/_version_briefing/v2d0/assets/imgs/visual.0da6ad.webp",
-        "gift": false
+        "gift": false,
+        "category": "gameplay",
+        "labels": [
+          "촬영 이벤트"
+        ],
+        "body": "백악주에 오시면 머나먼 땅을 거니는 아이, 칼리의 새 그림을 감상해 보세요.",
+        "period": {
+          "start": "2027-02-03T13:00",
+          "end": "2027-02-18T07:00",
+          "afterUpdate": false
+        },
+        "center": "./data/endfield-banners/92453427eaed5f69239e.webp"
       },
       "파괴된 프로토콜 · 시범 구축": {
         "image": "https://web-static.hg-cdn.com/endfield/webview/_version_briefing/v2d0/assets/imgs/visual.bfe571.webp",
-        "gift": false
+        "gift": false,
+        "category": "gameplay",
+        "labels": [
+          "도전 이벤트"
+        ],
+        "body": "파괴된 프로토콜 공간 깊숙이 들어가 찾아내고, 목격하고, 고정하세요.\n우리는 망각을 거부하고 창립자가 잃어버린 기억을 다시 이어 붙일 것입니다.",
+        "period": {
+          "start": "2027-01-28T13:00",
+          "end": "2027-02-18T07:00",
+          "afterUpdate": false
+        },
+        "center": "./data/endfield-banners/43da2266f03ca35b89a7.webp"
       },
       "메인 선행 해제: 백악주": {
         "image": "https://web-static.hg-cdn.com/endfield/webview/_version_briefing/v2d0/assets/imgs/visual.e892fe.webp",
-        "gift": false
+        "gift": false,
+        "category": "gameplay",
+        "labels": [
+          "선행 해제 이벤트"
+        ],
+        "body": "무릉의 대균열은 닫혔지만, 적은 기억 속에서 모습을 드러냅니다. 탈로스 II를 뒤덮은 거대한 그림자의 일면을 곧 머나먼 백악주에서 마주하게 될 것입니다.",
+        "period": null
       },
       "여정의 발자취": {
         "image": "https://web-static.hg-cdn.com/endfield/webview/_version_briefing/v2d0/assets/imgs/visual.d04b98.webp",
-        "gift": false
+        "gift": false,
+        "category": "gameplay",
+        "labels": [
+          "한 해 돌아보기"
+        ],
+        "body": "관리자님, 오래도록 간직하고 싶은 지난 1년의 소중한 순간들을 함께 되돌아보세요.",
+        "period": {
+          "start": "2027-01-22T13:00",
+          "end": "2027-02-18T07:00",
+          "afterUpdate": false
+        },
+        "center": "./data/endfield-banners/e4b6e2954c5886ea5075.webp"
       },
       "모여라! 별하늘 캠핑장으로!": {
         "image": "https://web-static.hg-cdn.com/endfield/webview/_version_briefing/v2d0/assets/imgs/visual.affd9d.webp",
-        "gift": false
+        "gift": false,
+        "category": "gameplay",
+        "labels": [
+          "흥미 이벤트"
+        ],
+        "body": "관리자님, 탈로스 II의 찬란한 별하늘 아래에서 파티를 열어 보세요! 함께 음식을 준비하고 장소를 꾸미며 즐거운 만남을 맞이해요!",
+        "period": {
+          "start": "2027-02-03T13:00",
+          "end": "2027-02-18T07:00",
+          "afterUpdate": false
+        },
+        "center": "./data/endfield-banners/72d56da7eb10bc391b5a.webp"
       },
       "주간 업무: 주간 여행기": {
         "image": "https://web-static.hg-cdn.com/endfield/webview/_version_briefing/v2d0/assets/imgs/visual.015307.webp",
-        "gift": false
+        "gift": false,
+        "category": "gameplay",
+        "labels": [
+          "주간 선물"
+        ],
+        "body": "<@gray.note>기간 한정 이벤트 [주간 여행기] 개방 기간에 관리자님이 주간 업무를 처리하는 동안, '행운의 당근'은 소소한 이야기들을 몰래 기록해 두었다가, 여러 지역을 돌아다니며 들려주고 사람들에게 받은 선물을 가져옵니다!</>",
+        "period": {
+          "start": "2027-01-11T05:00",
+          "end": "2027-02-22T05:00",
+          "afterUpdate": false
+        },
+        "center": "./data/endfield-banners/9e858519ac35bb93c788.webp"
       }
     },
     "portraits": {
       "와파린": "https://web-static.hg-cdn.com/endfield/webview/_version_briefing/v2d0/assets/imgs/chr_0041_warfarin.aa7362.png",
       "남치": "https://web-static.hg-cdn.com/endfield/webview/_version_briefing/v2d0/assets/imgs/chr_0042_namtch.de6864.webp"
+    },
+    "pickupPeriods": {
+      "와파린": {
+        "start": "2027-01-07",
+        "end": "2027-01-28T12:59",
+        "afterUpdate": true
+      },
+      "남치": {
+        "start": "2027-01-28T13:00",
+        "end": "2027-02-18T07:00",
+        "afterUpdate": false
+      }
     },
     "sheets": [
       "2137906482435764473-0",
