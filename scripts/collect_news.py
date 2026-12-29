@@ -6,6 +6,7 @@ from urllib.parse import urljoin, urlparse
 from bs4 import BeautifulSoup
 BASE='https://www.inven.co.kr/webzine/calendar/'
 FILE=Path('data/news.json')
+NEWS_RESERVE=20  # Collect a buffer; dashboard shows only the next 15.
 TZ=dt.timezone(dt.timedelta(hours=9))
 PC=re.compile(r'(?<![A-Za-z0-9])(?:PC|Steam|Windows)(?![A-Za-z0-9])|스팀|윈도우',re.I)
 IDLE=re.compile(r'방치형|키우기|\bidle\b',re.I)
@@ -119,7 +120,7 @@ def select(rows,today):
         key=norm(re.sub(r'\s*\((?:Steam|PC|PS5?|Xbox|Switch)\)\s*$','',row['title'],flags=re.I))
         if key in seen or row['release']<=today.isoformat(): continue
         seen.add(key); result.append(row)
-    return result[:15]
+    return result[:NEWS_RESERVE]
 
 def main():
     import subprocess
@@ -183,7 +184,7 @@ def main():
                     print('INVEN month unverified',y,m,flush=True)
                     continue
                 recognized+=count; collected.extend(rows)
-                if len(select(collected,today))>=15: break
+                if len(select(collected,today))>=NEWS_RESERVE: break
             items=select(collected,today)
             if not recognized or not items:
                 raise RuntimeError('No verified upcoming release rows; news.json unchanged')
@@ -212,6 +213,10 @@ def test():
     assert parse(f,2026,12,t)[0][0]['url']==BASE+'game/12745'
     f=fixture('12/20(일)','PC'); a=f.new_tag('a',href='https://example.com/webzine/calendar/game/12745'); f.h3.wrap(a)
     assert parse(f,2026,12,t)[0][0]['url']==BASE+'2026/12'
+    ranked=[dict(title=f'게임 {i:02d}',release=(t+dt.timedelta(days=i)).isoformat()) for i in range(36)]
+    reserve=select(ranked+ranked,t)
+    assert len(reserve)==NEWS_RESERVE and reserve[0]['release']==(t+dt.timedelta(days=1)).isoformat()
+    assert reserve[-1]['release']==(t+dt.timedelta(days=NEWS_RESERVE)).isoformat()
     print('Inven v1.65 fixture tests OK')
 if __name__=='__main__':
     test() if '--test' in sys.argv else main()
