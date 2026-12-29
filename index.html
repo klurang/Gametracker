@@ -814,7 +814,8 @@ html[data-theme=light] .taskBandHead small{color:#606884}
 .sectionhead h2 button.taskGameName:focus-visible{outline:2px solid #898bf5;outline-offset:3px}
 </style><style>
 @media(max-width:620px){
- body.game-dashboard.wallpaper-active .layout>aside{position:relative;z-index:2}
+ .layout>aside{position:relative;z-index:2;isolation:isolate;background-color:#15161d}
+ html[data-theme="light"] .layout>aside{background-color:#fff}
  .layout>aside{display:flex;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;gap:5px;align-items:center;scrollbar-width:none;padding:4px 9px;overscroll-behavior-x:contain}
  .layout>aside>nav,.layout>aside #sidegames{display:flex;flex:none;overflow:visible;margin:0;padding:0;gap:3px;border:0}
  .layout>aside>nav button{margin:0;padding:9px 10px;min-height:40px;font-size:13px}
@@ -1557,8 +1558,18 @@ function storeOfficialCalendar(key,payload,live=false){
  const verified=live&&key!=='codes'&&payload.schema===1&&payload.game===key&&Array.isArray(payload.events)&&payload.events.length>0&&rows.length>0;
  let markerChanged=false;
  if(verified&&state.officialCalendarLive?.[key]!==true){state.officialCalendarLive={...(state.officialCalendarLive||{}),[key]:true};markerChanged=true}
- if(JSON.stringify(store[key])===JSON.stringify(rows)){if(markerChanged)save();return markerChanged}
- store[key]=rows;save();return true;
+ let checksChanged=false;
+ if(key!=='codes'){
+  checksChanged=rememberLegacyEventChecks(store[key]||[],false)||checksChanged;
+  checksChanged=rememberLegacyEventChecks(state.events.filter(e=>e.game===key),false)||checksChanged;
+ }
+ if(JSON.stringify(store[key])===JSON.stringify(rows)){
+  if(key!=='codes')checksChanged=rememberLegacyEventChecks(rows)||checksChanged;
+  if(markerChanged||checksChanged)save();return markerChanged||checksChanged
+ }
+ store[key]=rows;
+ if(key!=='codes')rememberLegacyEventChecks(rows);
+ save();return true;
 }
 function ensureOfficialCalendars(){const store=officialCalendarStore();if(!Array.isArray(store.nte))storeOfficialCalendar('nte',NTE_SEED);if(!Array.isArray(store.silver))storeOfficialCalendar('silver',SILVER_SEED);if(!Array.isArray(store.azur))storeOfficialCalendar('azur',AZUR_SEED)}
 function officialCalendarEvents(){ensureOfficialCalendars();const store=officialCalendarStore(),rows=[...(store.nte||[]),...(store.silver||[]).map(e=>e.estimatedPickupEnd?e:silverPickupTime(e)),...(store.azur||[]),...(store.ww||[]),...(store.endfield||[]),...(store.zzz||[]),...(store.codes||[])],seen=new Set();return rows.filter(e=>{if(invalidOfficialUpdate(e))return false;const k=e.type==='code'?redeemKey(e):e.id;if(seen.has(k))return false;seen.add(k);return true})}
@@ -2043,6 +2054,66 @@ function eligibleTaskEvent(e){
  if(!n||eventTaskNames[e.game]?.some(x=>n.includes(x)))return false;
  return !/드롭스|drops|웹이벤트|(?:sns|커뮤니티|공식카페|디스코드|리트윗|공유|댓글|인증샷)이벤트|복귀(?:유저|이용자|방랑자|초대|이벤트|지원|혜택|보상|자전용)|사전(?:예약|뽑기)보상|(?:시즌|배틀|프리미엄|유료)패스|패스(?:구매|해제)|누적(?:충전|결제)|첫충전|충전(?:금액|이벤트|보상)|(?:패키지|유료상품|코스튬|스킨)(?:구매|판매|할인)|결제(?:금액|이벤트|보상)|상시(?:이벤트|콘텐츠)|영구오픈/.test(n);
 }
+function linkedEventKey(e){return 'linked-'+encodeURIComponent(e.game)+'-'+eventTaskName(e.title)+'-'+e.start.slice(0,10)}
+function linkedEventRecord(e){
+ return {game:e.game,officialId:e.id,name:eventTaskName(e.title),start:e.start,until:e.end?+scheduleEnd(e):null};
+}
+function sameLinkedEvent(a,b){
+ if(!a||!b||a.game!==b.game)return false;
+ const sameId=!!a.officialId&&a.officialId===b.officialId;
+ if(!sameId&&(!a.name||a.name!==b.name))return false;
+ const start=+localK(a.start),other=+localK(b.start);
+ if(!Number.isFinite(start)||!Number.isFinite(other))return false;
+ // A corrected notice or a replacement preview belongs to the same round.
+ // A later non-overlapping repeat is a new event, not a finished task.
+ if(a.start.slice(0,10)===b.start.slice(0,10))return true;
+ if(Number.isFinite(a.until)&&Number.isFinite(b.until))return start<b.until&&other<a.until;
+ return sameId;
+}
+function linkedCheckKeys(e,checks=state.eventChecks||{},rows=state.officialCalendar?.[e.game]||[]){
+ const key=linkedEventKey(e),record=linkedEventRecord(e);
+ const prefix='linked-'+encodeURIComponent(e.game)+'-'+record.name+'-';
+ return Object.entries(checks).filter(([k,v])=>{
+  if(!v)return false;
+  if(k===key)return true;
+  if(typeof v==='object')return sameLinkedEvent(v,record);
+  // Recover an old boolean check after a start-day correction when the old
+  // date is inside this round and no other exact notice claims that key.
+  if(v!==true||!k.startsWith(prefix)||!/^\d{4}-\d{2}-\d{2}$/.test(k.slice(prefix.length)))return false;
+  const day=k.slice(prefix.length),at=+localK(day+'T00:00');
+  return day>=e.start.slice(0,10)&&Number.isFinite(record.until)&&at<record.until
+   &&!rows.some(r=>r.type==='event'&&r.start&&r.id!==e.id&&linkedEventKey(r)===k&&
+      r.end&&+scheduleEnd(r)<=+localK(e.start));
+ }).map(([k])=>k);
+}
+function rememberLegacyEventChecks(rows,resolve=true){
+ const checks=state.eventChecks;
+ if(!checks||!Object.keys(checks).length)return false;
+ const events=rows.filter(e=>e.type==='event'&&e.start&&e.game&&e.source===e.game+'-official');
+ let changed=false;
+ // Enrich old boolean records from exact cached notices, including local history.
+ for(const e of events){
+  const key=linkedEventKey(e);
+  if(checks[key]===true){checks[key]=linkedEventRecord(e);changed=true}
+ }
+ if(!resolve)return changed;
+ const now=Date.now(),matches=new Map();
+ for(const e of events){
+  if(+localK(e.start)>now||(e.end&&+scheduleEnd(e)<=now))continue;
+  for(const k of linkedCheckKeys(e,checks,events)){
+   const list=matches.get(k)||[];list.push(e);matches.set(k,list);
+  }
+ }
+ // Refresh identity metadata through consecutive corrections, but do not
+ // transfer a checkbox to an ambiguous match or a non-overlapping new round.
+ for(const [k,list] of matches){
+  const old=checks[k],exact=list.filter(e=>e.id===old?.officialId),choices=exact.length?exact:list;
+  if(choices.length!==1)continue;
+  const next=linkedEventRecord(choices[0]);
+  if(JSON.stringify(old)!==JSON.stringify(next)){checks[k]=next;changed=true}
+ }
+ return changed;
+}
 function linkedTasks(gid,hidden=false){
  const now=Date.now(),names=new Set(state.tasks.filter(t=>t.game===gid&&taskGroup(t)==='event'&&activeTask(t)).map(t=>eventTaskName(t.title)));
  const rows=state.officialCalendar?.[gid]??state.events,result=[];
@@ -2051,15 +2122,23 @@ function linkedTasks(gid,hidden=false){
   const name=eventTaskName(e.title);
   if(names.has(name))continue;
   names.add(name);
-  const id='linked-'+encodeURIComponent(gid)+'-'+name+'-'+e.start.slice(0,10);
+  const id=linkedEventKey(e);
   if(!/^[a-zA-Z0-9가-힣_-]+$/.test(id)||!!state.hiddenEvents?.[id]!==hidden)continue;
-  result.push({id,game:gid,linked:true,versionEndKind:e.versionEndKind,versionDay:e.versionEndKind?e.end:'',freeCharacter:isFreeGift(e),group:'event',cycle:'linked',title:e.title,until:e.end?+scheduleEnd(e):null,checked:state.eventChecks?.[id]?'once':null});
+  const checkKeys=linkedCheckKeys(e,state.eventChecks||{},rows);
+  result.push({id,game:gid,linked:true,eventCheck:linkedEventRecord(e),checkKeys,versionEndKind:e.versionEndKind,versionDay:e.versionEndKind?e.end:'',freeCharacter:isFreeGift(e),group:'event',cycle:'linked',title:e.title,until:e.end?+scheduleEnd(e):null,checked:checkKeys.length?'once':null});
  }
  return result;
 }
-function toggleLinked(id){
+function setLinkedCheck(task,checked){
  const checks=state.eventChecks??={};
- if(checks[id])delete checks[id];else checks[id]=true;
+ if(checked)checks[task.id]=task.eventCheck;
+ else for(const key of new Set([task.id,...task.checkKeys]))delete checks[key];
+}
+function toggleLinked(id){
+ const gid=state.selected.find(g=>id.startsWith('linked-'+encodeURIComponent(g)+'-'));
+ const task=gid&&linkedTasks(gid).find(t=>t.id===id);
+ if(!task)return;
+ setLinkedCheck(task,!done(task));
  save();render()
 }
 function hideLinked(id,restore=false){
@@ -2079,7 +2158,7 @@ function tasksForGame(gid){return state.tasks.filter(t=>t.game===gid).concat(lin
 function resetGameTasks(gid,group=''){
  const tasks=tasksForGame(gid).filter(t=>!group||taskGroup(t)===group);
  if(!tasks.length||!confirm(`${game(gid).name}의 ${group?taskGroups[group]:"모든"} 숙제 완료 체크를 해제할까요?\n숙제 목록은 그대로 유지됩니다.`))return;
- for(const task of tasks){if(task.linked){if(state.eventChecks)delete state.eventChecks[task.id]}else task.checked=null}
+ for(const task of tasks){if(task.linked)setLinkedCheck(task,false);else task.checked=null}
  save();render();
 }
 function taskResetControls(gid){
@@ -3126,6 +3205,8 @@ function gtApply(d){
  state.installedTaskKeys=Object.keys(d.installed);state.retiredRedeems=Object.keys(d.retired);state.deletedRedeemKeys=Object.keys(d.deleted);
  state.cloudDone={...d.doneMap};state.eventTaskOrder={...d.eventTaskOrder};state.eventChecks={...d.eventChecks};state.hiddenEvents={...d.hiddenEvents};
  state.events=state.events.filter(e=>e.source!=='manual'&&!Object.hasOwn(d.manual,e.id)).concat(Object.values(d.manual));
+ rememberLegacyEventChecks(state.events,false);
+ for(const rows of Object.values(state.officialCalendar||{}))if(Array.isArray(rows))rememberLegacyEventChecks(rows);
  gtMark();
  if(d.types)gameTypeFilters['@integrated']=d.types;else delete gameTypeFilters['@integrated'];
  localStorage.setItem(calTypesKey,JSON.stringify(d.types));localStorage.setItem(WALL_KEY,JSON.stringify(d.prefs));
