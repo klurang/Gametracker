@@ -1,77 +1,60 @@
 {
   "guide": {
-    "day": "2026-11-25",
-    "src": "https://web-static.hg-cdn.com/endfield/webview/_version_briefing/v1d7/version-v1d7.a592e8.js",
+    "day": "2027-01-07",
+    "src": "https://web-static.hg-cdn.com/endfield/webview/_version_briefing/v2d0/version-v2d0.fc588b.js",
     "events": {
-      "내 소원은 벌꿀 와플": {
-        "image": "https://web-static.hg-cdn.com/endfield/webview/_version_briefing/v1d7/assets/imgs/visual.f0eef6.png",
-        "gift": false,
-        "slide": "./data/endfield-banners/a0b1250cae102017a721.webp",
-        "panel": [
-          3,
-          0
-        ]
+      "세상 끝까지": {
+        "image": "https://web-static.hg-cdn.com/endfield/webview/_version_briefing/v2d0/assets/imgs/visual.9ca3c2.png",
+        "gift": false
+      },
+      "황금 가지의 '노래'": {
+        "image": "https://web-static.hg-cdn.com/endfield/webview/_version_briefing/v2d0/assets/imgs/visual.99d2f3.webp",
+        "gift": false
       },
       "「전쟁의 메아리」 상시 도전 콘텐츠 업데이트": {
-        "image": "https://web-static.hg-cdn.com/endfield/webview/_version_briefing/v1d7/assets/imgs/visual.feb939.png",
+        "image": "https://web-static.hg-cdn.com/endfield/webview/_version_briefing/v2d0/assets/imgs/visual.8c2bbf.webp",
         "gift": false
       },
-      "'행운의 당근'의 별난 놀이": {
-        "image": "https://web-static.hg-cdn.com/endfield/webview/_version_briefing/v1d7/assets/imgs/visual.b43c7e.png",
-        "gift": false,
-        "slide": "./data/endfield-banners/8809399dfbace067b9d6.webp",
-        "panel": [
-          2,
-          2
-        ]
-      },
-      "행군 부대의 도착 보고": {
-        "image": "https://web-static.hg-cdn.com/endfield/webview/_version_briefing/v1d7/assets/imgs/visual.77a8a2.png",
-        "gift": true,
-        "slide": "./data/endfield-banners/6288cc80d187993efd45.webp",
-        "panel": [
-          3,
-          1
-        ]
-      },
-      "이정표의 계시 · 폭정": {
-        "image": "https://web-static.hg-cdn.com/endfield/webview/_version_briefing/v1d7/assets/imgs/visual.6861e3.png",
+      "기억의 흔적 · 생령과 먹빛": {
+        "image": "https://web-static.hg-cdn.com/endfield/webview/_version_briefing/v2d0/assets/imgs/visual.7f2dd4.webp",
         "gift": false
       },
-      "버섯! 균류! 진균!": {
-        "image": "https://web-static.hg-cdn.com/endfield/webview/_version_briefing/v1d7/assets/imgs/visual.51c893.png",
-        "gift": false,
-        "center": "./data/endfield-banners/cac7df0c5bda8ef3cd04.webp"
+      "대박 행운권": {
+        "image": "https://web-static.hg-cdn.com/endfield/webview/_version_briefing/v2d0/assets/imgs/visual.894b12.png",
+        "gift": false
       },
-      "방흥! 경기 대회!": {
-        "image": "https://web-static.hg-cdn.com/endfield/webview/_version_briefing/v1d7/assets/imgs/visual.bafcce.png",
-        "gift": false,
-        "slide": "./data/endfield-banners/2a5eaa0b11afb6f39a9a.webp",
-        "panel": [
-          2,
-          4
-        ]
+      "머나먼 땅의 항로": {
+        "image": "https://web-static.hg-cdn.com/endfield/webview/_version_briefing/v2d0/assets/imgs/visual.8eaf18.webp",
+        "gift": false
       },
-      "배열 건설: 오래된 상처의 봉합": {
-        "image": "https://web-static.hg-cdn.com/endfield/webview/_version_briefing/v1d7/assets/imgs/visual.5b40a6.png",
-        "gift": false,
-        "center": "./data/endfield-banners/e41b6ffd8c20334b99d8.webp"
+      "칼리의 머나먼 땅 여행기": {
+        "image": "https://web-static.hg-cdn.com/endfield/webview/_version_briefing/v2d0/assets/imgs/visual.0da6ad.webp",
+        "gift": false
       },
-      "정리자! 선물을 관리할 시간이야!": {
-        "image": "https://web-static.hg-cdn.com/endfield/webview/_version_briefing/v1d7/assets/imgs/visual.f03c9c.png",
+      "파괴된 프로토콜 · 시범 구축": {
+        "image": "https://web-static.hg-cdn.com/endfield/webview/_version_briefing/v2d0/assets/imgs/visual.bfe571.webp",
+        "gift": false
+      },
+      "메인 선행 해제: 백악주": {
+        "image": "https://web-static.hg-cdn.com/endfield/webview/_version_briefing/v2d0/assets/imgs/visual.e892fe.webp",
+        "gift": false
+      },
+      "여정의 발자취": {
+        "image": "https://web-static.hg-cdn.com/endfield/webview/_version_briefing/v2d0/assets/imgs/visual.d04b98.webp",
+        "gift": false
+      },
+      "모여라! 별하늘 캠핑장으로!": {
+        "image": "https://web-static.hg-cdn.com/endfield/webview/_version_briefing/v2d0/assets/imgs/visual.affd9d.webp",
+        "gift": false
+      },
+      "주간 업무: 주간 여행기": {
+        "image": "https://web-static.hg-cdn.com/endfield/webview/_version_briefing/v2d0/assets/imgs/visual.015307.webp",
         "gift": false
       }
     },
     "portraits": {
-      "케르": "https://web-static.hg-cdn.com/endfield/webview/_version_briefing/v1d7/assets/imgs/visuals.1.572f7c.png"
-    },
-    "sheets": [
-      "2124125681365798932-0",
-      "2124125681365798932-1",
-      "2124125681365798932-2",
-      "2124125681365798932-3",
-      "2124125681365798932-4",
-      "2124125681365798932-5"
-    ]
+      "와파린": "https://web-static.hg-cdn.com/endfield/webview/_version_briefing/v2d0/assets/imgs/chr_0041_warfarin.aa7362.png",
+      "남치": "https://web-static.hg-cdn.com/endfield/webview/_version_briefing/v2d0/assets/imgs/chr_0042_namtch.de6864.webp"
+    }
   }
 }

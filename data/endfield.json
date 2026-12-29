@@ -202,6 +202,18 @@
       "source": "endfield-official",
       "done": false,
       "untilUpdate": false
+    },
+    {
+      "id": "endfield-60a1345f4261dde7c638",
+      "game": "endfield",
+      "type": "update",
+      "title": "버전 업데이트",
+      "start": "2027-01-07",
+      "end": "",
+      "url": "https://endfield.gryphline.com/version_briefing/latest?source_from=official",
+      "source": "endfield-official",
+      "done": false,
+      "preview": true
     }
   ],
   "checked": {
