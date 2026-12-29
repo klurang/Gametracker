@@ -10,6 +10,7 @@ on:
         options:
           - all
           - pickup_init
+          - pickup_tick
           - uploads
           - deploy
           - news
@@ -88,12 +89,14 @@ jobs:
         run: python -m pip install Pillow
         continue-on-error: true
       - name: Prepare browser dependencies
-        if: steps.plan.outputs.browser == 'true' || (vars.PICKUPGG_PAGE_ALLOWED == 'true' && (inputs.task == 'pickup_init' || github.event.schedule == '33 15-21 * * *'))
+        id: browser
+        if: steps.plan.outputs.browser == 'true'
         run: |
           python -m pip install playwright==1.51.0 beautifulsoup4 Pillow
           python -m playwright install --with-deps --only-shell chromium
         continue-on-error: true
       - name: Prepare OCR dependencies
+        id: ocr
         if: steps.plan.outputs.ocr == 'true'
         run: |
           sudo apt-get update
@@ -146,6 +149,28 @@ jobs:
         timeout-minutes: 3
         continue-on-error: true
         run: python scripts/endfield_preview.py
+      - name: Check pickup batch eligibility (local only)
+        id: pickup_gate
+        env:
+          GT_TASK: ${{ inputs.task }}
+          GT_INIT: ${{ inputs.init_games }}
+          GT_CRON: ${{ github.event.schedule }}
+          GT_PAGE_ALLOWED: ${{ vars.PICKUPGG_PAGE_ALLOWED }}
+          GT_AUTO: ${{ vars.PICKUPGG_AUTO }}
+        run: python scripts/pickup_schedule.py --needs-browser
+      - name: Prepare browser for an eligible pickup batch
+        if: steps.pickup_gate.outputs.required == 'true' && steps.browser.outcome != 'success'
+        run: |
+          python -m pip install playwright==1.51.0 beautifulsoup4 Pillow
+          python -m playwright install --with-deps --only-shell chromium
+        continue-on-error: true
+      - name: Prepare OCR for eligible Endfield pickup art
+        if: steps.pickup_gate.outputs.endfield == 'true' && steps.ocr.outcome != 'success'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y tesseract-ocr tesseract-ocr-kor tesseract-ocr-eng
+          python -m pip install Pillow
+        continue-on-error: true
       - name: Reconcile pickup history and eligible batches
         env:
           GT_TASK: ${{ inputs.task }}
