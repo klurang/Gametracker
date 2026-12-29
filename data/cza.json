@@ -54,7 +54,10 @@
       "done": false,
       "preview": false,
       "pickupKind": "new",
-      "pickupKindSource": "history"
+      "pickupKindSource": "history",
+      "image": "https://i.ytimg.com/vi/sYf0_bw8XMg/maxresdefault.jpg",
+      "imageKind": "official-card",
+      "imageSource": "https://www.youtube.com/watch?v=sYf0_bw8XMg"
     },
     {
       "id": "cza-08ee94fa4e5731f2de0f",
@@ -113,7 +116,10 @@
       "done": false,
       "preview": false,
       "pickupKind": "new",
-      "pickupKindSource": "history"
+      "pickupKindSource": "history",
+      "image": "https://i.ytimg.com/vi/onLXeiU3VZ8/maxresdefault.jpg",
+      "imageKind": "official-card",
+      "imageSource": "https://www.youtube.com/watch?v=onLXeiU3VZ8"
     },
     {
       "id": "cza-3241b3cf2facd3893b57",
