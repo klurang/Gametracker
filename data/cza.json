@@ -234,6 +234,54 @@
       "imageSource": "https://www.youtube.com/watch?v=tnr6FUPC_us"
     },
     {
+      "id": "cza-cff635cb94a459e37b49",
+      "game": "cza",
+      "type": "pickup",
+      "title": "라티오라",
+      "start": "2027-01-13",
+      "end": "2027-02-03",
+      "url": "https://www.inven.co.kr/webzine/news/?news=324784",
+      "source": "cza-inven",
+      "done": false,
+      "preview": true,
+      "roadmapPublished": "2026-12-19",
+      "roadmapPeriodSource": "https://www.inven.co.kr/webzine/news/?news=324784",
+      "pickupKind": "new",
+      "pickupKindSource": "roadmap"
+    },
+    {
+      "id": "cza-2fd0a200d49ee0945547",
+      "game": "cza",
+      "type": "pickup",
+      "title": "파시아",
+      "start": "2027-02-03",
+      "end": "2027-02-24",
+      "url": "https://www.inven.co.kr/webzine/news/?news=324784",
+      "source": "cza-inven",
+      "done": false,
+      "preview": true,
+      "roadmapPublished": "2026-12-19",
+      "roadmapPeriodSource": "https://www.inven.co.kr/webzine/news/?news=324784",
+      "pickupKind": "new",
+      "pickupKindSource": "roadmap"
+    },
+    {
+      "id": "cza-cddba88264e0a50d6d40",
+      "game": "cza",
+      "type": "pickup",
+      "title": "리나이",
+      "start": "2027-02-24",
+      "end": "2027-03-17",
+      "url": "https://www.inven.co.kr/webzine/news/?news=324784",
+      "source": "cza-inven",
+      "done": false,
+      "preview": true,
+      "roadmapPublished": "2026-12-19",
+      "roadmapPeriodSource": "https://www.inven.co.kr/webzine/news/?news=324784",
+      "pickupKind": "new",
+      "pickupKindSource": "roadmap"
+    },
+    {
       "id": "cza-6519652b6e05bb1803a6",
       "game": "cza",
       "type": "update",
@@ -275,19 +323,25 @@
   ],
   "combatants": [
     "달리아",
+    "라티오라",
     "로스바이세",
+    "리나이",
     "리타",
     "블레이즈벨",
     "아델하이트",
     "아라벨라",
     "에테아",
     "올가",
-    "티페라"
+    "티페라",
+    "파시아"
   ],
   "partners": [
     "비비안",
     "시그",
     "에델린",
-    "토냐"
+    "토냐",
+    "펠리시티",
+    "피스테이스",
+    "화이트펄"
   ]
 }
