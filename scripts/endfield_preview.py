@@ -233,6 +233,86 @@ def crops(raw,names):
     return result
 
 
+def rerun_panel_periods(raw,post_day):
+    """Read explicit rerun schedules from the same official X pickup overview.
+    Require a rerun heading, uniquely confirmed name and two agreeing dates.
+    Never infer a character or a date from a partially recognized panel.
+    """
+    from PIL import Image, ImageOps
+    from collect_endfield import kst
+    im=Image.open(io.BytesIO(raw));w,h=im.size
+    n=round(h*16/(9*w))
+    if w<600 or not 1<=n<=10 or abs(h*16/(9*w)-n)>.04:return []
+    if w*h>24000000:return []
+    def ocr(panel,box,lang,psm,scale=1,gray=False):
+        crop=panel.crop(tuple(round(a*b) for a,b in zip(box,(panel.width,panel.height,panel.width,panel.height))))
+        if gray:crop=ImageOps.autocontrast(ImageOps.grayscale(crop))
+        if scale!=1:crop=crop.resize((crop.width*scale,crop.height*scale))
+        buf=io.BytesIO();crop.save(buf,'PNG')
+        return subprocess.run(['tesseract','stdin','stdout','-l',lang,'--psm',str(psm)],input=buf.getvalue(),stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=8,check=True,env=dict(os.environ,OMP_THREAD_LIMIT='1')).stdout.decode()
+    def names(text):
+        return {line.strip() for line in text.splitlines() if re.fullmatch(r'[가-힣]{2,8}',line.strip())}
+    def dates(text):
+        # Official Endfield Korean briefing banners use the Asia server clock;
+        # use the same UTC+8 -> KST conversion as the official notice collector.
+        matches=re.findall(r'(20\d{2}/\d{1,2}/\d{1,2})[ .]+(\d{1,2}:\d{2})',text)
+        if len(matches)!=2 or '~' not in text:return None
+        try:a,b=(kst(' '.join(x)) for x in matches)
+        except ValueError:return None
+        start,end=dt.date.fromisoformat(a[:10]),dt.date.fromisoformat(b[:10])
+        if not 0<=(start-post_day).days<=50 or not 0<(end-start).days<=50 or b<=a:return None
+        return (a,b)
+    result=[]
+    for i in range(n):
+        panel=im.crop((0,round(i*h/n),w,round((i+1)*h/n)))
+        # The banner label and nameplate are separate from the illustration.
+        # Confirm against two OCR readings to avoid registering a name from art.
+        label_box=(.60,.24,.97,.42)
+        if '재구축' not in norm(ocr(panel,label_box,'kor',11)):continue
+        if '재구축' not in norm(ocr(panel,label_box,'kor',11,2)):continue
+        name_box=(.60,.62,.83,.76)
+        found=names(ocr(panel,name_box,'kor',11)) & names(ocr(panel,name_box,'kor',11,2))
+        if len(found)!=1:continue
+        first=dates(ocr(panel,(.681,.569,.929,.605),'eng',7,3,True))
+        second=dates(ocr(panel,(.682,.571,.929,.603),'eng',7,3,True))
+        if not first or first!=second:continue
+        result.append(dict(name=next(iter(found)),start=first[0],end=first[1],panel=i))
+    return result
+
+
+def complete_gg_pickups(doc,post):
+    """Complete a verified PickupGG row using the saved official X overview."""
+    from pickup_kind import gg_dates,prefer,identity
+    if not post or not post.get('at'):return
+    now=dt.datetime.now(KST)
+    stamp=dt.datetime.fromisoformat(post['at'])
+    if not 0<=(now-stamp).total_seconds()<3*86400:return
+    pending=[e for e in doc['events'] if e.get('type')=='pickup' and e.get('preview') and gg_dates(e)
+             and e.get('start') and 0<=(dt.date.fromisoformat(e['start'][:10])-stamp.date()).days<=50
+             and (not e.get('image') or not e.get('end'))]
+    if not pending:return
+    raw_cache={}
+    if any(e.get('pickupKind')=='rerun' and not e.get('end') for e in pending):
+        periods=post.get('pickupRerunScheduleV1')
+        if periods is None:
+            url=post.get('url') or next(iter(post.get('photos',[])),'')
+            if re.match(r'https://(?:pbs\.twimg\.com/media/|(?:cdn\.discordapp\.com|media\.discordapp\.net)/attachments/)',url):
+                try:
+                    raw_cache[url]=get(url+('?name=orig' if 'pbs.twimg.com/' in url and '?' not in url else ''))
+                    periods=rerun_panel_periods(raw_cache[url],stamp.date())
+                    if periods:post['pickupRerunScheduleV1']=periods
+                except Exception as ex:print('::warning::Endfield preview end fallback',type(ex).__name__)
+        for e in pending:
+            if e.get('pickupKind')!='rerun' or e.get('end'):continue
+            matches=[x for x in (periods or []) if identity(dict(game='endfield',title=x['name']))==identity(e)
+                     and x['start'][:10]==e['start'][:10]]
+            if len(matches)!=1:continue
+            q=matches[0]
+            e['end']=q['end']
+            prefer(e,gg_dates(e),{'start':q['start'],'end':q['end']})
+    pickup_art(doc,post,raw_cache)
+
+
 def remove_guide_pickup_art(doc):
     # Do not show square portrait crops as pickup banners. Keep formal banners
     # and any already verified X panels untouched, including official notices.
@@ -243,7 +323,8 @@ def remove_guide_pickup_art(doc):
                 e.pop(field,None)
 
 
-def pickup_art(doc,post):
+def pickup_art(doc,post,raw_cache=None):
+    if raw_cache is None:raw_cache={}
     from PIL import Image, ImageOps
     start=dt.datetime.fromisoformat(post['at']).date()
     rows=[e for e in doc['events'] if e['type']=='pickup' and e.get('preview')
@@ -267,8 +348,8 @@ def pickup_art(doc,post):
         if not pending or time.monotonic()>=deadline:break
         if not re.match(r'https://(?:pbs\.twimg\.com/media/|(?:cdn\.discordapp\.com|media\.discordapp\.net)/attachments/)',url):continue
         try:
-            raw=get(url+('?name=orig' if 'pbs.twimg.com/' in url and '?' not in url else ''))
-            pics=crops(raw,pending)
+            if url not in raw_cache:raw_cache[url]=get(url+('?name=orig' if 'pbs.twimg.com/' in url and '?' not in url else ''))
+            pics=crops(raw_cache[url],pending)
         except Exception as ex:
             print('::warning::Endfield pickup sheet',type(ex).__name__)
             continue

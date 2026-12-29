@@ -140,6 +140,53 @@ def due(game,rows,now,state):
         if item and now-dt.datetime.fromisoformat(item['at'])<dt.timedelta(hours=2):continue
         return key
 
+def safe_run(env):
+    return env.get('GITHUB_REF')=='refs/heads/main' and env.get('GITHUB_RUN_ATTEMPT')=='1'
+
+
+def automatic_entry(env):
+    # Native GitHub cron can be delayed or dropped. Existing Cloudflare hourly
+    # dispatches are a backup clock only, not a new pickup polling cadence.
+    if env.get('GITHUB_EVENT_NAME')=='schedule' and env.get('GT_CRON')==TICK:return 'github-schedule'
+    if env.get('GITHUB_EVENT_NAME')=='workflow_dispatch':
+        if env.get('GT_TASK')=='pickup_tick':return 'eligible-manual-tick'
+        if env.get('GT_TASK') in ('cf_hour','cf_full'):return 'cloudflare-due-backup'
+    return ''
+
+
+def eligible_targets(docs,state,now,env):
+    if not (safe_run(env) and automatic_entry(env) and env.get('GT_AUTO')=='true' and env.get('GT_PAGE_ALLOWED')=='true' and now.hour<7):return {}
+    import collect_videos as videos
+    cache=videos.cache_read()
+    targets={}
+    for g,doc in docs.items():
+        extra=videos.fresh_rows(cache[g])[1] if g in cache else []
+        if g=='endfield':
+            p=Path('data/endfield-preview.json')
+            post=json.loads(p.read_text()).get('post') if p.exists() else None
+            if post:extra.append(dict(type='broadcast',game=g,source='endfield-official',confirmedPreview=True,start=post['at']))
+        key=due(g,doc['events']+extra,now,state)
+        print('Pickup check',g,now.isoformat(),key or 'not due')
+        if key:targets[g]=key
+    return targets
+
+
+def dependency_check():
+    # Read-only preflight. Do not reserve attempts, load the page, or request
+    # any network resource here. Main repeats the guard after dependencies.
+    env=os.environ;now=dt.datetime.now(KST)
+    docs={g:json.loads(p.read_text()) for g in GAMES if (p:=Path('data/'+g+'.json')).exists()}
+    state=json.loads(STATE.read_text()) if STATE.exists() else dict(attempts={},ready={},collab={})
+    init=safe_run(env) and env.get('GITHUB_EVENT_NAME')=='workflow_dispatch' and env.get('GT_TASK')=='pickup_init' and env.get('GT_PAGE_ALLOWED')=='true'
+    targets=eligible_targets(docs,state,now,env)
+    raw=env.get('GT_INIT','').strip().lower()
+    print('Pickup auto entry:',automatic_entry(env) or 'none','eligible:',','.join(targets) or 'none')
+    if env.get('GITHUB_OUTPUT'):
+        with open(env['GITHUB_OUTPUT'],'a') as f:
+            print('required='+str(bool(init or targets)).lower(),file=f)
+            print('endfield='+str('endfield' in targets or bool(init and ('endfield' in re.split(r'[,，\s]+',raw) or raw=='all'))).lower(),file=f)
+
+
 def merge(events,row):
     prior=tags.previous_round_item(events,row)
     if prior:
@@ -226,6 +273,10 @@ def batch(state,docs,targets,now,commit,request):
             import endfield_preview as preview
             saved=json.loads(p.read_text())
             if saved.get('guide'):preview.decorate(docs['endfield'],saved['guide'])
+            if saved.get('post'):
+                try:preview.complete_gg_pickups(docs['endfield'],saved['post'])
+                except Exception as ex:print('::warning::Endfield pickup preview art',type(ex).__name__,str(ex)[:100])
+                preview.write(p,saved)
     if 'zzz' in valid:
         p=Path('data/zzz-preview.json')
         if p.exists():
@@ -321,7 +372,7 @@ def main():
     if snapshot.exists() and not state.get('periodMigration1'):
         restore_observed(read(snapshot),docs)
         state['periodMigration1']=True
-    safe=env.get('GITHUB_REF')=='refs/heads/main' and env.get('GITHUB_RUN_ATTEMPT')=='1'
+    safe=safe_run(env)
     if safe and env.get('GITHUB_EVENT_NAME')=='workflow_dispatch' and env.get('GT_TASK')=='pickup_init':
         raw=env.get('GT_INIT','').strip().lower()
         wanted=set(GAMES) if raw=='all' else set(filter(None,re.split(r'[,，、\s]+',raw)))
@@ -334,20 +385,9 @@ def main():
         # Each fresh user dispatch is a single shared refresh. Do not reset
         # registration timestamps or consume the preview retry budget.
         targets={g:'init|'+g for g in sorted(wanted)}
-    elif safe and env.get('GITHUB_EVENT_NAME')=='schedule' and env.get('GT_CRON')==TICK and env.get('GT_AUTO')=='true' and env.get('GT_PAGE_ALLOWED')=='true':
-        import collect_videos as videos
-        cache=videos.cache_read()
-        for g,doc in docs.items():
-            extra=videos.fresh_rows(cache[g])[1] if g in cache else []
-            if g=='endfield':
-                p=Path('data/endfield-preview.json')
-                post=read(p).get('post') if p.exists() else None
-                if post:extra.append(dict(type='broadcast',game=g,source='endfield-official',confirmedPreview=True,start=post['at']))
-            key=due(g,doc['events']+extra,now,state)
-            print('Pickup check',g,now.isoformat(),key or 'not due')
-            if key:targets[g]=key
-    if env.get('GT_CRON')==TICK:
-        print('Pickup gates', 'safe',safe,'auto',env.get('GT_AUTO')=='true','allowed',env.get('GT_PAGE_ALLOWED')=='true')
+    elif automatic_entry(env):
+        targets=eligible_targets(docs,state,now,env)
+        print('Pickup gates',automatic_entry(env),'safe',safe,'auto',auto,'allowed',allowed,'eligible',bool(targets))
     if env.get('GT_TASK')=='pickup_init' and env.get('GITHUB_EVENT_NAME')=='workflow_dispatch' and not targets:
         raise RuntimeError('Start a new pickup_init run on main. Re-runs cannot reserve a new batch.')
     if targets:
@@ -397,4 +437,7 @@ def main():
     for g,doc in docs.items():
         if doc!=read(paths[g]):save(paths[g],doc)
 
-if __name__=='__main__':main()
+if __name__=='__main__':
+    import sys
+    if '--needs-browser' in sys.argv:dependency_check()
+    else:main()
