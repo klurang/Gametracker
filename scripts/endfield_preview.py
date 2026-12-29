@@ -113,7 +113,6 @@ def decorate(doc,g):
     for name,p in g.get('pickupPeriods',{}).items():
         e=from_period('pickup',name,p)
         e.update(pickupKind='new',pickupKindSource='notice')
-        if pic:=g['portraits'].get(name):e.update(image=pic,imageKind='guide')
         add(e)
     lookup={norm(k):v for k,v in g['events'].items()}
     for e in doc['events']:
@@ -124,9 +123,6 @@ def decorate(doc,g):
             if not info:continue
             if info['gift'] and not e.get('attendance') and not e.get('seasonPass'):e.update(freeCharacter=True,taskEligible=True)
 
-        if e['type']=='pickup' and e.get('preview') and e.get('pickupKind')=='new':
-            pic=g['portraits'].get(e['title'])
-            if pic and not e.get('image'):e.update(image=pic,imageKind='guide')
 
 def discord_messages():
     token=os.getenv('DISCORD_BOT_TOKEN')
@@ -213,6 +209,21 @@ def crops(raw,names):
                 if len(norm(name))<2:continue
                 if norm(name)==label.rstrip("0") or any(norm(t[-1])==norm(name) and float(t[10])>=40 for t in words):
                     hits[name].add(top+int(words[0][7])//562)
+    # Small nameplates may be missed by whole-sheet OCR. Recheck only
+    # unclaimed panels in the nameplate region, using the original resolution.
+    missing={name for name,panels in hits.items() if not panels}
+    if missing:
+        claimed=set().union(*hits.values())
+        for i in range(n):
+            if i in claimed:continue
+            panel=im.crop((0,round(i*h/n),w,round((i+1)*h/n)))
+            area=panel.crop((int(w*.48),int(panel.height*.52),int(w*.96),int(panel.height*.80)))
+            buf=io.BytesIO();area.save(buf,'PNG')
+            out=subprocess.run(['tesseract','stdin','stdout','-l','kor','--psm','11'],input=buf.getvalue(),
+                               stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=10,check=True,env=dict(os.environ,OMP_THREAD_LIMIT='1')).stdout.decode()
+            labels={norm(line) for line in out.splitlines()}
+            for name in missing:
+                if norm(name) in labels:hits[name].add(i)
     result={}
     for name,panels in hits.items():
         if len(panels)!=1:continue
@@ -221,22 +232,61 @@ def crops(raw,names):
         result[name]=im.crop((0,round(i*h/n),w,round((i+1)*h/n)))
     return result
 
-def reruns(doc,post):
+
+def remove_guide_pickup_art(doc):
+    # Do not show square portrait crops as pickup banners. Keep formal banners
+    # and any already verified X panels untouched, including official notices.
+    for e in doc['events']:
+        if e.get('type')!='pickup' or not e.get('preview'):continue
+        if e.get('imageKind')=='guide' or str(e.get('image','')).startswith(CDN):
+            for field in ('image','imageKind','cachedBanner','cachedSource'):
+                e.pop(field,None)
+
+
+def pickup_art(doc,post):
+    from PIL import Image, ImageOps
     start=dt.datetime.fromisoformat(post['at']).date()
-    rows=[e for e in doc['events'] if e['type']=='pickup' and e.get('preview') and e.get('pickupKind')=='rerun'
-          and not e.get('image') and 0<=(dt.date.fromisoformat(e['start'][:10])-start).days<=50]
-    if not rows or not post.get('url') or post.get('tries',0)>=3:return
-    post['tries']=post.get('tries',0)+1
-    url=post['url']
-    raw=get(url+('?name=orig' if 'pbs.twimg.com/' in url and '?' not in url else ''))
-    pics=crops(raw,{e['title'] for e in rows})
-    for e in rows:
-        if e['title'] in pics:
-            path=Path('data/endfield-banners')/(hashlib.sha256((post['pid']+e['id']).encode()).hexdigest()[:20]+'.webp')
+    rows=[e for e in doc['events'] if e['type']=='pickup' and e.get('preview')
+          and e.get('pickupKind') in ('new','rerun','collab') and not e.get('image')
+          and e.get('start') and 0<=(dt.date.fromisoformat(e['start'][:10])-start).days<=50]
+    if not rows:return
+    # Scope the retry budget to this set of unresolved characters, not the old
+    # rerun-only counter. Allow late GG rows to use the same preview post.
+    key='|'.join(sorted(e['id'] for e in rows))
+    attempts=post.setdefault('pickupArtAttempts',{})
+    if attempts.get(key,0)>=3:return
+    urls=list(dict.fromkeys(u for u in [post.get('url',''),*post.get('photos',[])] if u))
+    if not urls:return
+    attempts[key]=attempts.get(key,0)+1
+    # The pickup overview is normally the first image. Try further sheets if
+    # needed, but bound work so an unmatched OCR label cannot stall cf_hour.
+    import time
+    deadline=time.monotonic()+65
+    pending={e['title'] for e in rows}
+    for url in urls[:4]:
+        if not pending or time.monotonic()>=deadline:break
+        if not re.match(r'https://(?:pbs\.twimg\.com/media/|(?:cdn\.discordapp\.com|media\.discordapp\.net)/attachments/)',url):continue
+        try:
+            raw=get(url+('?name=orig' if 'pbs.twimg.com/' in url and '?' not in url else ''))
+            pics=crops(raw,pending)
+        except Exception as ex:
+            print('::warning::Endfield pickup sheet',type(ex).__name__)
+            continue
+        for e in rows:
+            name=e['title']
+            if name not in pending or name not in pics:continue
+            path=Path('data/endfield-banners')/(hashlib.sha256((post['pid']+e['id']+'|x-pickup-v2').encode()).hexdigest()[:20]+'.webp')
             path.parent.mkdir(exist_ok=True)
-            pics[e['title']].save(path,quality=90)
-            e.update(image='./'+str(path),imageKind='preview-crop')
-        else:print('::warning::Endfield unmatched preview:',e['title'])
+            pic=pics[name].convert('RGB')
+            w=min(1280,pic.width,pic.height*16//9)//16*16
+            if w<480:continue
+            tmp=path.with_suffix('.tmp')
+            ImageOps.fit(pic,(w,w*9//16),Image.Resampling.LANCZOS).save(tmp,format='WEBP',quality=93)
+            tmp.replace(path)
+            e.update(image='./'+str(path),imageKind='preview-crop',cachedBanner='./'+str(path),cachedSource='./'+str(path))
+            pending.remove(name)
+            print('Endfield X pickup art:',name)
+    for name in sorted(pending):print('::warning::Endfield unmatched preview:',name)
 
 def write(p,x):
     tmp=p.with_suffix('.tmp')
@@ -372,6 +422,7 @@ def run():
     if g:
         decorate(doc,g)
         print('Endfield guide',g['day'],list(g['portraits']),len(g['events']),'event images')
+    remove_guide_pickup_art(doc)
     post=state.get('post')
     need_post=not post or not post.get('photos') or now-dt.datetime.fromisoformat(post['at'])>dt.timedelta(days=2)
     from collect_videos import notice_rank
@@ -383,7 +434,7 @@ def run():
         if post:state['post']=post
     if post and now-dt.datetime.fromisoformat(post['at'])<dt.timedelta(days=3):
         print('Endfield preview post',post['pid'])
-        try:reruns(doc,post)
+        try:pickup_art(doc,post)
         except Exception as ex:print('::warning::Endfield preview crop',type(ex).__name__)
     if g:
         try:scan_events(g,state.get('post'))
