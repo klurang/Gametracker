@@ -230,10 +230,10 @@
       "startLabel": "버전 업데이트 후",
       "pickupKind": "new",
       "pickupKindSource": "notice",
-      "image": "https://web-static.hg-cdn.com/endfield/webview/_version_briefing/v2d0/assets/imgs/chr_0041_warfarin.aa7362.png",
-      "imageKind": "guide",
-      "cachedBanner": "./data/endfield-banners/ba733b7f1b893930cbaa.webp",
-      "cachedSource": "https://web-static.hg-cdn.com/endfield/webview/_version_briefing/v2d0/assets/imgs/chr_0041_warfarin.aa7362.png"
+      "image": "./data/endfield-banners/e4b594d87aafd65d66be.webp",
+      "imageKind": "preview-crop",
+      "cachedBanner": "./data/endfield-banners/e4b594d87aafd65d66be.webp",
+      "cachedSource": "./data/endfield-banners/e4b594d87aafd65d66be.webp"
     },
     {
       "id": "endfield-de4b1fadc8f9dcb66077",
@@ -331,10 +331,10 @@
       "guideVersion": "v2d0",
       "pickupKind": "new",
       "pickupKindSource": "notice",
-      "image": "https://web-static.hg-cdn.com/endfield/webview/_version_briefing/v2d0/assets/imgs/chr_0042_namtch.de6864.webp",
-      "imageKind": "guide",
-      "cachedBanner": "./data/endfield-banners/a2af48d793fe21f69874.webp",
-      "cachedSource": "https://web-static.hg-cdn.com/endfield/webview/_version_briefing/v2d0/assets/imgs/chr_0042_namtch.de6864.webp"
+      "image": "./data/endfield-banners/88c3c3b98a3a389318b0.webp",
+      "imageKind": "preview-crop",
+      "cachedBanner": "./data/endfield-banners/88c3c3b98a3a389318b0.webp",
+      "cachedSource": "./data/endfield-banners/88c3c3b98a3a389318b0.webp"
     },
     {
       "id": "endfield-6f3989c5141ed45d9d55",
