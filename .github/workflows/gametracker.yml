@@ -319,6 +319,44 @@ jobs:
               shutil.copy2(p, dest / p.name)
               games[match[1]] = hashlib.sha256(p.read_bytes()).hexdigest()[:16]
           (dest / 'game-backgrounds.json').write_text(json.dumps({'schema': 1, 'games': games}), encoding='utf-8')
+          # Publish review candidates, never promote OCR-only rows into public schedules.
+          def read_preview(name):
+              try:
+                  return json.loads(Path('data',name+'-preview.json').read_text())
+              except (OSError, ValueError):
+                  return {}
+          review = {'schema': 1, 'games': {}}
+          ef = read_preview('endfield')
+          guide = ef.get('guide') or {}
+          if guide:
+              cards = []
+              for name, image in guide.get('portraits', {}).items():
+                  cards.append({'kind':'pickup','name':name,'image':image,'source':guide.get('src',''),
+                                'period':guide.get('pickupPeriods',{}).get(name),'verifiedName':True})
+              for name, info in guide.get('events', {}).items():
+                  if info.get('category') == 'story' or re.search(r'상시|메인 선행 해제|시즌\s*패스|통행증|복귀|충전|출석',name):
+                      continue
+                  cards.append({'kind':'event','name':name,'image':info.get('slide') or info.get('center') or info.get('image',''),
+                                'source':info.get('image',''),'period':info.get('period'),'verifiedName':True})
+              review['games']['endfield'] = {'anchor':guide.get('day',''),'version':guide.get('version',''),'cards':cards,'source':'https://endfield.gryphline.com/version_briefing/latest?source_from=official','recap':'https://x.com/AKEndfieldKR/status/'+str(ef['post']['pid']) if (ef.get('post') or {}).get('pid') else ''}
+          zz = read_preview('zzz')
+          cards = [c for group in zz.get('images',{}).values() if isinstance(group,list)
+                   for c in group if isinstance(c,dict) and c.get('kind') in ('pickup','event') and c.get('image') and c.get('anchor')]
+          if cards:
+              latest = max(c['anchor'] for c in cards)
+              seen = set()
+              result = []
+              for c in cards:
+                  if c['anchor'] != latest or c['image'] in seen:
+                      continue
+                  seen.add(c['image'])
+                  name = c.get('name','').strip()
+                  if re.search(r'출석|누적.*로그인|충전|복귀|시즌\s*패스|리두\s*펀드|배틀\s*패스',name):
+                      continue
+                  result.append({'kind':c['kind'],'name':name or '명칭 확인 필요','image':c['image'],
+                                 'source':c.get('source',''),'phase':c.get('phase',''),'verifiedName':False})
+              review['games']['zzz'] = {'anchor':latest,'version':next((c.get('version') for c in cards if c['anchor']==latest and c.get('version')),''),'cards':result}
+          (dest / 'preview-review.json').write_text(json.dumps(review, ensure_ascii=False),encoding='utf-8')
           PYCODE
       - name: Apply YouTube display data
         run: python scripts/collect_videos.py --publish _site/data
