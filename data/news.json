@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "updated": "2026-12-29T09:24:39+09:00",
+  "updated": "2026-12-29T21:24:24+09:00",
   "items": [
     {
       "title": "캣걸 레이지: Claws of Fury",
@@ -129,6 +129,20 @@
       "verified": true
     },
     {
+      "title": "드로우 어 라이",
+      "url": "https://www.inven.co.kr/webzine/calendar/game/14438",
+      "source": "INVEN",
+      "category": "출시 확정",
+      "image": "https://static.inven.co.kr/column/webzine3/gamelogo/2026/i1894810358.jpg",
+      "release": "2027-01-15",
+      "precision": "day",
+      "region": "",
+      "genre": "",
+      "platform": "PC",
+      "subculture": false,
+      "verified": true
+    },
+    {
       "title": "무한대",
       "url": "https://www.inven.co.kr/webzine/calendar/game/11811",
       "source": "INVEN",
@@ -190,20 +204,6 @@
       "source": "INVEN",
       "category": "출시 확정",
       "image": "https://static.inven.co.kr/column/webzine3/gamelogo/2026/i1637430169.jpg",
-      "release": "2027-01-19",
-      "precision": "day",
-      "region": "",
-      "genre": "",
-      "platform": "PC",
-      "subculture": false,
-      "verified": true
-    },
-    {
-      "title": "키캡 키캡!",
-      "url": "https://www.inven.co.kr/webzine/calendar/game/14267",
-      "source": "INVEN",
-      "category": "출시 확정",
-      "image": "https://static.inven.co.kr/column/webzine3/gamelogo/2026/i1987885765.jpg",
       "release": "2027-01-19",
       "precision": "day",
       "region": "",
