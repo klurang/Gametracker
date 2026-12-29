@@ -2,6 +2,7 @@
 import concurrent.futures as cf
 import datetime as dt
 import hashlib
+import html
 import json
 import re
 import sys
@@ -168,29 +169,118 @@ def preview_row(title,body,url,anchor):
     if abs((d-anchor).days)>60:return None
     n=next(x for x in match.groups() if x)
     return row('broadcast',f'시즌 {n} 프리뷰 방송',d.isoformat()+'T'+m[3],'',url,noticeUrl=url,noticeSource='official-site',confirmedPreview=True)
+def roadmap_pairs(text, anchor):
+    """Parse explicit dated combatant · partner pairs; never infer a name from art."""
+    text=' '.join(text.split())
+    # The article must explicitly identify the list's two roles in this order.
+    head=r'(?:신규\s*)?전투원\s*(?:과|및|·|와)\s*파트너(?:의)?\s*(?:확률\s*업\s*)?(?:구출|픽업)(?:\s*(?:일정|은|는|이|가))*\s*[:：]?'
+    quote=r"[‘'“\"「『]([^’'”\"」』]{1,30})[’'”\"」』]"
+    pair=re.compile(r'(?:((?:20\d\d))년\s*)?(\d{1,2})월\s*(\d{1,2})일\s*'+quote+r'\s*[·ㆍ・/및와과]\s*'+quote)
+    found=[]
+    for m in re.finditer(head,text):
+        section=text[m.end():m.end()+1200]
+        # End at the first sentence boundary; only accept lists, not prose
+        # about unrelated characters in the rest of the article.
+        section=re.split(r'[.!?]',section,1)[0]
+        hits=list(pair.finditer(section))
+        if not hits:continue
+        previous=None;rows=[];identities=set()
+        for hit in hits:
+            y,mo,day,name,partner=hit.groups()
+            name=name.strip();partner=partner.strip()
+            if not name or not partner or name==partner:
+                rows=[];break
+            if any(x in identities for x in (name,partner)):
+                rows=[];break
+            identities.update((name,partner))
+            try:
+                if y:date=dt.date(int(y),int(mo),int(day))
+                else:
+                    year=(previous or anchor).year
+                    date=dt.date(year,int(mo),int(day))
+                    if previous and date<=previous:date=date.replace(year=year+1)
+                    elif not previous and (anchor-date).days>31:date=date.replace(year=year+1)
+            except ValueError:
+                rows=[];break
+            if not -31<=(date-anchor).days<=240 or previous and not 0<(date-previous).days<=90:
+                rows=[];break
+            rows.append(dict(name=name,partner=partner,start=date.isoformat(),end=''));previous=date
+        if rows:
+            for a,b in zip(rows,rows[1:]):a['end']=b['start']
+            found.append(rows)
+    # Multiple conflicting lists in one article are not unambiguous.
+    return found[0] if found and all(x==found[0] for x in found) else []
+
+def article_anchor(raw,text,now):
+    # Prefer the publication timestamp rather than assigning January to a stale
+    # article. The discovery page only yields recent articles for new IDs.
+    dates=re.findall(r'(?:article:published_time|datePublished)["\'\s:=>]*(?:content\s*=\s*["\'])?(20\d\d)[-./](\d{1,2})[-./](\d{1,2})',raw,re.I)
+    if not dates:dates=re.findall(r'(20\d\d)[-./](\d{1,2})[-./](\d{1,2})\s+\d{1,2}:\d{2}',text[:4000])
+    for parts in dates:
+        try:return dt.date(*map(int,parts))
+        except ValueError:continue
+    return None
+
 def inven_dates(cache,now):
-    # Only title-matched roadmap/season articles; check weekly, not hourly.
+    # Preserve the existing weekly Inven interval. No PickupGG requests here.
     last=cache.get('invenChecked','')
-    if last and (now-dt.date.fromisoformat(last)).days<7:return
+    pickup_known=cache.setdefault('invenPickupArticles',{})
+    migrated=cache.get('invenPickupSchema')==1
+    if migrated and last and (now-dt.date.fromisoformat(last)).days<7:return
     query=up.quote('카오스 제로 나이트메어')
-    s=fetch('https://www.inven.co.kr/search/webzine/top/'+query).decode('utf-8','replace')
-    candidates=list(dict.fromkeys(re.findall(r'https://www\.inven\.co\.kr/webzine/news/\?news=(\d+)',s)))[:8]
+    s=html.unescape(fetch('https://www.inven.co.kr/search/webzine/top/'+query).decode('utf-8','replace'))
+    candidates=list(dict.fromkeys(re.findall(r'(?:/webzine/news/\?[^"<>\s]*?\bnews=|/webzine/wznews\.php\?[^"<>\s]*?\bidx=)(\d+)',s)))[:8]
+    # First migration: revisit already-cached Inven articles, including the
+    # verified original showcase article; later weeks discover new article IDs.
     known=cache.setdefault('invenArticles',{})
+    if not migrated:candidates=list(dict.fromkeys(['324784',*candidates,*list(known)[-8:]]))
     for id in candidates:
-        if id in known:continue
+        if id in known and id in pickup_known:continue
         url='https://www.inven.co.kr/webzine/news/?news='+id
-        raw=fetch(url).decode('utf-8','replace')
+        try:raw=fetch(url).decode('utf-8','replace')
+        except (OSError,ValueError) as exc:
+            print('::warning::CZA Inven article unavailable',id,type(exc).__name__);continue
         title=re.search(r'<title>(.*?)</title>',raw,re.S)
-        if not title or not re.search(r'카오스 제로 나이트메어|카제나',title[1]) or not re.search(r'로드맵|시즌',title[1]):
-            known[id]=[];continue
+        if not title:continue
+        if not re.search(r'카오스 제로 나이트메어|카제나',title[1]) or not re.search(r'로드맵|시즌|쇼케이스|브리핑',title[1]):
+            known.setdefault(id,[]);pickup_known[id]=[];continue
         text=' '.join(t for k,t in blocks(raw) if k=='text')
-        # Explicit year in headline or in the very same roadmap sentence.
         rows=[]
         for m in re.finditer(r'(20\d\d)년\s*[‘\'「]?은하계\s*재해[’\'」]?\s*일정은\s*([^.!?]{1,220})',text):
             for n,mo,day in re.findall(r'시즌\s*(\d+)\s*(?:이|가|은|는)?\s*(\d{1,2})월\s*(\d{1,2})일',m[2]):
-                rows.append(dict(number=int(n),day=dt.date(int(m[1]),int(mo),int(day)).isoformat(),name='',url=url,rank=1))
-        known[id]=rows
+                try:rows.append(dict(number=int(n),day=dt.date(int(m[1]),int(mo),int(day)).isoformat(),name='',url=url,rank=1))
+                except ValueError:continue
+        if rows or id not in known:known[id]=rows
+        anchor=article_anchor(raw,text,now)
+        if anchor:
+            pairs=roadmap_pairs(text,anchor)
+            pickup_known[id]=[dict(x,url=url,published=anchor.isoformat()) for x in pairs]
+            if pairs:print('CZA Inven roadmap pickup pairs',id,len(pairs))
+        elif re.search(r'전투원\s*(?:과|및|·|와)\s*파트너(?:의)?\s*(?:확률\s*업\s*)?(?:구출|픽업)',text):
+            print('::warning::CZA roadmap article publication date unavailable',id)
+        else:pickup_known[id]=[]
     cache['invenChecked']=now.isoformat()
+    cache['invenPickupSchema']=1
+
+def roadmap_records(cache,now):
+    # One verified initial snapshot; never substitutes for future collection.
+    seed=read(Path(__file__).with_name('cza-roadmap-seed.json'),{})
+    base=[dict(x,url=seed['source'],published=seed['published'],periodSource=seed.get('periodSource','')) for x in seed.get('pickups',[])]
+    # Reuse the latest dated observation per combatant round, not by position.
+    merged={}
+    for x in base+[r for a in cache.get('invenPickupArticles',{}).values() for r in a]:
+        try:
+            start=dt.date.fromisoformat(x['start'])
+            end=dt.date.fromisoformat(x['end']) if x.get('end') else None
+        except (KeyError,ValueError):continue
+        if end and end<now or (now-start).days>120:continue
+        key=(x['name'],x['start'])
+        if key not in merged or x.get('published','')>=merged[key].get('published',''):
+            prior=merged.get(key,{})
+            # Preserve separately verified closing date if article omits it.
+            merged[key]=dict(x,end=x.get('end') or prior.get('end',''))
+    return sorted(merged.values(),key=lambda r:r['start'])
+
 def list_board(pair):
     key,id=pair;size=4 if key=='patch' else 15
     v=api(f'cwms/v3.0/article_group/BOARD/{id}/article/list?page=1&size={size}&summary_yn=Y&sort_type_code=LATEST')
@@ -244,6 +334,35 @@ def merge_data(cache,old):
         r['source']='cza-official' if s['rank']>=3 else 'cza-inven'
         r['preview']=s['rank']<3
         events[r['id']]=r
+    for x in roadmap_records(cache,now.date()):
+        combatants.add(x['name']);partners.add(x['partner'])
+        if x['name'] in partners:continue
+        r=row('pickup',x['name'],x['start'],x.get('end',''),x['url'],
+              roadmapPublished=x['published'],roadmapPeriodSource=x.get('periodSource') or x['url'],
+              pickupKind='new',pickupKindSource='roadmap')
+        r.update(source='cza-inven',preview=True)
+        prior=tags.previous_round_item(events.values(),r)
+        if prior:
+            if not prior.get('preview'):continue
+            if prior.get('source')=='pickupgg' or tags.gg_dates(prior):
+                # Keep GG's actual observations separate from the roadmap's
+                # provisional closing date. Never turn the latter into GG data.
+                dates=tags.gg_dates(prior)
+                prior['ggPeriod']=dates
+                if not prior.get('end') and r.get('end'):prior['end']=r['end']
+                continue
+            if prior.get('roadmapPublished','')>r['roadmapPublished']:continue
+            r['id']=prior['id']
+            for field in ('image','imageKind','imageSource'):
+                if prior.get(field):r[field]=prior[field]
+        elif any(e.get('type')=='pickup' and tags.identity(e)==tags.identity(r) and
+                 abs((dt.date.fromisoformat(e['start'][:10])-dt.date.fromisoformat(r['start'])).days)<=3
+                 for e in events.values()):
+            continue
+        events[r['id']]=r
+    # Reject only explicitly classified partners; leave unrelated schedules alone.
+    blocked={tags.identity(dict(game=GAME,title=n)) for n in partners}
+    events={k:v for k,v in events.items() if not (v.get('type')=='pickup' and tags.identity(v) in blocked)}
     # A new combatant may first appear in PickupGG before the official notice.
     # Reuse only observations from an already authorized query; never query here.
     from pickup_schedule import merge
@@ -325,6 +444,14 @@ def test():
     assert due('cza',[row],start+dt.timedelta(hours=2),state) is None
     state['attempts']['cza|season|7']={'count':2,'at':now.isoformat()}
     assert due('cza',[row],now+dt.timedelta(hours=2),state) is None
+    text="신규 전투원과 파트너의 확률업 구출은 12월 23일 '테스트갑'·'파트너갑', 1월 13일 '테스트을'·'파트너을', 2월 3일 '테스트병'·'파트너병' 순으로 진행한다."
+    pairs=roadmap_pairs(text,dt.date(2026,12,19))
+    assert [(r['name'],r['partner'],r['start'],r['end']) for r in pairs]==[
+        ('테스트갑','파트너갑','2026-12-23','2027-01-13'),
+        ('테스트을','파트너을','2027-01-13','2027-02-03'),
+        ('테스트병','파트너병','2027-02-03','')],pairs
+    assert not roadmap_pairs(text.replace('전투원과 파트너','파트너와 전투원'),dt.date(2026,12,19))
+    assert article_anchor('<meta property="article:published_time" content="2026-12-19T20:00:00">','',dt.date(2026,12,30))==dt.date(2026,12,19)
     print('CZA parser tests passed')
 if __name__=='__main__':
     if '--test' in sys.argv:test()

@@ -1,0 +1,11 @@
+{
+  "source": "https://www.inven.co.kr/webzine/news/?iskin=lor&news=324784",
+  "periodSource": "https://gall.dcinside.com/mgallery/board/view/?id=chaoszero&no=481479",
+  "published": "2026-12-19",
+  "pickups": [
+    {"name":"에테아","partner":"토냐","start":"2026-12-23","end":"2027-01-13"},
+    {"name":"라티오라","partner":"펠리시티","start":"2027-01-13","end":"2027-02-03"},
+    {"name":"파시아","partner":"화이트펄","start":"2027-02-03","end":"2027-02-24"},
+    {"name":"리나이","partner":"피스테이스","start":"2027-02-24","end":"2027-03-17"}
+  ]
+}
