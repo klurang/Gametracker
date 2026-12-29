@@ -29,18 +29,18 @@
       "lastSuccess": "2026-12-29T16:08:44.430271+00:00"
     },
     "news": {
-      "lastStarted": "2026-12-29T12:24:11.394290+00:00",
-      "lastAttempt": "2026-12-29T12:24:24.386061+00:00",
+      "lastStarted": "2026-12-29T16:16:47.744237+00:00",
+      "lastAttempt": "2026-12-29T16:16:59.892861+00:00",
       "status": "ok",
       "exitCode": 0,
       "changed": true,
       "summary": {
-        "stored": 15,
+        "stored": 20,
         "recognized": 111,
         "failedMonths": 0
       },
-      "lastSuccess": "2026-12-29T12:24:24.386061+00:00",
-      "lastChanged": "2026-12-29T12:24:24.386061+00:00"
+      "lastSuccess": "2026-12-29T16:16:59.892861+00:00",
+      "lastChanged": "2026-12-29T16:16:59.892861+00:00"
     },
     "videos": {
       "lastStarted": "2026-12-29T15:25:05.513846+00:00",
