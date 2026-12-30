@@ -93,6 +93,37 @@
       "width": 699
     }
   },
-  "manualEntries": {},
+  "manualEntries": {
+    "azur|정향": {
+      "height": 432,
+      "id": "azur-bd0b04b64292e714",
+      "kind": "manual",
+      "name": "정향",
+      "sha256": "a8b7056cdb1cc35241dfff81daa9a8f6cc50e434a8196991a77bd861bfd054c8",
+      "source": "admin-upload",
+      "url": "./data/pickup-banners/azur/azur-정향-bd0b04b64292e714-a8b7056cdb1c.webp",
+      "width": 768
+    },
+    "cza|라티오라": {
+      "height": 1080,
+      "id": "cza-ee99b17fcf6e0e55",
+      "kind": "manual",
+      "name": "라티오라",
+      "sha256": "215fe25f104ba06fdd985bb9a02817e5bcb0b5bd5140b796c69a8a7c578f335d",
+      "source": "admin-upload",
+      "url": "./data/pickup-banners/cza/cza-라티오라-ee99b17fcf6e0e55-215fe25f104b.webp",
+      "width": 1920
+    },
+    "cza|리나이": {
+      "height": 1080,
+      "id": "cza-bc6665987d8432cd",
+      "kind": "manual",
+      "name": "리나이",
+      "sha256": "e8cd1b12b4ca348b101af138143794e359bdc00c59cf6f530074f5f791bedb72",
+      "source": "admin-upload",
+      "url": "./data/pickup-banners/cza/cza-리나이-bc6665987d8432cd-e8cd1b12b4ca.webp",
+      "width": 1920
+    }
+  },
   "schema": 1
 }
