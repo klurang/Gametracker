@@ -1,13 +1,13 @@
 {
   "posts": {
     "8618056": {
-      "title": "✍흑과 백의 경계를 거니는 「욕망의 수확자」——퀴즈 이벤트",
+      "title": "[종료] ✍흑과 백의 경계를 거니는 「욕망의 수확자」——퀴즈 이벤트",
       "body": "IMAGE https://nng-phinf.pstatic.net/MjAyNjEyMjNfMjky/MDAxNzk4MDA1OTgyNjc2.gaQWyriqiYG6reNA26Ifd0VqtAhZ4BqhLWOIaL6FoV0g.f-XH4H3G1gexowRyeIdI97NcBDowQu5TnFNztxxokKMg.JPEG/%EC%95%88%EB%82%98.jpg?type=w1678\n⏰이벤트 기간\n2026년 12월 23일(수) ~ 2026년 12월 29일(화)\n2027년 1월 6일(수)",
       "firstSeen": 1798032270,
       "eventFormat": 1,
       "broadcastFormat": 1,
-      "checked": 1798586690,
-      "label": "✍흑과 백의 경계를 거니는 「욕망의 수확자」——퀴즈 이벤트"
+      "checked": 1798601057,
+      "label": "[종료] ✍흑과 백의 경계를 거니는 「욕망의 수확자」——퀴즈 이벤트"
     },
     "8612937": {
       "title": "🎨팬아트 공모전 이벤트 \"저물어 가는 고향, 아물지 않은 상처\"가 시작되었습니다!",
@@ -128,10 +128,11 @@
     "루시": "7638705",
     "레베카": "7638489",
     "릴리": "8296878",
-    "쇄명": "8109369",
+    "쇄명": "8336974",
     "여우의 별자리": "8244649",
     "경연": "8156786",
-    "퀴즈 이벤트": "8618056"
+    "퀴즈 이벤트": "8618056",
+    "케언": "8641181"
   },
   "art": {
     "안나": "./data/ww-banners/intro-08e7b14c072cf68cab13.webp",
