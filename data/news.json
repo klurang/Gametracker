@@ -1,21 +1,7 @@
 {
   "schema": 1,
-  "updated": "2026-12-30T21:25:03+09:00",
+  "updated": "2026-12-31T03:24:29+09:00",
   "items": [
-    {
-      "title": "방치왕좌",
-      "url": "https://www.inven.co.kr/webzine/calendar/game/14437",
-      "source": "INVEN",
-      "category": "출시 확정",
-      "image": "https://static.inven.co.kr/column/webzine3/gamelogo/2026/i1580298513.jpg",
-      "release": "2026-12-31",
-      "precision": "day",
-      "region": "",
-      "genre": "",
-      "platform": "PC",
-      "subculture": false,
-      "verified": true
-    },
     {
       "title": "삼국지: 제4의 군주",
       "url": "https://www.inven.co.kr/webzine/calendar/game/14430",
@@ -275,6 +261,20 @@
       "category": "출시 확정",
       "image": "https://static.inven.co.kr/column/webzine3/gamelogo/2026/i1758751166.jpg",
       "release": "2027-01-21",
+      "precision": "day",
+      "region": "",
+      "genre": "",
+      "platform": "PC",
+      "subculture": false,
+      "verified": true
+    },
+    {
+      "title": "애리조나 선샤인",
+      "url": "https://www.inven.co.kr/webzine/calendar/game/13747",
+      "source": "INVEN",
+      "category": "출시 확정",
+      "image": "https://static.inven.co.kr/column/webzine3/gamelogo/2026/i1440178309.jpg",
+      "release": "2027-01-22",
       "precision": "day",
       "region": "",
       "genre": "",
