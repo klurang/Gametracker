@@ -143,8 +143,21 @@
       "url": "https://gachafeed.moe/endfield/codes/",
       "source": "gachafeed",
       "note": "만료일 미확인 · 게임 내 사용 미검증"
+    },
+    {
+      "id": "gf-5993e7e80c148b130ffb",
+      "game": "zzz",
+      "type": "code",
+      "title": "WITHCECILIA",
+      "code": "WITHCECILIA",
+      "end": "",
+      "expiryDate": "2027-01-01",
+      "active": true,
+      "url": "https://gachafeed.moe/zzz/codes/",
+      "source": "gachafeed",
+      "note": ""
     }
   ],
   "mode": "rss",
-  "checked": "2026-12-29T13:38:42.677940+00:00"
+  "checked": "2026-12-30T11:53:40.854034+00:00"
 }
