@@ -149,6 +149,7 @@ def prefer(e,dates,notice=None):
         if notice is None and official(e):
             notice={k:e.get(k,'') for k in ('start','end')}
     e['ggPeriod']=dates
+    if dates.get('end'):e.pop('versionEndKind',None)
     if notice is not None:e['noticePeriod']=notice
     for k,value in dates.items():
         other=(notice or {}).get(k) or e.get(k,'')

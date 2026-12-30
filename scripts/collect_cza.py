@@ -365,7 +365,7 @@ def merge_data(cache,old):
     events={k:v for k,v in events.items() if not (v.get('type')=='pickup' and tags.identity(v) in blocked)}
     # A new combatant may first appear in PickupGG before the official notice.
     # Reuse only observations from an already authorized query; never query here.
-    from pickup_schedule import merge
+    from pickup_schedule import merge, prefer_observed
     pending=[];known={tags.identity(dict(game=GAME,title=n)) for n in combatants-partners}
     blocked={tags.identity(dict(game=GAME,title=n)) for n in partners}
     for item in old.get('pendingPickupGG',[]):
@@ -378,9 +378,9 @@ def merge_data(cache,old):
             matches=[r for r in events.values() if r['type']=='pickup' and tags.identity(r)==identity
                      and r['start'][:10]<=item['observed'] and (not r.get('end') or r['end'][:10]>=item['observed'])]
             if len(matches)!=1:pending.append(item);continue
-            r=matches[0];tags.prefer(r,dict(tags.gg_dates(r),end=item['start']))
+            r=matches[0];prefer_observed(r,item.get('ggPeriod') or {'end':item['start']})
         else:
-            r=dict(key,start=item['start'],end='',preview=True,source='pickupgg',done=False,
+            r=dict(key,start=item['start'],end=(item.get('ggPeriod') or {}).get('end',''),preview=True,source='pickupgg',done=False,
                    url='https://pickupgg.com/game/czn',pickupKind='rerun' if item['rerun'] else 'new',pickupKindSource='pickupgg')
             r['id']=event_id('pickup',r['title'],r['start'][:10])
             allrows=list(events.values());merge(allrows,r);events={r['id']:r for r in allrows}

@@ -82,12 +82,27 @@ def schedule_response(response):
     return (u.scheme=='https' and u.path.endswith('/rest/v1/events') and response.ok
             and response.request.resource_type in ('fetch','xhr'))
 
+def period_stamp(date, time=''):
+    try:
+        if not isinstance(date,str) or dt.date.fromisoformat(date).isoformat()!=date:return ''
+    except ValueError:
+        return ''
+    if isinstance(time,str) and re.fullmatch(r'(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d)?',time):
+        return date+'T'+time[:5]
+    return date
+
 def add_end_times(cards,responses,today):
-    """Join only an already displayed running pickup to its own public calendar record."""
+    """Match both boundaries from the existing calendar response to visible rows."""
     import unicodedata
     def norm(s):
-        return re.sub(r'[\s·・\u200b\ufeff]','',unicodedata.normalize('NFKC',s)).casefold()
-    ends={}
+        return re.sub(r'[\s·・\u200b\ufeff]','',unicodedata.normalize('NFKC',s).casefold())
+    def path_key(path):
+        slug=path.removeprefix('/game/') if isinstance(path,str) else ''
+        if slug in ('arknightsendfield','arknights-endfield'):slug='endfield'
+        if slug in ('cza','chaos-zero-nightmare','chaoszeronightmare'):slug='czn'
+        return slug
+    periods={}
+    current=today.isoformat()
     for response in responses:
         try:
             events=response.json()
@@ -97,26 +112,29 @@ def add_end_times(cards,responses,today):
         for e in events:
             if not isinstance(e,dict) or e.get('type') not in ('pickup','rerun'):continue
             if e.get('category')!='pickup' or e.get('subtype')=='free' or e.get('is_forecast') or e.get('status')!='confirmed':continue
-            date=e.get('end_date') or ''
-            if not e.get('start_date') or not e['start_date']<=today.isoformat()<=date:continue
-            t=e.get('end_time') or ''
-            if not re.fullmatch(r'(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d)?',t):continue
+            start=period_stamp(e.get('start_date'),e.get('start_time'))
+            end=period_stamp(e.get('end_date'),e.get('end_time'))
+            if not start or end and end[:10]<start[:10]:continue
             if not isinstance(e.get('characters'),list):continue
+            estimated='예상 종료' in (e.get('note') or '')
             for name in e['characters']:
                 if not isinstance(name,str):continue
-                key=('/game/'+str(e.get('game_id')),norm(name),date)
-                ends.setdefault(key,set()).add((e['start_date'],t[:5],'예상 종료' in (e.get('note') or '')))
+                for running,anchor in ((False,start),(True,end)):
+                    if running and (not end or not start[:10]<=current<=end[:10]):continue
+                    if not running and start[:10]<current:continue
+                    key=(path_key(e.get('game_id')),norm(name),running,anchor[:10])
+                    periods.setdefault(key,set()).add((start,end,estimated))
     hits=0
     for row in cards:
-        if len(row)!=9 or not row[4] or row[5] or row[6] or not row[1]:continue
+        if len(row)!=9 or row[5] or row[6] or not row[1]:continue
         d=day(row[2],today)
         if not d:continue
-        options=ends.get((row[0],norm(row[1]),d.isoformat()),set())
+        options=periods.get((path_key(row[0]),norm(row[1]),bool(row[4]),d.isoformat()),set())
         if len(options)!=1:continue
-        start,hm,estimated=next(iter(options))
-        row.append(dict(end=d.isoformat()+'T'+hm,estimated=estimated or '예상' in row[2]))
+        start,end,estimated=next(iter(options))
+        row.append(dict(start=start,end=end,estimated=estimated or bool(row[4] and '예상' in row[2])))
         hits+=1
-    print('Pickup calendar matched end clocks:',hits)
+    print('Pickup calendar matched full periods:',hits)
     return cards
 
 def capture():
@@ -188,9 +206,9 @@ def parse(rows,games,today):
                 options.discard('')
                 if len(options)==1:t=options.pop()
             if t:stamp+='T'+t
-        if running and len(attrs)>3 and isinstance(attrs[3],dict):
-            end=attrs[3].get('end','')
-            if re.fullmatch(stamp[:10]+r'T(?:[01]\d|2[0-3]):[0-5]\d',end):stamp=end
+        if len(attrs)>3 and isinstance(attrs[3],dict):
+            anchor=attrs[3].get('end' if running else 'start','')
+            if re.fullmatch(stamp[:10]+r'T(?:[01]\d|2[0-3]):[0-5]\d',anchor):stamp=anchor
         key=(g,name,running,stamp)
         if key in seen:
             if seen[key]!=rerun:raise ValueError('conflicting tags')
@@ -198,3 +216,28 @@ def parse(rows,games,today):
         seen[key]=rerun
         out[g].append((name,stamp,rerun,running))
     return out
+
+
+def observed_periods(rows,games,today):
+    """Keep the existing parse contract; expose full periods by parsed row key."""
+    result={}
+    conflicts=set()
+    for row in rows:
+        if len(row)<10 or not isinstance(row[9],dict):continue
+        for g,items in parse([row],games,today).items():
+            for name,stamp,rerun,running in items:
+                key=(g,name,running,stamp)
+                meta=row[9]
+                dates={}
+                for field in ('start','end'):
+                    value=meta.get(field,'')
+                    if isinstance(value,str) and period_stamp(value[:10],value[11:] if len(value)>10 else '')==value and value:
+                        dates[field]=value
+                anchor='end' if running else 'start'
+                if dates.get(anchor,'')[:10]!=stamp[:10]:continue
+                dates[anchor]=stamp
+                if dates.get('start') and dates.get('end') and dates['end'][:10]<dates['start'][:10]:continue
+                item=(dates,bool(meta.get('estimated')))
+                if key in result and result[key]!=item:conflicts.add(key)
+                result[key]=item
+    return {k:v for k,v in result.items() if k not in conflicts}

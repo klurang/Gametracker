@@ -39,11 +39,13 @@ import pickup_page
 def apply_cards(cards,docs,targets,today):
     parsed=pickup_page.parse(cards,{g:GAMES[g] for g in targets},today)
     valid=set()
-    estimates={(r[0],r[1],r[9]['end']) for r in cards if len(r)>9 and isinstance(r[9],dict) and r[9].get('estimated') and r[9].get('end')}
+    periods=pickup_page.observed_periods(cards,{g:GAMES[g] for g in targets},today)
     for g,items in parsed.items():
         events=docs[g]['events']
         for name,start,rerun,running in sorted(items,key=lambda r:r[3]):
             key=dict(game=g,title=name,type='pickup')
+            observed,estimated=periods.get((g,name,running,start),({},False))
+            observed=dict(observed,**{'end' if running else 'start':start})
             if g=='cza':
                 names={tags.identity(dict(game=g,title=n)) for n in docs[g].get('combatants',[])}
                 if tags.identity(key) not in names:
@@ -52,7 +54,7 @@ def apply_cards(cards,docs,targets,today):
                         # Keep the authorized observation without displaying an
                         # unverified character, for the next official patch.
                         pending=docs[g].setdefault('pendingPickupGG',[])
-                        item=dict(name=name,start=start,rerun=rerun,running=running,observed=today.isoformat())
+                        item=dict(name=name,start=start,rerun=rerun,running=running,observed=today.isoformat(),ggPeriod=observed)
                         if item not in pending:pending.append(item)
                     print('::warning::CZA pickup deferred (not verified combatant):',name);continue
             if running:
@@ -61,19 +63,14 @@ def apply_cards(cards,docs,targets,today):
                          and (not e.get('end') or e['end'][:10]>=today.isoformat() or abs((dt.date.fromisoformat(e['end'][:10])-dt.date.fromisoformat(start[:10])).days)<=3)]
                 if len(matches)==1:
                     e=matches[0]
-                    dates=tags.gg_dates(e)
-                    if len(start)>10 or dates.get('end','')[:10]!=start:
-                        dates['end']=start
-                        if ('/game/'+GAMES[g],name,start) in estimates:e['ggEndEstimated']=True
-                        else:e.pop('ggEndEstimated',None)
-                    tags.prefer(e,dates)
-                    e.pop('versionEndKind',None)
+                    prefer_observed(e,observed,estimated if (g,name,running,start) in periods else None)
                     if g!='endfield' or not isinstance(targets,dict) or not targets[g].startswith(g+'|'):valid.add(g)
                 continue
             if isinstance(targets,dict) and targets[g].startswith('repair|'):continue
-            row=dict(key,start=start,end='',preview=True,source='pickupgg',code='',note='',done=False,
+            row=dict(key,start=start,end=observed.get('end',''),ggPeriod=observed,preview=True,source='pickupgg',code='',note='',done=False,
                 url='https://pickupgg.com/game/'+GAMES[g],pickupKind='rerun' if rerun else 'new',pickupKindSource='pickupgg')
             row['id']=g+'-'+hashlib.sha256('|'.join((*tags.identity(row),start[:10])).encode()).hexdigest()[:20]
+            if estimated:row['ggEndEstimated']=True
             merge(events,row)
             if tags.previous_round_item(events,row):valid.add(g)
         print('Pickup calendar',g,len(items),'observations')
@@ -187,16 +184,28 @@ def dependency_check():
             print('endfield='+str('endfield' in targets or bool(init and ('endfield' in re.split(r'[,，\s]+',raw) or raw=='all'))).lower(),file=f)
 
 
+def prefer_observed(e,incoming,estimated=None):
+    dates=tags.gg_dates(e)
+    for field,value in incoming.items():
+        old=dates.get(field,'')
+        if value and not (len(value)==10 and old[:10]==value and len(old)>10):
+            dates[field]=value
+    tags.prefer(e,dates)
+    if incoming.get('end'):
+        e.pop('versionEndKind',None)
+        if estimated is not None:
+            if estimated:e['ggEndEstimated']=True
+            else:e.pop('ggEndEstimated',None)
+    return e
+
 def merge(events,row):
     prior=tags.previous_round_item(events,row)
     if prior:
-        tags.prefer(prior,dict(tags.gg_dates(prior),start=row['start']))
+        prefer_observed(prior,tags.gg_dates(row),bool(row.get('ggEndEstimated')) if row.get('end') else None)
         if not prior.get('preview') or prior.get('pickupKindSource')=='notice':
             if not tags.explicit(prior):
                 prior.update(pickupKind=row['pickupKind'],pickupKindSource='pickupgg')
             return
-        if prior.get('source')=='pickupgg':
-            if len(row['start'])>=len(prior['start']):prior['start']=row['start']
         if tags.explicit(prior)!='collab':
             prior.update(pickupKind=row['pickupKind'],pickupKindSource='pickupgg')
         return
@@ -204,7 +213,7 @@ def merge(events,row):
         if e.get('type')=='pickup' and tags.identity(e)==tags.identity(row) and e['start'][:10]<=(row['end'] or row['start'])[:10] and (e.get('end') or e['start'])[:10]>=row['start']:
             print('::warning::Ambiguous pickup round',row['game'],row['title'])
             return
-    events.append(tags.prefer(dict(row),tags.gg_dates(row)))
+    events.append(prefer_observed(dict(row),tags.gg_dates(row)))
 
 def remember(state,docs):
     saved=state['collab']
@@ -254,9 +263,10 @@ def batch(state,docs,targets,now,commit,request):
                  and (e.get('untilUpdate') or len(e.get('end') or '')<=10) and e.get('start') and e['start'][:10]<=now.date().isoformat()
                  and (not e.get('end') or e['end'][:10]>=now.date().isoformat())
                  and not tags.gg_dates(e).get('end')]
-        if missing and game in valid:
+        incomplete_planned=[e for e in docs[game]['events'] if e.get('type')=='pickup' and e.get('preview') and e.get('start','')[:10]>now.date().isoformat() and tags.gg_dates(e).get('start') and not tags.gg_dates(e).get('end')]
+        if (missing or incomplete_planned) and game in valid:
             state['attempts'][key]['partial']=True
-            print('::warning::Pickup schedule incomplete',game,'missing running ends',len(missing))
+            print('::warning::Pickup schedule incomplete',game,'missing running ends',len(missing),'missing planned ends',len(incomplete_planned))
             continue
         if game in valid:
             state['attempts'][key].pop('partial',None)
