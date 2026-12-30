@@ -503,6 +503,7 @@ PUBLIC_BANNERS='https://klurang.github.io/Gametracker/data/silver-banners/'
 CHART_ROWS=[('신데렐라','2026-12-14','2027-01-04',(100,222,313,274)),('붉은 장미','2027-01-04','2027-01-25',(313,222,527,274)),('분젠','2027-01-25','',(528,278,743,330))]
 # Character introductions are temporary pickup art only, never formal banners.
 INTRO_CHANNEL='1587720679019778088'
+INTRO_OFFICIAL_CHANNEL='1374243044127412234'
 INTRO_INDEX=BANNER_DIR/'character-intros.json'
 INTRO_KIND='character-intro'
 INTRO_POST=re.compile(r'https://(?:www\.)?(?:x|twitter)\.com/SilverPalace_KO/status/(\d+)',re.I)
@@ -525,8 +526,26 @@ def intro_valid(item):
  return bool(re.fullmatch(r'intro-[a-f0-9]{24}\.webp',filename) and
              INTRO_POST.fullmatch(item.get('source','')) and (BANNER_DIR/filename).is_file())
 
+def intro_message(message):
+ # Native Discord forwarding contains an immutable original message snapshot.
+ # Only trust forwards directly from the configured official source channel.
+ if str(message.get('channel_id'))!=INTRO_CHANNEL:return None
+ ref=message.get('message_reference') or {}
+ if ref.get('type')==1:
+  if str(ref.get('channel_id'))!=INTRO_OFFICIAL_CHANNEL:return None
+  if not re.fullmatch(r'\d+',str(ref.get('message_id',''))):return None
+  snapshots=message.get('message_snapshots') or []
+  if not isinstance(snapshots,list) or len(snapshots)!=1:return None
+  snapshot=snapshots[0]
+  if not isinstance(snapshot,dict) or not isinstance(snapshot.get('message'),dict):return None
+  return snapshot['message']
+ # Preserve the original official crosspost path, unchanged.
+ if message.get('webhook_id') and int(message.get('flags',0))&2:return message
+ return None
+
 def intro_candidates(message):
- if str(message.get('channel_id'))!=INTRO_CHANNEL or not message.get('webhook_id') or not (int(message.get('flags',0))&2):return
+ message=intro_message(message)
+ if message is None:return
  embeds=message.get('embeds',[])
  if any(e.get('video') for e in embeds):return
  parts=[message.get('content','')]+[str(e.get(k) or '') for e in embeds for k in ('title','description','url')]
@@ -882,6 +901,18 @@ def test():
  assert list(intro_candidates(msg))==[('붉은 장미','123',['https://cdn.discordapp.com/attachments/a/wide.jpg'])]
  assert not list(intro_candidates({**msg,'content':msg['content'].replace('SilverPalace_KO','Other')}))
  assert not list(intro_candidates({**msg,'flags':0}))
+ # Discord forward snapshot carries original embeds/attachments, not the outer text.
+ forwarded={'channel_id':INTRO_CHANNEL,'flags':0,'type':0,
+            'message_reference':{'type':1,'channel_id':INTRO_OFFICIAL_CHANNEL,'message_id':'123'},
+            'message_snapshots':[{'message':{'type':0,'content':msg['content'],'attachments':msg['attachments'],'embeds':[]}}]}
+ assert list(intro_candidates(forwarded))==list(intro_candidates(msg))
+ assert not list(intro_candidates({**forwarded,'channel_id':'999'}))
+ assert not list(intro_candidates({**forwarded,'message_reference':{**forwarded['message_reference'],'channel_id':'999'}}))
+ assert not list(intro_candidates({**forwarded,'message_reference':{**forwarded['message_reference'],'type':0}}))
+ assert not list(intro_candidates({**forwarded,'message_snapshots':[],'content':msg['content'],'attachments':msg['attachments']}))
+ spoof={**forwarded,'content':msg['content'],'message_snapshots':[{'message':{'content':'https://x.com/Other/status/123','attachments':msg['attachments']}}]}
+ assert not list(intro_candidates(spoof))
+
  assert intro_key('붉은 장미')==intro_key('붉은장미')
  formal={'type':'pickup','title':'분젠','preview':False,'image':'https://s.elementagames.com/banner.jpg','imageKind':'official-card'}
  preview={'type':'pickup','title':'분젠','preview':True,'image':PUBLIC_BANNERS+'v10-pickup-3.jpg','imageSource':CHART_URL}
