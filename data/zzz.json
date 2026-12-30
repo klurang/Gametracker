@@ -312,13 +312,13 @@
       "title": "찰칵! 핫이슈를 찾아서!",
       "start": "2027-01-01T11:00",
       "end": "2027-01-12T04:59",
-      "url": "https://zenless.hoyoverse.com/ko-kr/news/167559",
+      "url": "https://zenless.hoyoverse.com/ko-kr/news/168540",
       "source": "zzz-official",
       "done": false,
-      "preview": true,
-      "image": "./data/zzz-banners/4f200d5c0f85897bb60b.webp",
-      "imageKind": "preview",
-      "imageSource": "https://fastcdn.hoyoverse.com/content-v2/nap/167399/4826e88d99d59a9355d9b70a46faec4a_6404234008047000477.jpg"
+      "preview": false,
+      "image": "https://fastcdn.hoyoverse.com/content-v2/nap/168540/e2cb8fbc425e06161cc66e801e6cdb9b_4563049180659433319.jpg",
+      "imageKind": "official-card",
+      "imageSource": "https://zenless.hoyoverse.com/ko-kr/news/168540"
     },
     {
       "id": "zzz-1179d1c14babfa807f46",

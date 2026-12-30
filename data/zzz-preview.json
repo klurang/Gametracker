@@ -239,7 +239,8 @@
     "https://nng-phinf.pstatic.net/MjAyNjEyMDdfMjA2/MDAxNzk2NjEwMjU3ODIy.NRiLKmrOdU2vB66hmruGYITX0U8sPFOcxuw1dvAaFMsg.PfW5PVPYUrsVpmEvlf9U-wJ3D1R4Xf4O_r3EdSl2Ze0g.PNG/KR-1920.png?type=w1678": true,
     "https://nng-phinf.pstatic.net/MjAyNjEyMDFfMTgw/MDAxNzk2MDk0NDI2NTI2.vIq9XjrUoias7qZN0oZV443XGuXxIAYAKxOrLxoAJYgg.DLhXfB-PZTUJNLg-bjzdAFYKDCQrJe3Lh43vnZ8325Yg.PNG/KR-1920.png?type=w1678": true,
     "https://nng-phinf.pstatic.net/MjAyNjEyMDFfMTU5/MDAxNzk2MDkyNTg1MjU0.GmdmrO6XdPFCs6P_WcqASfQre0EMB3wfK3mmb8IjFX4g.y4CriFEBEwBnm4RHwclNGM_LJ3jqY3q3yM_A9es9MhYg.PNG/KR-1920.png?type=w1678": true,
-    "https://nng-phinf.pstatic.net/MjAyNjExMjNfMTYw/MDAxNzk1NDAwMjU1MzY1.qvE61ivwL7gubXdSDu7mn549Mme6oPVaW8sV51ZV6Ocg.qW8ATjsuXFgqvVXHlKOJS5zExVpe9Y827uCy4wC7EW8g.JPEG/KR-1920%C3%971080.jpg?type=w1678": true
+    "https://nng-phinf.pstatic.net/MjAyNjExMjNfMTYw/MDAxNzk1NDAwMjU1MzY1.qvE61ivwL7gubXdSDu7mn549Mme6oPVaW8sV51ZV6Ocg.qW8ATjsuXFgqvVXHlKOJS5zExVpe9Y827uCy4wC7EW8g.JPEG/KR-1920%C3%971080.jpg?type=w1678": true,
+    "https://fastcdn.hoyoverse.com/content-v2/nap/168540/e2cb8fbc425e06161cc66e801e6cdb9b_4563049180659433319.jpg": true
   },
   "loungePosts": {
     "8526249": {
@@ -375,6 +376,10 @@
     "8435287": {
       "cards": [],
       "checked": 1798579462.157955
+    },
+    "8641387": {
+      "cards": [],
+      "checked": 1798604649.313547
     }
   }
 }
