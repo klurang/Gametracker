@@ -19,6 +19,7 @@ from pickup_banner_store import (
 HANDLE = 'NTE_KO'
 CHANNEL = '1583076109115986063'
 TWITTER_CHANNEL = '1584078085106696333'
+TWITTER_ORIGINAL_CHANNEL = '1245984323128131614'
 KST = dt.timezone(dt.timedelta(hours=9))
 POST_LINK = re.compile(r'https://(?:www\.)?(?:x\.com|twitter\.com)/NTE_KO/status/(\d{10,25})(?![\d\w/])', re.I)
 PID = re.compile(r'\d{10,25}')
@@ -217,9 +218,27 @@ def dates_on_art(data):
 DISCORD_LINK = re.compile(r'https://(?:www\.)?(?:x\.com|twitter\.com)/(?:NTE_KO|i(?:/web)?)/status/(\d{10,25})(?!\w)', re.I)
 STATE=DATA/'nte-x-discovery.json'
 
+def forward_snapshot(message,channel,original):
+    """Read native Discord forwards from the configured original channel only."""
+    ref=message.get('message_reference') or {}
+    if ref.get('type')!=1 or str(message.get('channel_id'))!=channel or str(ref.get('channel_id'))!=original:
+        return None
+    if not re.fullmatch(r'\d+',str(ref.get('message_id',''))):return None
+    snapshots=message.get('message_snapshots') or []
+    if not isinstance(snapshots,list) or len(snapshots)!=1:return None
+    snapshot=snapshots[0]
+    return snapshot.get('message') if isinstance(snapshot,dict) and isinstance(snapshot.get('message'),dict) else None
+
+def discord_payload(m,channel):
+    if (m.get('message_reference') or {}).get('type')==1:
+        return forward_snapshot(m,channel,TWITTER_ORIGINAL_CHANNEL) if channel==TWITTER_CHANNEL else None
+    if m.get('webhook_id') and int(m.get('flags') or 0)&2 and m.get('type')==0 and str(m.get('channel_id'))==channel:
+        return m
+    return None
+
 def discord_ids(m,channel):
-    if not (m.get('webhook_id') and int(m.get('flags') or 0)&2 and m.get('type')==0 and str(m.get('channel_id'))==channel):
-        return set()
+    m=discord_payload(m,channel)
+    if m is None:return set()
     texts=[m.get('content')]
     for embed in m.get('embeds') or []:
         texts.extend([embed.get('url'),embed.get('description'),embed.get('title')])
@@ -265,6 +284,7 @@ def embed_post(message):
     ids=discord_ids(message,TWITTER_CHANNEL)
     if len(ids)!=1:return None
     pid=next(iter(ids))
+    message=discord_payload(message,TWITTER_CHANNEL)
     link=re.compile(r'https://(?:www\.)?(?:twitter\.com|x\.com)/NTE_KO/status/'+pid+r'/?(?:[?#]\S*)?',re.I)
     if not link.fullmatch((message.get('content') or '').strip()):return None
     embeds=message.get('embeds') or []
@@ -311,7 +331,7 @@ def collect_links_from_discord(token,channel,backup=None):
                     if candidate:backup.setdefault(candidate['id'],candidate)
                 except (ValueError,TypeError,AttributeError) as exc:
                     print('NTE EMBED ignored:',type(exc).__name__,flush=True)
-            if diagnose and links and len(samples)<5:samples.append((m,links))
+            if diagnose and links and len(samples)<5:samples.append((discord_payload(m,channel),links))
         if len(batch)<100:break
         before='&before='+str(batch[-1]['id'])
     print(f'NTE X Discord {channel}: messages={count} crossposts={crossposts} links={len(ids)}',flush=True)

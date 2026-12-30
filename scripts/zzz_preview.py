@@ -15,6 +15,7 @@ from pathlib import Path
 CACHE=Path('data/zzz-preview.json')
 DIR=Path('data/zzz-banners')
 CHANNEL='1586984691054022780'
+TWITTER_ORIGINAL_CHANNEL='1257845257559736350'
 HOSTS={'fastcdn.hoyoverse.com','pbs.twimg.com','cdn.discordapp.com','media.discordapp.net','nng-phinf.pstatic.net'}
 def download(url):
     from urllib.parse import urlsplit
@@ -136,6 +137,17 @@ def phase_span(text,anchor,version):
         return a,b
     except ValueError:return None
 
+def forward_snapshot(message,channel,original):
+    """Read native Discord forwards from the configured original channel only."""
+    ref=message.get('message_reference') or {}
+    if ref.get('type')!=1 or str(message.get('channel_id'))!=channel or str(ref.get('channel_id'))!=original:
+        return None
+    if not re.fullmatch(r'\d+',str(ref.get('message_id',''))):return None
+    snapshots=message.get('message_snapshots') or []
+    if not isinstance(snapshots,list) or len(snapshots)!=1:return None
+    snapshot=snapshots[0]
+    return snapshot.get('message') if isinstance(snapshot,dict) and isinstance(snapshot.get('message'),dict) else None
+
 def discord():
     token=os.getenv('DISCORD_BOT_TOKEN')
     if not token:return []
@@ -146,6 +158,9 @@ def discord():
         print('::warning::ZZZ Discord fallback unavailable',type(exc).__name__);return []
     result=[]
     for m in messages:
+        if (m.get('message_reference') or {}).get('type')==1:
+            m=forward_snapshot(m,CHANNEL,TWITTER_ORIGINAL_CHANNEL)
+            if m is None:continue
         text=m.get('content','')+' '+ ' '.join(str(e.get('description','')) for e in m.get('embeds',[]))
         if not re.search(r'https://(?:x\.com|twitter\.com)/ZZZ_KO/status/\d+',json.dumps(m),re.I):continue
         if not re.search(r'특별\s*방송|정보\s*일람|총정리',text):continue

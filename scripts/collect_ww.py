@@ -21,6 +21,7 @@ CACHE=ROOT/'ww-cache.json'
 BASE='https://game.naver.com/lounge/WutheringWaves/board/'
 POST=BASE+'detail/'
 CHANNEL='1584596814332563596'
+TWITTER_ORIGINAL_CHANNEL='1197145162141409310'
 KST=ZoneInfo('Asia/Seoul')
 HEAD=re.compile(r'(?m)^\s*\[[^\]\n]+\]\s*(캐릭터|무기)\s*(이벤트|콜라보)\s*튜닝[ \t]*$')
 DROPS=re.compile(r'드롭스|\bdrops\b',re.I)
@@ -158,10 +159,25 @@ def merge(rows,row):
 def normalized(s):
     return re.sub(r'[\W_]+','',s.casefold())
 
+def forward_snapshot(message,channel,original):
+    """Read native Discord forwards from the configured original channel only."""
+    ref=message.get('message_reference') or {}
+    if ref.get('type')!=1 or str(message.get('channel_id'))!=channel or str(ref.get('channel_id'))!=original:
+        return None
+    if not re.fullmatch(r'\d+',str(ref.get('message_id',''))):return None
+    snapshots=message.get('message_snapshots') or []
+    if not isinstance(snapshots,list) or len(snapshots)!=1:return None
+    snapshot=snapshots[0]
+    return snapshot.get('message') if isinstance(snapshot,dict) and isinstance(snapshot.get('message'),dict) else None
+
 def candidates(messages):
     for m in messages:
-        if str(m.get('channel_id'))!=CHANNEL or not m.get('webhook_id') or not (int(m.get('flags',0))&2):continue
-        if str((m.get('message_reference') or {}).get('channel_id','1197145162141409310'))!='1197145162141409310':continue
+        if (m.get('message_reference') or {}).get('type')==1:
+            m=forward_snapshot(m,CHANNEL,TWITTER_ORIGINAL_CHANNEL)
+            if m is None:continue
+        else:
+            if str(m.get('channel_id'))!=CHANNEL or not m.get('webhook_id') or not (int(m.get('flags',0))&2):continue
+            if str((m.get('message_reference') or {}).get('channel_id',TWITTER_ORIGINAL_CHANNEL))!=TWITTER_ORIGINAL_CHANNEL:continue
         embeds=m.get('embeds',[])
         if any(e.get('video') for e in embeds):continue
         text=' '.join([m.get('content','')]+[e.get(k,'') or '' for e in embeds for k in ('title','description','url')])

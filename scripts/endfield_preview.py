@@ -9,6 +9,7 @@ CDN='https://web-static.hg-cdn.com/endfield/webview/_version_briefing/'
 STATE=Path('data/endfield-preview.json')
 FEED=Path('data/endfield.json')
 CHANNEL='1586408375909093530'
+TWITTER_ORIGINAL_CHANNEL='1315941758424584232'
 
 def get(url,token=None):
     headers={'User-Agent':'Gametracker/1.0'}
@@ -130,13 +131,27 @@ def discord_messages():
     try:return json.loads(get('https://discord.com/api/v10/channels/'+CHANNEL+'/messages?limit=50',token))
     except Exception as ex:print('::warning::Endfield Discord',type(ex).__name__);return []
 
+def forward_snapshot(message,channel,original):
+    """Read native Discord forwards from the configured original channel only."""
+    ref=message.get('message_reference') or {}
+    if ref.get('type')!=1 or str(message.get('channel_id'))!=channel or str(ref.get('channel_id'))!=original:
+        return None
+    if not re.fullmatch(r'\d+',str(ref.get('message_id',''))):return None
+    snapshots=message.get('message_snapshots') or []
+    if not isinstance(snapshots,list) or len(snapshots)!=1:return None
+    snapshot=snapshots[0]
+    return snapshot.get('message') if isinstance(snapshot,dict) and isinstance(snapshot.get('message'),dict) else None
+
 def broadcast_fallback(doc,messages,now):
     """Official X advance notices via the already configured Discord mirror.
     Do not turn an announcement into a post-broadcast confirmation signal."""
     from collect_videos import preview_notice, merge_broadcast, notice_rank, matching_broadcast
     events={e['id']:e for e in doc['events']}
     for m in reversed(messages):
-        if not m.get('flags',0)&2 or str(m.get('channel_id',CHANNEL))!=CHANNEL:continue
+        if (m.get('message_reference') or {}).get('type')==1:
+            m=forward_snapshot(m,CHANNEL,TWITTER_ORIGINAL_CHANNEL)
+            if m is None:continue
+        elif not m.get('flags',0)&2 or str(m.get('channel_id',CHANNEL))!=CHANNEL:continue
         links=set(re.findall(r'https://(?:www\.)?(?:x\.com|twitter\.com)/AKEndfieldKR/status/(\d+)',json.dumps(m),re.I))
         if len(links)!=1:continue
         pid=next(iter(links))
@@ -160,7 +175,10 @@ def discover(now,messages=None):
     ids={}
     if messages is None:messages=discord_messages()
     for m in messages:
-        if not m.get('flags',0)&2:continue
+        if (m.get('message_reference') or {}).get('type')==1:
+            m=forward_snapshot(m,CHANNEL,TWITTER_ORIGINAL_CHANNEL)
+            if m is None:continue
+        elif not m.get('flags',0)&2:continue
         links=re.findall(r'https://(?:www\.)?(?:x\.com|twitter\.com)/AKEndfieldKR/status/(\d+)',json.dumps(m),re.I)
         if len(set(links))==1:ids[links[0]]=m
     try:
