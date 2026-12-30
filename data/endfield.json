@@ -217,6 +217,24 @@
       "preview": true
     },
     {
+      "id": "endfield-de4b1fadc8f9dcb66077",
+      "game": "endfield",
+      "type": "event",
+      "title": "머나먼 땅의 항로",
+      "start": "2027-01-07",
+      "end": "2027-01-28T13:00",
+      "url": "https://endfield.gryphline.com/version_briefing/latest?source_from=official",
+      "source": "endfield-official",
+      "done": false,
+      "preview": true,
+      "guideVersion": "v2d0",
+      "startLabel": "버전 업데이트 후",
+      "image": "./data/endfield-banners/d92cac3f637532e99545.webp",
+      "imageKind": "event-art",
+      "cachedBanner": "./data/endfield-banners/d92cac3f637532e99545.webp",
+      "cachedSource": "./data/endfield-banners/d92cac3f637532e99545.webp"
+    },
+    {
       "id": "endfield-a4e988a3ca1a74cad72d",
       "game": "endfield",
       "type": "pickup",
@@ -243,24 +261,6 @@
         "start": "2027-01-07",
         "end": "2027-01-28T12:59"
       }
-    },
-    {
-      "id": "endfield-de4b1fadc8f9dcb66077",
-      "game": "endfield",
-      "type": "event",
-      "title": "머나먼 땅의 항로",
-      "start": "2027-01-07",
-      "end": "2027-01-28T13:00",
-      "url": "https://endfield.gryphline.com/version_briefing/latest?source_from=official",
-      "source": "endfield-official",
-      "done": false,
-      "preview": true,
-      "guideVersion": "v2d0",
-      "startLabel": "버전 업데이트 후",
-      "image": "./data/endfield-banners/d92cac3f637532e99545.webp",
-      "imageKind": "event-art",
-      "cachedBanner": "./data/endfield-banners/d92cac3f637532e99545.webp",
-      "cachedSource": "./data/endfield-banners/d92cac3f637532e99545.webp"
     },
     {
       "id": "endfield-d7d0538ee720107e4ce6",

@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "updated": "2026-12-30T09:24:28+09:00",
+  "updated": "2026-12-30T15:24:36+09:00",
   "items": [
     {
       "title": "방치왕좌",
@@ -23,6 +23,20 @@
       "category": "출시 확정",
       "image": "https://static.inven.co.kr/column/webzine3/gamelogo/2026/i1673531013.jpg",
       "release": "2027-01-01",
+      "precision": "day",
+      "region": "",
+      "genre": "",
+      "platform": "PC, MOBILE",
+      "subculture": false,
+      "verified": true
+    },
+    {
+      "title": "룬 서머너즈",
+      "url": "https://www.inven.co.kr/webzine/calendar/game/14440",
+      "source": "INVEN",
+      "category": "출시 확정",
+      "image": "https://static.inven.co.kr/column/webzine3/gamelogo/2026/i1749144675.jpg",
+      "release": "2027-01-07",
       "precision": "day",
       "region": "",
       "genre": "",
@@ -261,20 +275,6 @@
       "category": "출시 확정",
       "image": "https://static.inven.co.kr/column/webzine3/gamelogo/2026/i1758751166.jpg",
       "release": "2027-01-21",
-      "precision": "day",
-      "region": "",
-      "genre": "",
-      "platform": "PC",
-      "subculture": false,
-      "verified": true
-    },
-    {
-      "title": "애리조나 선샤인",
-      "url": "https://www.inven.co.kr/webzine/calendar/game/13747",
-      "source": "INVEN",
-      "category": "출시 확정",
-      "image": "https://static.inven.co.kr/column/webzine3/gamelogo/2026/i1440178309.jpg",
-      "release": "2027-01-22",
       "precision": "day",
       "region": "",
       "genre": "",

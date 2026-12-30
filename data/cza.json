@@ -229,9 +229,6 @@
       "czaEndMaintenance": "2027-01-13",
       "pickupKind": "new",
       "pickupKindSource": "notice",
-      "image": "https://i.ytimg.com/vi/tnr6FUPC_us/maxresdefault.jpg",
-      "imageKind": "official-card",
-      "imageSource": "https://www.youtube.com/watch?v=tnr6FUPC_us",
       "ggPeriod": {
         "start": "2026-12-23T14:00",
         "end": "2027-01-13T09:00"
@@ -239,7 +236,10 @@
       "noticePeriod": {
         "start": "2026-12-23T14:00",
         "end": "2027-01-13T09:00"
-      }
+      },
+      "image": "https://i.ytimg.com/vi/tnr6FUPC_us/maxresdefault.jpg",
+      "imageKind": "official-card",
+      "imageSource": "https://www.youtube.com/watch?v=tnr6FUPC_us"
     },
     {
       "id": "cza-cff635cb94a459e37b49",
