@@ -72,6 +72,28 @@
       "width": 1678,
       "zzzMatch": "lounge-section-v1"
     },
+    "zzz|앨리스": {
+      "height": 1080,
+      "id": "zzz-3d351961d49a02d6",
+      "kind": "official-site",
+      "name": "앨리스",
+      "sha256": "ed31bdef32739f35115160d4bc5546390aef53a6e0923901dff20935c15a90fe",
+      "source": "https://zenless.hoyoverse.com/ko-kr/news/168538",
+      "url": "./data/pickup-banners/zzz/zzz-앨리스-3d351961d49a02d6-ed31bdef3273.webp",
+      "width": 1920,
+      "zzzMatch": "after-heading-v2"
+    },
+    "zzz|카프카": {
+      "height": 1080,
+      "id": "zzz-2bd4da401b74e8af",
+      "kind": "official-site",
+      "name": "카프카",
+      "sha256": "f7829bca6df5bdeb913deb31b23bc7f5f9ef3abcae36aebb2ed56a6851b77192",
+      "source": "https://zenless.hoyoverse.com/ko-kr/news/168538",
+      "url": "./data/pickup-banners/zzz/zzz-카프카-2bd4da401b74e8af-f7829bca6df5.webp",
+      "width": 1920,
+      "zzzMatch": "after-heading-v2"
+    },
     "zzz|태양을 가져온 자": {
       "height": 944,
       "id": "zzz-4fca80255956a01b",

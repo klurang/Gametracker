@@ -344,19 +344,23 @@
       "title": "앨리스",
       "start": "2027-01-01T13:00",
       "end": "2027-01-12T15:59",
-      "url": "https://zenless.hoyoverse.com/ko-kr/news/167399",
+      "url": "https://zenless.hoyoverse.com/ko-kr/news/168538",
       "source": "zzz-official",
       "done": false,
-      "preview": true,
+      "preview": false,
+      "image": "https://fastcdn.hoyoverse.com/content-v2/nap/168538/6bbd7161e0012fd474f8969c3b7210a9_7404578081303326252.jpg",
+      "imageKind": "official-card",
+      "imageSource": "https://zenless.hoyoverse.com/ko-kr/news/168538",
+      "imageMatch": "after-heading-v2",
       "pickupKind": "rerun",
-      "image": "./data/zzz-banners/bf99338c80d276dff691.webp",
-      "imageKind": "preview",
-      "imageSource": "https://fastcdn.hoyoverse.com/content-v2/nap/167399/430e8c876da93b2dde310276d79d78b4_3012119335776615475.jpg",
       "ggPeriod": {
         "start": "2027-01-01T13:00",
         "end": "2027-01-12T15:59"
       },
-      "pickupKindSource": "pickupgg"
+      "noticePeriod": {
+        "start": "2027-01-01T13:00",
+        "end": "2027-01-12T15:59"
+      }
     },
     {
       "id": "zzz-781c004617ad87093853",
@@ -365,16 +369,21 @@
       "title": "카프카",
       "start": "2027-01-01T13:00",
       "end": "2027-01-21T15:59",
-      "url": "https://zenless.hoyoverse.com/ko-kr/news/167399",
+      "url": "https://zenless.hoyoverse.com/ko-kr/news/168538",
       "source": "zzz-official",
       "done": false,
-      "preview": true,
+      "preview": false,
       "pickupKind": "collab",
-      "image": "./data/zzz-banners/e589ec828ca3778fc8b9.webp",
-      "imageKind": "preview",
-      "imageSource": "https://fastcdn.hoyoverse.com/content-v2/nap/167399/430e8c876da93b2dde310276d79d78b4_3012119335776615475.jpg",
+      "image": "https://fastcdn.hoyoverse.com/content-v2/nap/168538/9558847c0303cd3a2645c1f6998f9710_4944486031511927671.jpg",
+      "imageKind": "official-card",
+      "imageSource": "https://zenless.hoyoverse.com/ko-kr/news/168538",
+      "imageMatch": "after-heading-v2",
       "pickupKindSource": "saved",
       "ggPeriod": {
+        "start": "2027-01-01T13:00",
+        "end": "2027-01-21T15:59"
+      },
+      "noticePeriod": {
         "start": "2027-01-01T13:00",
         "end": "2027-01-21T15:59"
       }
@@ -426,7 +435,10 @@
       "url": "https://pickupgg.com/game/zzz",
       "pickupKind": "rerun",
       "pickupKindSource": "pickupgg",
-      "id": "zzz-38eb16084efd149abbb8"
+      "id": "zzz-38eb16084efd149abbb8",
+      "image": "./data/zzz-banners/fae16da41d61605454ea.webp",
+      "imageKind": "preview",
+      "imageSource": "https://fastcdn.hoyoverse.com/content-v2/nap/168547/1b0af58a9682eab4b225b8c3b33f78de_7685904799035734381.jpg"
     },
     {
       "game": "zzz",
@@ -446,7 +458,10 @@
       "url": "https://pickupgg.com/game/zzz",
       "pickupKind": "new",
       "pickupKindSource": "pickupgg",
-      "id": "zzz-d31c6ac1eb7fc12ff008"
+      "id": "zzz-d31c6ac1eb7fc12ff008",
+      "image": "./data/zzz-banners/eb8cf5d64d957855b329.webp",
+      "imageKind": "preview",
+      "imageSource": "https://fastcdn.hoyoverse.com/content-v2/nap/168547/1b0af58a9682eab4b225b8c3b33f78de_7685904799035734381.jpg"
     },
     {
       "game": "zzz",
@@ -466,7 +481,10 @@
       "url": "https://pickupgg.com/game/zzz",
       "pickupKind": "new",
       "pickupKindSource": "pickupgg",
-      "id": "zzz-a67d492c4c8650a88c74"
+      "id": "zzz-a67d492c4c8650a88c74",
+      "image": "./data/zzz-banners/1a175b1cdda15142458e.webp",
+      "imageKind": "preview",
+      "imageSource": "https://fastcdn.hoyoverse.com/content-v2/nap/168547/1b0af58a9682eab4b225b8c3b33f78de_7685904799035734381.jpg"
     },
     {
       "game": "zzz",
@@ -486,7 +504,10 @@
       "url": "https://pickupgg.com/game/zzz",
       "pickupKind": "rerun",
       "pickupKindSource": "pickupgg",
-      "id": "zzz-c41545ec44c9b7f7aa15"
+      "id": "zzz-c41545ec44c9b7f7aa15",
+      "image": "./data/zzz-banners/f150c0704fb8c56ac5fd.webp",
+      "imageKind": "preview",
+      "imageSource": "https://fastcdn.hoyoverse.com/content-v2/nap/168547/1b0af58a9682eab4b225b8c3b33f78de_7685904799035734381.jpg"
     }
   ],
   "versions": {

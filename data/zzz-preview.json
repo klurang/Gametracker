@@ -216,7 +216,60 @@
     "https://pbs.twimg.com/media/Hat9TRUXAAAPuaC.jpg?name=orig": [],
     "https://pbs.twimg.com/media/HasUeRuWQAAsaKX.jpg?name=orig": [],
     "https://pbs.twimg.com/media/HammuEqWIAA5QZP.jpg?name=orig": [],
-    "https://fastcdn.hoyoverse.com/content-v2/nap/168547/1b0af58a9682eab4b225b8c3b33f78de_7685904799035734381.jpg": [],
+    "https://fastcdn.hoyoverse.com/content-v2/nap/168547/1b0af58a9682eab4b225b8c3b33f78de_7685904799035734381.jpg": [
+      {
+        "kind": "pickup",
+        "name": "세실리아",
+        "aliases": [
+          "세실리아"
+        ],
+        "phase": "",
+        "image": "./data/zzz-banners/eb8cf5d64d957855b329.webp",
+        "source": "https://fastcdn.hoyoverse.com/content-v2/nap/168547/1b0af58a9682eab4b225b8c3b33f78de_7685904799035734381.jpg",
+        "matchMode": "exact-name",
+        "version": "3.5",
+        "anchor": "2026-12-30"
+      },
+      {
+        "kind": "pickup",
+        "name": "비비안",
+        "aliases": [
+          "비비안"
+        ],
+        "phase": "",
+        "image": "./data/zzz-banners/fae16da41d61605454ea.webp",
+        "source": "https://fastcdn.hoyoverse.com/content-v2/nap/168547/1b0af58a9682eab4b225b8c3b33f78de_7685904799035734381.jpg",
+        "matchMode": "exact-name",
+        "version": "3.5",
+        "anchor": "2026-12-30"
+      },
+      {
+        "kind": "pickup",
+        "name": "휴기",
+        "aliases": [
+          "휴기"
+        ],
+        "phase": "",
+        "image": "./data/zzz-banners/1a175b1cdda15142458e.webp",
+        "source": "https://fastcdn.hoyoverse.com/content-v2/nap/168547/1b0af58a9682eab4b225b8c3b33f78de_7685904799035734381.jpg",
+        "matchMode": "exact-name",
+        "version": "3.5",
+        "anchor": "2026-12-30"
+      },
+      {
+        "kind": "pickup",
+        "name": "레미엘",
+        "aliases": [
+          "레미엘"
+        ],
+        "phase": "",
+        "image": "./data/zzz-banners/f150c0704fb8c56ac5fd.webp",
+        "source": "https://fastcdn.hoyoverse.com/content-v2/nap/168547/1b0af58a9682eab4b225b8c3b33f78de_7685904799035734381.jpg",
+        "matchMode": "exact-name",
+        "version": "3.5",
+        "anchor": "2026-12-30"
+      }
+    ],
     "https://fastcdn.hoyoverse.com/content-v2/nap/168547/069e7784b0c6e06395ee058a77a5eefb_4691118037159698854.jpg": []
   },
   "officialArt": {
@@ -246,7 +299,9 @@
     "https://nng-phinf.pstatic.net/MjAyNjEyMDFfMTU5/MDAxNzk2MDkyNTg1MjU0.GmdmrO6XdPFCs6P_WcqASfQre0EMB3wfK3mmb8IjFX4g.y4CriFEBEwBnm4RHwclNGM_LJ3jqY3q3yM_A9es9MhYg.PNG/KR-1920.png?type=w1678": true,
     "https://nng-phinf.pstatic.net/MjAyNjExMjNfMTYw/MDAxNzk1NDAwMjU1MzY1.qvE61ivwL7gubXdSDu7mn549Mme6oPVaW8sV51ZV6Ocg.qW8ATjsuXFgqvVXHlKOJS5zExVpe9Y827uCy4wC7EW8g.JPEG/KR-1920%C3%971080.jpg?type=w1678": true,
     "https://fastcdn.hoyoverse.com/content-v2/nap/168540/e2cb8fbc425e06161cc66e801e6cdb9b_4563049180659433319.jpg": true,
-    "https://nng-phinf.pstatic.net/MjAyNjEyMjlfMjEx/MDAxNzk4NTQyNjI0ODc3.hedFK6XZ2sdikLjOISxbZ8jPiCsMt1HAD_Kje9sYCUEg.PJQ9U0jVzIVJpoipx5zB3kV4BymckC73370Iy3kp-nEg.JPEG/KR-1920.jpg?type=w1678": true
+    "https://nng-phinf.pstatic.net/MjAyNjEyMjlfMjEx/MDAxNzk4NTQyNjI0ODc3.hedFK6XZ2sdikLjOISxbZ8jPiCsMt1HAD_Kje9sYCUEg.PJQ9U0jVzIVJpoipx5zB3kV4BymckC73370Iy3kp-nEg.JPEG/KR-1920.jpg?type=w1678": true,
+    "https://fastcdn.hoyoverse.com/content-v2/nap/168538/6bbd7161e0012fd474f8969c3b7210a9_7404578081303326252.jpg": true,
+    "https://fastcdn.hoyoverse.com/content-v2/nap/168538/9558847c0303cd3a2645c1f6998f9710_4944486031511927671.jpg": true
   },
   "loungePosts": {
     "8526249": {
@@ -385,7 +440,8 @@
     },
     "8641387": {
       "cards": [],
-      "checked": 1798647855.041833
+      "checked": 1798656056.862371,
+      "parser": 2
     },
     "8641487": {
       "cards": [
@@ -402,5 +458,9 @@
       ],
       "checked": 1798608282.832715
     }
+  },
+  "imageScanRevision": {
+    "https://fastcdn.hoyoverse.com/content-v2/nap/168547/1b0af58a9682eab4b225b8c3b33f78de_7685904799035734381.jpg": 2,
+    "https://fastcdn.hoyoverse.com/content-v2/nap/168547/069e7784b0c6e06395ee058a77a5eefb_4691118037159698854.jpg": 2
   }
 }
