@@ -1,5 +1,5 @@
 """Silver Palace official notices: bounded discovery, explicit dates, retain snapshot."""
-import datetime as dt, hashlib, json, re, sys, urllib.request, urllib.parse, signal, time
+import datetime as dt, hashlib, json, os, re, sys, urllib.request, urllib.parse, signal, time
 from html.parser import HTMLParser
 import xml.etree.ElementTree as ET
 from urllib.error import HTTPError, URLError
@@ -252,6 +252,7 @@ def merge(prior,row):
  result={**prior,**row}
  if not row.get('chartPending'):result.pop('chartPending',None)
  if not row.get('updateSection'):result.pop('updateSection',None)
+ if row.get('image') and not row.get('imageKind') and prior.get('imageKind')=='character-intro':result.pop('imageKind',None)
  if prior.get('image') and (not row.get('image') or (prior.get('imageKind')=='official-card' and row.get('imageKind')!='official-card')):
   for key in ('image','imageSource','imageKind'):
    if key in prior:result[key]=prior[key]
@@ -500,6 +501,113 @@ CHART_NOTICE=BASE+'newsDetail?id=210'
 BANNER_DIR=ROOT/'data'/'silver-banners'
 PUBLIC_BANNERS='https://klurang.github.io/Gametracker/data/silver-banners/'
 CHART_ROWS=[('신데렐라','2026-12-14','2027-01-04',(100,222,313,274)),('붉은 장미','2027-01-04','2027-01-25',(313,222,527,274)),('분젠','2027-01-25','',(528,278,743,330))]
+# Character introductions are temporary pickup art only, never formal banners.
+INTRO_CHANNEL='1587720679019778088'
+INTRO_INDEX=BANNER_DIR/'character-intros.json'
+INTRO_KIND='character-intro'
+INTRO_POST=re.compile(r'https://(?:www\.)?(?:x|twitter)\.com/SilverPalace_KO/status/(\d+)',re.I)
+INTRO_TITLE=re.compile(r'캐릭터\s*소개\s*[|｜]{1,2}\s*([^\n·ㆍ•|｜<>]{1,40})\s*[·ㆍ•]',re.I)
+INTRO_MEDIA={'pbs.twimg.com','cdn.discordapp.com','media.discordapp.net'}
+INTRO_LIMIT=12_000_000
+
+def intro_key(name):
+ return re.sub(r'\s+','',str(name)).casefold()
+
+def intro_index():
+ try:
+  d=json.loads(INTRO_INDEX.read_text(encoding='utf-8'))
+  if d.get('schema')==1 and isinstance(d.get('entries'),dict):return d
+ except (OSError,ValueError,AttributeError):pass
+ return {'schema':1,'entries':{}}
+
+def intro_valid(item):
+ filename=item.get('file','')
+ return bool(re.fullmatch(r'intro-[a-f0-9]{24}\.webp',filename) and
+             INTRO_POST.fullmatch(item.get('source','')) and (BANNER_DIR/filename).is_file())
+
+def intro_candidates(message):
+ if str(message.get('channel_id'))!=INTRO_CHANNEL or not message.get('webhook_id') or not (int(message.get('flags',0))&2):return
+ embeds=message.get('embeds',[])
+ if any(e.get('video') for e in embeds):return
+ parts=[message.get('content','')]+[str(e.get(k) or '') for e in embeds for k in ('title','description','url')]
+ posts=set(INTRO_POST.findall('\n'.join(parts)))
+ # Never infer identity from image order or from unrelated body text.
+ names={intro_key(m[1].strip(' *「」『』[]')):m[1].strip(' *「」『』[]') for part in parts for m in INTRO_TITLE.finditer(part)}
+ if len(posts)!=1 or len(names)!=1:return
+ images={}
+ for a in message.get('attachments',[])+[e.get('image',{}) for e in embeds]:
+  url=a.get('url','');u=urllib.parse.urlsplit(url)
+  if u.scheme!='https' or u.hostname not in INTRO_MEDIA or not u.path.startswith(('/media/','/attachments/')):continue
+  w,h=a.get('width') or 0,a.get('height') or 0
+  if w and h and (w<500 or not 1.70<=w/h<=1.85):continue
+  if a.get('size',0)>INTRO_LIMIT:continue
+  images[(u.hostname,u.path)]=url
+ if 0<len(images)<=4:yield next(iter(names.values())),next(iter(posts)),list(images.values())
+
+def intro_art(data):
+ from PIL import Image
+ import io
+ with Image.open(io.BytesIO(data)) as im:
+  if im.width<500 or not 1.70<=im.width/im.height<=1.85 or im.width*im.height>30_000_000:return None
+  out=io.BytesIO();im.convert('RGB').save(out,format='WEBP',quality=92,method=4)
+  return out.getvalue(),im.width,im.height
+
+def store_intro(index,name,post,art):
+ raw,w,h=art
+ key=intro_key(name);filename='intro-'+hashlib.sha256(raw).hexdigest()[:24]+'.webp'
+ BANNER_DIR.mkdir(parents=True,exist_ok=True)
+ dest=BANNER_DIR/filename
+ if not dest.exists():
+  tmp=dest.with_suffix('.tmp');tmp.write_bytes(raw);tmp.replace(dest)
+ index['entries'][key]={'name':name,'file':filename,'source':'https://x.com/SilverPalace_KO/status/'+str(post),'width':w,'height':h}
+
+def save_intros(index):
+ BANNER_DIR.mkdir(parents=True,exist_ok=True)
+ tmp=INTRO_INDEX.with_suffix('.tmp');tmp.write_text(json.dumps(index,ensure_ascii=False,indent=2)+'\n',encoding='utf-8');tmp.replace(INTRO_INDEX)
+
+def collect_intros(index):
+ token=os.getenv('DISCORD_BOT_TOKEN','').strip()
+ if not token:return
+ deadline=time.monotonic()+25
+ request=urllib.request.Request('https://discord.com/api/v10/channels/'+INTRO_CHANNEL+'/messages?limit=100',
+  headers={'Authorization':'Bot '+token,'User-Agent':'DiscordBot (https://github.com/klurang/Gametracker, 1.0)'})
+ with urllib.request.urlopen(request,timeout=6) as response:messages=json.load(response)
+ if not isinstance(messages,list):raise ValueError('invalid Discord messages')
+ added=0
+ for message in messages:
+  if time.monotonic()>=deadline:break
+  for name,post,urls in intro_candidates(message):
+   prior=index['entries'].get(intro_key(name),{})
+   if intro_valid(prior) and int(INTRO_POST.fullmatch(prior['source'])[1])>=int(post):continue
+   found={}
+   try:
+    for url in urls:
+     if time.monotonic()>=deadline:raise TimeoutError('image budget exhausted')
+     req=urllib.request.Request(url,headers={'User-Agent':'Mozilla/5.0'})
+     with urllib.request.urlopen(req,timeout=min(5,max(1,deadline-time.monotonic()))) as response:
+      if urllib.parse.urlsplit(response.geturl()).hostname not in INTRO_MEDIA:raise ValueError('unexpected media host')
+      data=response.read(INTRO_LIMIT+1)
+     if len(data)>INTRO_LIMIT:raise ValueError('oversize character art')
+     art=intro_art(data)
+     if art:found[hashlib.sha256(art[0]).hexdigest()]=art
+    if len(found)==1:
+     store_intro(index,name,post,next(iter(found.values())));added+=1
+    elif len(found)>1:print('Silver introduction ambiguous:',name,flush=True)
+   except Exception as exc:print('Silver introduction image unavailable:',name,type(exc).__name__,flush=True)
+ if added:save_intros(index)
+ print('Silver character introductions added:',added,flush=True)
+
+def apply_intro_images(events,index):
+ for row in events:
+  if row.get('type')!='pickup':continue
+  # A confirmed formal notice always supersedes an introduction.
+  legacy=str(row.get('image','')).startswith(PUBLIC_BANNERS+'v10-pickup-') or row.get('imageSource')==CHART_URL
+  if not row.get('preview') and row.get('image') and row.get('imageKind')!=INTRO_KIND and not legacy:continue
+  for key in ('image','imageSource','imageKind'):row.pop(key,None)
+  item=index['entries'].get(intro_key(row.get('title','')),{})
+  if intro_valid(item):
+   row.update(image=PUBLIC_BANNERS+item['file'],imageSource=item['source'],imageKind=INTRO_KIND)
+
 def crop_banner(url,box,base_size,name):
  from PIL import Image
  import io
@@ -524,9 +632,6 @@ def reviewed_chart(events):
   if prior:row['id']=prior['id']
   result=merge(prior,row)
   if result.get('preview'):result.update(url=CHART_NOTICE,note=row['note'])
-  if not result.get('image'):
-   try:result.update(image=crop_banner(CHART_URL,box,(1000,625),'v10-pickup-'+str(i+1)),imageSource=CHART_URL)
-   except Exception as exc:print('Silver chart crop unavailable:',name,str(exc)[:120],flush=True)
   events[row['id']]=result
  for e in events.values():
   if e.get('type')=='event' and e.get('title')=='별을 줍는 밤' and e.get('start','')[:10]=='2026-12-14' and not e.get('image'):
@@ -711,6 +816,10 @@ def main():
  print(f'Silver official discovery={len(discovered)} parsed={parsed} errors={errors}; stored={len(events)}')
  if parsed==0: print('No new readable official schedule extracted; preserving prior records and reviewed chart.')
  tags.classify(events.values(),old['events'])
+ intros=intro_index()
+ try:collect_intros(intros)
+ except Exception as exc:print('Silver Discord introductions unavailable:',type(exc).__name__,flush=True)
+ apply_intro_images(events.values(),intros)
  payload={**old,'mode':'automatic-partial','verified':dt.datetime.now(KST).isoformat(),'events':list(events.values())}
  if payload['events']!=old['events']:
   tmp=DATA.with_suffix('.tmp');tmp.write_text(json.dumps(payload,ensure_ascii=False,indent=2)+'\n');tmp.replace(DATA)
@@ -767,6 +876,17 @@ def test():
  assert not updated.get('chartPending') and merge(updated,later)==updated and updated['end']=='2027-03-06T11:59'
  assert sc.date_near('0102',dt.date(2026,12,28),10)==dt.date(2027,1,2)
  assert not any(sc.allowed(mark_attendance(entry('event',n,'','',''),n)) for n in ('개막 출석','시즌 패스','중대 사건'))
+ msg={'channel_id':INTRO_CHANNEL,'flags':2,'webhook_id':'1','content':'https://x.com/SilverPalace_KO/status/123\n캐릭터 소개 || 붉은 장미·댄서',
+      'attachments':[{'url':'https://cdn.discordapp.com/attachments/a/portrait.jpg','width':600,'height':1200},
+                     {'url':'https://cdn.discordapp.com/attachments/a/wide.jpg','width':1280,'height':720}]}
+ assert list(intro_candidates(msg))==[('붉은 장미','123',['https://cdn.discordapp.com/attachments/a/wide.jpg'])]
+ assert not list(intro_candidates({**msg,'content':msg['content'].replace('SilverPalace_KO','Other')}))
+ assert not list(intro_candidates({**msg,'flags':0}))
+ assert intro_key('붉은 장미')==intro_key('붉은장미')
+ formal={'type':'pickup','title':'분젠','preview':False,'image':'https://s.elementagames.com/banner.jpg','imageKind':'official-card'}
+ preview={'type':'pickup','title':'분젠','preview':True,'image':PUBLIC_BANNERS+'v10-pickup-3.jpg','imageSource':CHART_URL}
+ apply_intro_images([formal,preview],{'entries':{}})
+ assert formal['imageKind']=='official-card' and not preview.get('image')
  print('Silver v1.19 parser, preview, broadcast, image and merge fixtures OK')
 if __name__=='__main__':
  if '--test' in sys.argv:test()

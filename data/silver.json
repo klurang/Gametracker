@@ -2,7 +2,7 @@
   "schema": 1,
   "game": "silver",
   "mode": "automatic-partial",
-  "verified": "2026-12-30T15:39:28.889189+09:00",
+  "verified": "2026-12-30T13:40:31.432500+09:00",
   "events": [
     {
       "id": "silver-1057b025ac1ca3dde551",
@@ -45,13 +45,14 @@
       "done": false,
       "preview": true,
       "pickupKind": "new",
-      "image": "https://klurang.github.io/Gametracker/data/silver-banners/v10-pickup-2.jpg",
-      "imageSource": "https://s.elementagames.com/official/image/20261205/8077de49bfb34f8b913060a0b593fb6f.jpg",
       "pickupKindSource": "pickupgg",
       "ggPeriod": {
         "start": "2027-01-04T13:00",
         "end": "2027-01-25T06:59"
-      }
+      },
+      "image": "https://klurang.github.io/Gametracker/data/silver-banners/intro-1e03ed5999c11f521f79d64a.webp",
+      "imageSource": "https://x.com/SilverPalace_KO/status/2128323338347110448",
+      "imageKind": "character-intro"
     },
     {
       "id": "silver-17ed89f0c8a21a7265de",
@@ -67,8 +68,9 @@
       "done": false,
       "preview": true,
       "pickupKind": "new",
-      "image": "https://klurang.github.io/Gametracker/data/silver-banners/v10-pickup-3.jpg",
-      "imageSource": "https://s.elementagames.com/official/image/20261205/8077de49bfb34f8b913060a0b593fb6f.jpg"
+      "image": "https://klurang.github.io/Gametracker/data/silver-banners/intro-775be68e8350b7408c4a7443.webp",
+      "imageSource": "https://x.com/SilverPalace_KO/status/2129772901318766710",
+      "imageKind": "character-intro"
     },
     {
       "id": "silver-d4c960c719b89a6f7aa7",
