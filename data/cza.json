@@ -231,15 +231,23 @@
       "pickupKindSource": "notice",
       "image": "https://i.ytimg.com/vi/tnr6FUPC_us/maxresdefault.jpg",
       "imageKind": "official-card",
-      "imageSource": "https://www.youtube.com/watch?v=tnr6FUPC_us"
+      "imageSource": "https://www.youtube.com/watch?v=tnr6FUPC_us",
+      "ggPeriod": {
+        "start": "2026-12-23T14:00",
+        "end": "2027-01-13T09:00"
+      },
+      "noticePeriod": {
+        "start": "2026-12-23T14:00",
+        "end": "2027-01-13T09:00"
+      }
     },
     {
       "id": "cza-cff635cb94a459e37b49",
       "game": "cza",
       "type": "pickup",
       "title": "라티오라",
-      "start": "2027-01-13",
-      "end": "2027-02-03",
+      "start": "2027-01-13T14:00",
+      "end": "2027-02-03T09:00",
       "url": "https://www.inven.co.kr/webzine/news/?news=324784",
       "source": "cza-inven",
       "done": false,
@@ -247,15 +255,19 @@
       "roadmapPublished": "2026-12-19",
       "roadmapPeriodSource": "https://www.inven.co.kr/webzine/news/?news=324784",
       "pickupKind": "new",
-      "pickupKindSource": "roadmap"
+      "pickupKindSource": "pickupgg",
+      "ggPeriod": {
+        "start": "2027-01-13T14:00",
+        "end": "2027-02-03T09:00"
+      }
     },
     {
       "id": "cza-2fd0a200d49ee0945547",
       "game": "cza",
       "type": "pickup",
       "title": "파시아",
-      "start": "2027-02-03",
-      "end": "2027-02-24",
+      "start": "2027-02-03T14:00",
+      "end": "2027-02-24T09:00",
       "url": "https://www.inven.co.kr/webzine/news/?news=324784",
       "source": "cza-inven",
       "done": false,
@@ -263,15 +275,19 @@
       "roadmapPublished": "2026-12-19",
       "roadmapPeriodSource": "https://www.inven.co.kr/webzine/news/?news=324784",
       "pickupKind": "new",
-      "pickupKindSource": "roadmap"
+      "pickupKindSource": "pickupgg",
+      "ggPeriod": {
+        "start": "2027-02-03T14:00",
+        "end": "2027-02-24T09:00"
+      }
     },
     {
       "id": "cza-cddba88264e0a50d6d40",
       "game": "cza",
       "type": "pickup",
       "title": "리나이",
-      "start": "2027-02-24",
-      "end": "2027-03-17",
+      "start": "2027-02-24T14:00",
+      "end": "2027-03-17T09:00",
       "url": "https://www.inven.co.kr/webzine/news/?news=324784",
       "source": "cza-inven",
       "done": false,
@@ -279,7 +295,11 @@
       "roadmapPublished": "2026-12-19",
       "roadmapPeriodSource": "https://www.inven.co.kr/webzine/news/?news=324784",
       "pickupKind": "new",
-      "pickupKindSource": "roadmap"
+      "pickupKindSource": "pickupgg",
+      "ggPeriod": {
+        "start": "2027-02-24T14:00",
+        "end": "2027-03-17T09:00"
+      }
     },
     {
       "id": "cza-6519652b6e05bb1803a6",

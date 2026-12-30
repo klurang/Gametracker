@@ -83,8 +83,8 @@
       "imageSource": "https://game.naver.com/lounge/WutheringWaves/board/detail/8608859",
       "imageKind": "official-card",
       "ggPeriod": {
-        "start": "2026-12-22",
-        "end": "2027-01-14"
+        "start": "2026-12-22T12:00",
+        "end": "2027-01-14T10:59"
       },
       "noticePeriod": {
         "start": "2026-12-22T12:00",
@@ -110,8 +110,8 @@
       "imageSource": "https://game.naver.com/lounge/WutheringWaves/board/detail/8608858",
       "imageKind": "official-card",
       "ggPeriod": {
-        "start": "2026-12-22",
-        "end": "2027-02-01"
+        "start": "2026-12-22T12:00",
+        "end": "2027-02-01T12:59"
       },
       "noticePeriod": {
         "start": "2026-12-22T12:00",
@@ -171,8 +171,8 @@
       "imageSource": "https://game.naver.com/lounge/WutheringWaves/board/detail/8608859",
       "imageKind": "official-card",
       "ggPeriod": {
-        "start": "2026-12-22",
-        "end": "2027-01-14"
+        "start": "2026-12-22T12:00",
+        "end": "2027-01-14T10:59"
       },
       "noticePeriod": {
         "start": "2026-12-22T12:00",
@@ -216,8 +216,8 @@
       "imageSource": "https://game.naver.com/lounge/WutheringWaves/board/detail/8608884",
       "imageKind": "official-card",
       "ggPeriod": {
-        "start": "2026-12-22",
-        "end": "2027-02-01"
+        "start": "2026-12-22T12:00",
+        "end": "2027-02-01T12:59"
       },
       "noticePeriod": {
         "start": "2026-12-22T12:00",
@@ -243,8 +243,8 @@
       "imageSource": "https://game.naver.com/lounge/WutheringWaves/board/detail/8608811",
       "imageKind": "official-card",
       "ggPeriod": {
-        "start": "2026-12-22",
-        "end": "2027-01-14"
+        "start": "2026-12-22T12:00",
+        "end": "2027-01-14T10:59"
       },
       "noticePeriod": {
         "start": "2026-12-22T12:00",
@@ -275,7 +275,7 @@
       "title": "데니아",
       "type": "pickup",
       "start": "2027-01-14T11:00",
-      "end": "",
+      "end": "2027-02-01T12:59",
       "preview": true,
       "source": "pickupgg",
       "code": "",
@@ -288,7 +288,8 @@
       "image": "./data/ww-banners/intro-d8768f56dceea9fe51be.webp",
       "imageKind": "preview",
       "ggPeriod": {
-        "start": "2027-01-14T11:00"
+        "start": "2027-01-14T11:00",
+        "end": "2027-02-01T12:59"
       }
     },
     {
@@ -333,7 +334,7 @@
       "title": "청초",
       "type": "pickup",
       "start": "2027-01-14T11:00",
-      "end": "",
+      "end": "2027-02-01T12:59",
       "preview": true,
       "source": "pickupgg",
       "code": "",
@@ -346,7 +347,8 @@
       "image": "./data/ww-banners/intro-441a7e4af8725195bfd1.webp",
       "imageKind": "preview",
       "ggPeriod": {
-        "start": "2027-01-14T11:00"
+        "start": "2027-01-14T11:00",
+        "end": "2027-02-01T12:59"
       }
     },
     {
@@ -354,7 +356,7 @@
       "title": "루시엘",
       "type": "pickup",
       "start": "2027-01-14T11:00",
-      "end": "",
+      "end": "2027-02-01T12:59",
       "preview": true,
       "source": "pickupgg",
       "code": "",
@@ -367,7 +369,8 @@
       "image": "./data/ww-banners/intro-ad64c4aba178d30d9bbd.webp",
       "imageKind": "preview",
       "ggPeriod": {
-        "start": "2027-01-14T11:00"
+        "start": "2027-01-14T11:00",
+        "end": "2027-02-01T12:59"
       }
     },
     {

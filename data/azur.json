@@ -291,7 +291,7 @@
       "game": "azur",
       "type": "pickup",
       "title": "미나모토 치요",
-      "start": "2026-12-17T11:40",
+      "start": "2026-12-17T12:00",
       "end": "2027-01-05T04:59",
       "url": "https://azurpromilia.nexon.com/news/event/3606290",
       "source": "azur-official",
@@ -302,7 +302,8 @@
       "imageKind": "official-card",
       "imageSource": "https://azurpromilia.nexon.com/news/event/3606290",
       "ggPeriod": {
-        "end": "2027-01-05"
+        "end": "2027-01-05T04:59",
+        "start": "2026-12-17T12:00"
       },
       "noticePeriod": {
         "start": "2026-12-17T11:40",
@@ -390,6 +391,25 @@
       "preview": false,
       "noticeUrl": "https://azurpromilia.nexon.com/news/notice/3613998",
       "noticePublishedAt": 1798449600
+    },
+    {
+      "game": "azur",
+      "title": "정향",
+      "type": "pickup",
+      "start": "2027-01-05",
+      "end": "",
+      "ggPeriod": {
+        "start": "2027-01-05"
+      },
+      "preview": true,
+      "source": "pickupgg",
+      "code": "",
+      "note": "",
+      "done": false,
+      "url": "https://pickupgg.com/game/azurpromilia",
+      "pickupKind": "new",
+      "pickupKindSource": "pickupgg",
+      "id": "azur-d806be35d2b81dc473ce"
     }
   ]
 }

@@ -176,7 +176,15 @@
       "imageSource": "https://game.naver.com/lounge/ZZZ/board/detail/8526249",
       "imageMatch": "lounge-section-v1",
       "pickupKind": "new",
-      "pickupKindSource": "history"
+      "pickupKindSource": "history",
+      "ggPeriod": {
+        "start": "2026-12-02T12:00",
+        "end": "2027-01-12T15:59"
+      },
+      "noticePeriod": {
+        "start": "2026-12-02T12:00",
+        "end": "2027-01-12T15:59"
+      }
     },
     {
       "id": "zzz-ac47d8659cc980887cf5",
@@ -210,7 +218,15 @@
       "imageKind": "official-card",
       "imageSource": "https://game.naver.com/lounge/ZZZ/board/detail/8526249",
       "imageMatch": "lounge-section-v1",
-      "pickupKindSource": "saved"
+      "pickupKindSource": "saved",
+      "ggPeriod": {
+        "start": "2026-12-02T12:00",
+        "end": "2027-01-12T15:59"
+      },
+      "noticePeriod": {
+        "start": "2026-12-02T12:00",
+        "end": "2027-01-12T15:59"
+      }
     },
     {
       "id": "zzz-e2f9934b3b8cc018c409",
@@ -335,7 +351,12 @@
       "pickupKind": "rerun",
       "image": "./data/zzz-banners/bf99338c80d276dff691.webp",
       "imageKind": "preview",
-      "imageSource": "https://fastcdn.hoyoverse.com/content-v2/nap/167399/430e8c876da93b2dde310276d79d78b4_3012119335776615475.jpg"
+      "imageSource": "https://fastcdn.hoyoverse.com/content-v2/nap/167399/430e8c876da93b2dde310276d79d78b4_3012119335776615475.jpg",
+      "ggPeriod": {
+        "start": "2027-01-01T13:00",
+        "end": "2027-01-12T15:59"
+      },
+      "pickupKindSource": "pickupgg"
     },
     {
       "id": "zzz-781c004617ad87093853",
@@ -352,7 +373,11 @@
       "image": "./data/zzz-banners/e589ec828ca3778fc8b9.webp",
       "imageKind": "preview",
       "imageSource": "https://fastcdn.hoyoverse.com/content-v2/nap/167399/430e8c876da93b2dde310276d79d78b4_3012119335776615475.jpg",
-      "pickupKindSource": "saved"
+      "pickupKindSource": "saved",
+      "ggPeriod": {
+        "start": "2027-01-01T13:00",
+        "end": "2027-01-21T15:59"
+      }
     },
     {
       "id": "zzz-8295d211886b97c7f746",

@@ -194,7 +194,8 @@
       "preview": false,
       "pickupKindSource": "notice",
       "ggPeriod": {
-        "start": "2026-12-23"
+        "start": "2026-12-23T12:00",
+        "end": "2027-01-13T06:59"
       },
       "noticePeriod": {
         "start": "2026-12-23T12:00",
@@ -217,7 +218,8 @@
       "preview": false,
       "pickupKindSource": "notice",
       "ggPeriod": {
-        "start": "2026-12-23"
+        "start": "2026-12-23T12:00",
+        "end": "2027-01-13T06:59"
       },
       "noticePeriod": {
         "start": "2026-12-23T12:00",
@@ -240,7 +242,8 @@
       "preview": true,
       "pickupKindSource": "pickupgg",
       "ggPeriod": {
-        "start": "2027-01-13"
+        "start": "2027-01-13T12:00",
+        "end": "2027-02-03T06:59"
       }
     },
     {
@@ -259,7 +262,8 @@
       "preview": true,
       "pickupKindSource": "pickupgg",
       "ggPeriod": {
-        "start": "2027-01-13"
+        "start": "2027-01-13T12:00",
+        "end": "2027-02-03T06:59"
       }
     },
     {
@@ -500,6 +504,44 @@
       "done": false,
       "topUpEvent": true,
       "taskEligible": false
+    },
+    {
+      "game": "nte",
+      "title": "네모",
+      "type": "pickup",
+      "start": "2027-02-03",
+      "end": "",
+      "ggPeriod": {
+        "start": "2027-02-03"
+      },
+      "preview": true,
+      "source": "pickupgg",
+      "code": "",
+      "note": "",
+      "done": false,
+      "url": "https://pickupgg.com/game/nte",
+      "pickupKind": "new",
+      "pickupKindSource": "pickupgg",
+      "id": "nte-9ce6a3f1040cf6ef72f4"
+    },
+    {
+      "game": "nte",
+      "title": "도요",
+      "type": "pickup",
+      "start": "2027-02-24",
+      "end": "",
+      "ggPeriod": {
+        "start": "2027-02-24"
+      },
+      "preview": true,
+      "source": "pickupgg",
+      "code": "",
+      "note": "",
+      "done": false,
+      "url": "https://pickupgg.com/game/nte",
+      "pickupKind": "new",
+      "pickupKindSource": "pickupgg",
+      "id": "nte-e862833f6247b64d33f1"
     }
   ],
   "neverlessCache": {
