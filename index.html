@@ -1286,7 +1286,9 @@ function pickupLibraryEntry(e,field='entries'){
  return pickupBannerLibrary[field]?.[pickupResolvedKey(e)]||null;
 }
 function cachedOfficialPickup(e){return pickupLibraryEntry(e)?.url||''}
-function cachedManualPickup(e){return pickupLibraryEntry(e,'manualEntries')?.url||''}
+function roundPickup(e){return e.type==='pickup'&&['ww','endfield'].includes(e.game)}
+function cachedRoundPickup(e){return roundPickup(e)?pickupBannerLibrary.eventEntries?.[bannerKey(e)]||'':''}
+function cachedManualPickup(e){return cachedRoundPickup(e)||pickupLibraryEntry(e,'manualEntries')?.url||''}
 function legacyNteBanner(e){const k=String(e.title||'').trim().toLowerCase()+'|'+String(e.start||'').slice(0,10);const a=e.game==='nte'&&e.type==='pickup'?nteAutoBanners[k]:null;return a&&(!a.end||a.end===String(e.end||'').slice(0,10))?a:null}
 function officialPickupBanner(e){
  if(['ww','endfield','zzz','cza'].includes(e.game)&&e.type==='pickup'&&e.imageKind==='official-card')return validBannerUrl(e.image);
@@ -1305,8 +1307,10 @@ async function refreshPickupBannerLibrary(){
   for(const [k,v] of Object.entries(d.manualEntries||{})){if(validEntry(k,v)&&v.kind==='manual')manualEntries[k]=v}
   for(const [k,v] of Object.entries(d.aliases)){if(typeof v==='string'&&/^[a-z0-9_-]+\|[^|]+$/.test(k)&&/^[a-z0-9_-]+\|[^|]+$/.test(v)&&k.split('|')[0]===v.split('|')[0]&&!Object.hasOwn(d.aliases,v)&&!Object.hasOwn(entries,k)&&!Object.hasOwn(manualEntries,k))aliases[k]=v}
   for(const [k,v] of Object.entries(d.eventEntries||{})){
-   const m=/^([a-z0-9_-]+):event:[a-zA-Z0-9_-]{1,160}$/.exec(k);
-   if(m&&v?.kind==='event'&&/^[a-f0-9]{64}$/.test(v.sha256)&&/^\.\/data\/pickup-banners\/[a-z0-9_-]+\/event-[a-f0-9]{16}\.webp$/.test(v.url)&&v.url.split('/')[3]===m[1])
+   const m=/^([a-z0-9_-]+):(event|pickup):[a-zA-Z0-9_-]{1,160}$/.exec(k);
+   const event=m?.[2]==='event',round=m?.[2]==='pickup'&&['ww','endfield'].includes(m[1]);
+   const path=event?/^\.\/data\/pickup-banners\/[a-z0-9_-]+\/event-[a-f0-9]{16}\.webp$/:/^\.\/data\/pickup-banners\/[a-z0-9_-]+\/pickup-temp-[a-f0-9]{16}\.webp$/;
+   if((event||round)&&v?.kind===(event?'event':'pickup-temporary')&&/^[a-f0-9]{64}$/.test(v.sha256)&&path.test(v.url)&&v.url.split('/')[3]===m[1])
     eventEntries[k]=v.url+'?v='+v.sha256.slice(0,12);
   }
   const next={entries,aliases,manualEntries,eventEntries};if(JSON.stringify(next)!==JSON.stringify(pickupBannerLibrary)){pickupBannerLibrary=next;if(!$('modal').classList.contains('open'))render()}
@@ -1316,7 +1320,7 @@ function azurPreviewBanner(e){return e.game==='azur'&&e.type==='pickup'&&/^\.\/d
 function defaultBannerUrl(e){return eventImageUrls.get(eventImageKey(e))||officialPickupBanner(e)||cachedManualPickup(e)||legacyNteBanner(e)?.url||validBannerUrl(e.image===undefined?nteBannerDefaults[e.id]:e.image)||azurPreviewBanner(e)}
 async function refreshNteBanners(){if(location.protocol==='file:')return;try{const r=await fetch('./data/nte-banner-index.json',{cache:'no-store'});if(!r.ok)return;const d=await r.json();if(d.schema!==1||!d.entries||typeof d.entries!=='object')return;const next={};for(const [k,v] of Object.entries(d.entries)){if(['preview','official'].includes(v?.kind)&&/^\.\/data\/nte-banners\/[a-f0-9]{24}\.(?:png|jpg|webp)$/.test(v.url))next[k]=v}if(JSON.stringify(next)!==JSON.stringify(nteAutoBanners)){nteAutoBanners=next;if(!$('modal').classList.contains('open'))render()}}catch(e){console.warn('NTE banner data unavailable',e)}}
 function registeredEventBanner(e){return e.type==='event'?pickupBannerLibrary.eventEntries?.[bannerKey(e)]||'':''}
-function bannerUrl(e){if(e.game==='endfield'&&e.type==='event'&&(e.imageKind==='guide'||String(e.image||'').includes('/_version_briefing/')))return registeredEventBanner(e)||'';if(e.game==="endfield"&&e.cachedSource===e.image&&e.cachedBanner&&validBannerUrl(e.cachedBanner)&&!bannerOverride(e)&&!registeredEventBanner(e))return e.cachedBanner;const registered=registeredEventBanner(e);if(registered)return registered;const official=officialPickupBanner(e);if(official)return official;let o=bannerOverride(e);return o?.mode==='hide'?'':cachedManualPickup(e)||(o?.mode==='custom'?validBannerUrl(o.url)||defaultBannerUrl(e):defaultBannerUrl(e))}
+function bannerUrl(e){if(e.game==='endfield'&&e.type==='event'&&(e.imageKind==='guide'||String(e.image||'').includes('/_version_briefing/')))return registeredEventBanner(e)||'';if(e.game==="endfield"&&e.cachedSource===e.image&&e.cachedBanner&&validBannerUrl(e.cachedBanner)&&!bannerOverride(e)&&!registeredEventBanner(e)&&(!cachedRoundPickup(e)||e.imageKind==='official-card'))return e.cachedBanner;const registered=registeredEventBanner(e);if(registered)return registered;const official=officialPickupBanner(e);if(official)return official;let o=bannerOverride(e);return o?.mode==='hide'?'':cachedManualPickup(e)||(o?.mode==='custom'?validBannerUrl(o.url)||defaultBannerUrl(e):defaultBannerUrl(e))}
 async function refreshSharedBanners(){if(location.protocol==='file:'){bannerSharedReady=true;return}try{const r=await fetch('./data/banner-overrides.json',{cache:'no-store'});if(r.status===404){bannerSharedReady=true;return}if(!r.ok)throw Error('HTTP '+r.status);const d=await r.json();if(d.schema!==1||!d.overrides||typeof d.overrides!=='object'||Array.isArray(d.overrides))throw Error('invalid banner data');let clean={};for(const [k,v] of Object.entries(d.overrides)){if(!/^[a-zA-Z0-9_-]+:(pickup|event):[a-zA-Z0-9_-]+$/.test(k))continue;if(v?.mode==='hide')clean[k]={mode:'hide'};else if(v?.mode==='custom'&&validBannerUrl(v.url))clean[k]={mode:'custom',url:validBannerUrl(v.url)}}sharedBannerOverrides=clean;bannerSharedReady=true;if(!$('modal').classList.contains('open'))render()}catch(e){console.warn('Shared banner data unavailable',e)}}
 
 const pickupOfficialX=Object.freeze({nte:'https://x.com/NTE_KO',silver:'https://x.com/SilverPalace_KO',azur:'https://x.com/AzurPromiliaKR',ww:'https://x.com/WW_KR_Official',zzz:'https://x.com/ZZZ_KO',genshin:'https://x.com/genshinimpactkr',hsr:'https://x.com/honkaisr_kr',cza:'https://x.com/CZN_Official_KR',endfield:'https://x.com/AKEndfieldKR',nikke:'https://x.com/NIKKE_kr',ba:'https://x.com/KR_BlueArchive',ananta:'https://x.com/Ananta_KOR'});
@@ -2433,12 +2437,12 @@ function clearPickupUpload(){pickupUploadTicket++;if(pickupUploadPrepared?.previ
 function pickupUploadDialog(k){
  if(!adminUnlocked)return;
  const e=bannerAdminRows().find(x=>bannerKey(x)===k&&!ownedEvent(x));if(!e)return;
- const isEvent=e.type==='event';
+ const isEvent=e.type==='event',isRound=roundPickup(e);
  clearPickupUpload();
  modal('이미지 등록 · '+e.title,`<form data-key="${esc(k)}" onsubmit="event.preventDefault()" style="display:grid;gap:9px">
  <p class="muted">${esc(game(e.game).name)} · ${esc(e.title)}</p>
  ${officialPickupBanner(e)?'<p class="muted">이미 정식 배너가 등록되어 있습니다. 기존 정식 배너는 교체되지 않습니다.</p>':''}
- ${isEvent?`<input type="hidden" name="uploadKind" value="event"><p class="muted">이 이벤트에만 적용됩니다. 다시 등록하면 이전 이미지를 교체합니다. 세로 이미지는 배너에서 일부 잘릴 수 있습니다.</p>${e.source==='manual'?'<p class="muted">직접 만든 일정은 같은 일정 ID가 있는 사용자에게만 표시됩니다. 이미지 등록으로 일정 자체가 공유되지는 않습니다.</p>':''}`:`<label>이미지 종류</label><select name="uploadKind"><option value="temporary">임시 이미지 · 정식 이미지 수집 계속</option><option value="official">정식 일러스트 · 복각 재사용 및 수집 종료</option></select>`}
+ ${isEvent?`<input type="hidden" name="uploadKind" value="event"><p class="muted">이 이벤트에만 적용됩니다. 다시 등록하면 이전 이미지를 교체합니다. 세로 이미지는 배너에서 일부 잘릴 수 있습니다.</p>${e.source==='manual'?'<p class="muted">직접 만든 일정은 같은 일정 ID가 있는 사용자에게만 표시됩니다. 이미지 등록으로 일정 자체가 공유되지는 않습니다.</p>':''}`:`<label>이미지 종류</label><select name="uploadKind">${isRound?'<option value="pickup-temporary">임시 이미지 · 정식 이미지 수집 계속</option>':'<option value="temporary">임시 이미지 · 정식 이미지 수집 계속</option><option value="official">정식 일러스트 · 복각 재사용 및 수집 종료</option>'}</select>`}
  <label>이미지 파일 (JPG / PNG / WebP)</label><input type="file" name="uploadImage" accept="image/jpeg,image/png,image/webp" onchange="this.form.elements.uploadUrl.value='';preparePickupUpload(this.form)">
  <label>또는 이미지 URL (직접 이미지 주소)</label><div class="pickupUrlRow"><input type="url" name="uploadUrl" placeholder="https://pbs.twimg.com/media/..." oninput="this.form.elements.uploadImage.value='';resetPickupUpload(this.form)"><button type="button" onclick="preparePickupUrl(this.form)">가져오기</button></div>
  <p class="muted">공개 이미지 주소만 사용하세요. 브라우저에서 읽을 수 없는 공식 이미지 주소는 GitHub 자동 수집 요청 파일로 등록할 수 있습니다.</p>
@@ -2458,8 +2462,8 @@ function resetPickupUpload(f){
 }
 async function pickupUploadIdentity(f){
  const e=bannerAdminRows().find(x=>bannerKey(x)===f.dataset.key&&!ownedEvent(x));if(!e)throw Error('일정을 찾을 수 없습니다.');
- if(e.type==='event'){
-  if(!/^[a-z0-9_-]+:event:[a-zA-Z0-9_-]{1,160}$/.test(f.dataset.key))throw Error('이벤트 ID를 확인하세요.');
+ if(e.type==='event'||roundPickup(e)){
+  if(!/^[a-z0-9_-]+:(event|pickup):[a-zA-Z0-9_-]{1,160}$/.test(f.dataset.key))throw Error('이벤트 ID를 확인하세요.');
   const uid=(await pickupHash(new TextEncoder().encode(f.dataset.key))).slice(0,16);
   return {gid:e.game,name:e.id,uid,token:e.id};
  }
@@ -2532,7 +2536,7 @@ async function preparePickupUrl(f){
 }
 async function downloadPickupUpload(f){
  const a=pickupUploadPrepared;if(!adminUnlocked||!a||a.form!==f||a.ticket!==pickupUploadTicket)return;
- const kind=f.elements.uploadKind.value;if(!['official','temporary','event'].includes(kind))return;
+ const kind=f.elements.uploadKind.value;if(!['official','temporary','event','pickup-temporary'].includes(kind))return;
  let blob=a.blob,hash=a.hash,ext='webp';
  if(a.requestUrl){
   blob=new Blob([JSON.stringify({schema:1,game:a.gid,name:a.name,kind,url:a.requestUrl})],{type:'application/json'});

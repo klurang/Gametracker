@@ -163,17 +163,20 @@ def write_entry(index, game, name, kind, source, raw, w, h, root=ROOT):
     target[key] = {"id": ident, "name": name, "kind": kind, "source": source, "url": url, "width": w, "height": h, "sha256": digest}
     return True
 
-def event_key(game, event_id):
+def event_key(game, event_id, kind="event"):
     if not re.fullmatch(r"[a-z0-9_-]+", game) or not re.fullmatch(r"[a-zA-Z0-9_-]{1,160}", event_id):
         raise ValueError("Invalid event identity")
-    return f"{game}:event:{event_id}"
+    if kind not in ("event", "pickup-temporary") or kind == "pickup-temporary" and game not in ("ww", "endfield"):
+        raise ValueError("Invalid round type")
+    return f"{game}:{'event' if kind == 'event' else 'pickup'}:{event_id}"
 
 
-def write_event(index, game, event_id, raw, w, h, root):
-    key = event_key(game, event_id)
+def write_event(index, game, event_id, raw, w, h, root, kind="event"):
+    key = event_key(game, event_id, kind)
     uid = hashlib.sha256(key.encode()).hexdigest()[:16]
     digest = hashlib.sha256(raw).hexdigest()
-    url = f"./data/pickup-banners/{game}/event-{uid}.webp"
+    prefix = "event" if kind == "event" else "pickup-temp"
+    url = f"./data/pickup-banners/{game}/{prefix}-{uid}.webp"
     path = asset_path(url, root)
     entries = index.setdefault("eventEntries", {})
     if entries.get(key, {}).get("sha256") == digest and path.is_file() and path.read_bytes() == raw:
@@ -183,19 +186,19 @@ def write_event(index, game, event_id, raw, w, h, root):
     tmp = path.with_suffix(".tmp")
     tmp.write_bytes(raw)
     tmp.replace(path)
-    entries[key] = {"kind": "event", "url": url, "width": w, "height": h, "sha256": digest}
-    return "event"
+    entries[key] = {"kind": kind, "url": url, "width": w, "height": h, "sha256": digest}
+    return kind
 
 
 def parse_upload_name(filename, index):
     # The full normalized name is encoded in the basename; both hashes are verified.
-    match = re.fullmatch(r"([a-z0-9_-]+)~([^~]+)~([a-f0-9]{16})~(official|temporary|event)~([a-f0-9]{12})\.(?:webp|json)", filename)
+    match = re.fullmatch(r"([a-z0-9_-]+)~([^~]+)~([a-f0-9]{16})~(official|temporary|event|pickup-temporary)~([a-f0-9]{12})\.(?:webp|json)", filename)
     if not match:
         raise ValueError("Filename must come from the admin download")
     game, token, uid, mode, digest = match.groups()
     name = unquote(token, errors="strict")
-    if mode == "event":
-        key = event_key(game, name)
+    if mode in ("event", "pickup-temporary"):
+        key = event_key(game, name, mode)
         if uid != hashlib.sha256(key.encode()).hexdigest()[:16]:
             raise ValueError("Event ID mismatch")
         return game, name, mode, digest
@@ -240,6 +243,7 @@ def allowed_upload_hosts(game, root=ROOT):
 def import_upload(index, path, root=ROOT):
     game, name, mode, digest = parse_upload_name(path.name, index)
     event = mode == "event"
+    round_pickup = mode == "pickup-temporary"
     if path.stat().st_size > (8192 if path.suffix==".json" else LIMIT):
         raise ValueError("Upload too large")
     raw = path.read_bytes()
@@ -255,7 +259,7 @@ def import_upload(index, path, root=ROOT):
         hosts=allowed_upload_hosts(game,root)
         if not isinstance(url,str) or len(url)>3000 or not safe_url(url,hosts):
             raise ValueError("URL host not registered; use direct image file upload")
-        if not event and stored(index,game,name,root):
+        if not event and not round_pickup and stored(index,game,name,root):
             return "already_official"
         raw,w,h=convert_admin_url_image(download(url,hosts),event)
         # Keep query parameters out of public source metadata.
@@ -266,10 +270,10 @@ def import_upload(index, path, root=ROOT):
             if im.format!="WEBP" or getattr(im,"is_animated",False) or not valid_upload_size(w,h,event):
                 raise ValueError("Invalid WebP dimensions or format")
             im.load()
-        if not event and stored(index,game,name,root):
+        if not event and not round_pickup and stored(index,game,name,root):
             return "already_official"
-    if event:
-        return write_event(index,game,name,raw,w,h,root)
+    if event or round_pickup:
+        return write_event(index,game,name,raw,w,h,root,mode)
     if write_entry(index,game,name,kind,source,raw,w,h,root):
         return kind
     return "already_registered"

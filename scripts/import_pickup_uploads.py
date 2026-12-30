@@ -11,7 +11,7 @@ def main():
     for path in sorted([*inbox.glob("*.webp"), *inbox.glob("*.json")]):
         try:
             game,name,mode,_ = parse_upload_name(path.name,index)
-            key = event_key(game,name) if mode == "event" else canonical(index,game,name)
+            key = event_key(game,name,mode) if mode in ("event","pickup-temporary") else canonical(index,game,name)
             groups[key].append((path,mode))
         except Exception as exc:
             print("UPLOAD REJECTED:",path.name,str(exc))
