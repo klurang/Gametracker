@@ -123,6 +123,26 @@
       "source": "admin-upload",
       "url": "./data/pickup-banners/cza/cza-리나이-bc6665987d8432cd-e8cd1b12b4ca.webp",
       "width": 1920
+    },
+    "nte|네모": {
+      "height": 1080,
+      "id": "nte-91f747aac2fc5c96",
+      "kind": "manual",
+      "name": "네모",
+      "sha256": "0cd502dd83c59ec6f9199225bc52111080aa0f5f04d69315f926dd461d07d15b",
+      "source": "admin-upload",
+      "url": "./data/pickup-banners/nte/nte-네모-91f747aac2fc5c96-0cd502dd83c5.webp",
+      "width": 1920
+    },
+    "nte|도요": {
+      "height": 1080,
+      "id": "nte-e86fc578b77b8623",
+      "kind": "manual",
+      "name": "도요",
+      "sha256": "d6fb7bd98e555ebe40180e999c9fc26f4957a755e17cb874160c0fc28bd19bca",
+      "source": "admin-upload",
+      "url": "./data/pickup-banners/nte/nte-도요-e86fc578b77b8623-d6fb7bd98e55.webp",
+      "width": 1920
     }
   },
   "schema": 1
