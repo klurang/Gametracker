@@ -36,11 +36,15 @@ def runs(mask):
     ids=np.where(np.diff(np.r_[False,mask,False]))[0]
     return [(int(a),int(b)) for a,b in zip(ids[::2],ids[1::2])]
 
+def frame_bounds(a):
+    h,w,_=a.shape
+    l=a[:,int(w*.023):int(w*.035)].mean((1,2));r=a[:,int(w*.965):int(w*.977)].mean((1,2))
+    return [(s,e) for s,e in runs((l<110)&(r<110)) if e-s>w*.36]
+
 def art_bounds(im):
     import numpy as np
     a=np.array(im.convert('RGB'));h,w,_=a.shape
-    l=a[:,int(w*.023):int(w*.035)].mean((1,2));r=a[:,int(w*.965):int(w*.977)].mean((1,2))
-    panels=[(s,e) for s,e in runs((l<110)&(r<110)) if e-s>w*.36]
+    panels=frame_bounds(a)
     mid=a[:,int(w*.1):int(w*.9)]
     pale=((mid.min(2)>145)&((mid.max(2)-mid.min(2))<35)).mean(1)>.94
     white=[(s,e) for s,e in runs(pale) if e-s>=w*.009]
@@ -66,12 +70,73 @@ def crop_art(im,y,z):
         nh=int(width*9/16);y+=max(0,int((height-nh)*.18));z=y+nh
     return im.crop((left,y,right,z)).resize((640,360))
 
-def scan(raw,source):
+# Alternative card layout: title, character art, colored name plate, W-engine.
+# No dependency on a pale horizontal separator. Geometry is relative to each
+# detected frame; accept only a name corroborated by existing pickup data.
+def framed_pickups(im,source,known,skip):
+    from PIL import ImageOps
+    import numpy as np
+    from collect_zzz import name_key
+    a=np.array(im);w,h=im.size
+    names={name_key(n):n for n in known}
+    def boundary(s,lo,hi,minimum,first=False):
+        l=s+int(w*lo);r=min(h,s+int(w*hi))
+        if l<1 or r<=l:return None
+        d=np.abs(np.diff(a[l-1:r,int(w*.09):int(w*.91)].astype('int16'),axis=0)).mean(2)
+        v=(d>25).mean(1)
+        if not len(v) or float(v.max())<minimum:return None
+        ids=np.where(v>=max(minimum,float(v.max())*.38))[0]
+        return l+int(ids[0] if first else v.argmax())
+    def read(s,x,y,x2,y2,scale=2,invert=False,psm=7):
+        p=im.crop((int(w*x),s+int(w*y),int(w*x2),s+int(w*y2)))
+        p=ImageOps.autocontrast(p.convert('L')).resize((p.width*scale,p.height*scale))
+        if invert:p=ImageOps.invert(p)
+        if scale==3:p=ImageOps.expand(p,20,fill=0)
+        return ''.join(re.findall('[가-힣]+',ocr(p,psm,'kor')))
+    result=[]
+    for s,e in frame_bounds(a):
+        if s<.8*w or not 1.25*w<e-s<3*w or any(abs(s-p)<.10*w for p in skip):continue
+        y=boundary(s,.08,.15,.10);z=boundary(s,.72,.78,.18,True)
+        if y is None or z is None or not .51*w<z-y<.80*w:continue
+        # Short and long agent names need different line widths. Preserve OCR
+        # alternatives for later matching when GG is registered after the recap.
+        aliases=[]
+        for box in [(.20,.775,.62,.90,2,False,7),(.19,.785,.48,.89,2,False,7),(.20,.78,.44,.90,3,True,8)]:
+            try:n=read(s,*box)
+            except (OSError,ValueError,subprocess.SubprocessError):continue
+            if 2<=len(n)<=5 and n not in aliases:aliases.append(n)
+            if n in names:break
+        if not aliases:continue
+        # No speculative schedule creation: this format supplies artwork only.
+        exact=[names[n] for n in aliases if n in names]
+        if len(set(exact))>1:continue
+        name=exact[0] if exact else aliases[0]
+        # Remove the inside frame as well as the outer spacer, and retain the
+        # top of the portrait (the face) when converting to landscape.
+        left,right=int(w*.095),int(w*.905)
+        dh=int((right-left)*9/16)
+        if z-y<dh:continue
+        pic=im.crop((left,y+2,right,y+2+dh)).resize((640,360))
+        DIR.mkdir(exist_ok=True,parents=True)
+        key=hashlib.sha256((source+'|frame-v2|'+str(s)).encode()).hexdigest()[:20]
+        path=DIR/(key+'.webp');pic.save(path,'WEBP',quality=89)
+        result.append(dict(kind='pickup',name=name,aliases=aliases,phase='',image='./'+path.as_posix(),source=source,matchMode='exact-name'))
+        print('ZZZ framed pickup',name,aliases)
+    return result
+
+def card_match(card,names):
+    if card.get('matchMode')=='exact-name':
+        from collect_zzz import name_key
+        found={n for n in names if name_key(n) in {name_key(a) for a in card.get('aliases',[card['name']])}}
+        return next(iter(found)) if len(found)==1 else None
+    return match(card['name'],names)
+
+def scan(raw,source,known=()):
     from PIL import Image,ImageOps
     import numpy as np
     im=Image.open(io.BytesIO(raw)).convert('RGB');w,h=im.size
     if w<450 or h<w*2 or w*h>40_000_000:return []
-    result=[];phase=''
+    result=[];phase='';located=[]
     for pickup,s,y,z in art_bounds(im):
         try:
             if pickup:
@@ -102,8 +167,10 @@ def scan(raw,source):
             key=hashlib.sha256((source+'|'+str(y)).encode()).hexdigest()[:20]
             path=DIR/(key+'.webp');pic.save(path,'WEBP',quality=89)
             result.append(dict(kind=label,name=name,phase=phase if pickup else '',image='./'+path.as_posix(),source=source))
+            if pickup:located.append(s)
             print('ZZZ preview panel',label,name,phase.replace('\n',' ')[:100] if pickup else '')
         except (ValueError,OSError,subprocess.SubprocessError) as exc:print('ZZZ OCR panel skipped',type(exc).__name__)
+    result.extend(framed_pickups(im,source,known,located))
     return result
 
 def match(name,names):
@@ -208,8 +275,7 @@ def lounge_cards(title,parts,versions,source):
     cards=[]
     if '기간 한정 채널' in title:
         m=re.search(r'변조 이벤트 기간은\s*([^\n]+)',body)
-        period=span(m[1],versions,v) if m else None
-        if not period:return []
+        shared=span(m[1],versions,v) if m else None
         # Lounge order: channel heading → one image → agent/weapon description.
         for i,p in enumerate(parts):
             if not isinstance(p,str) or not re.fullmatch(r'「[^」]+」\s*변조 이벤트',p):continue
@@ -221,7 +287,9 @@ def lounge_cards(title,parts,versions,source):
             imgs=[q['image'] for q in section if isinstance(q,dict)]
             desc=' '.join(q for q in section if isinstance(q,str))
             n=re.search(r'한정\s*S급\s*에이전트\s*\[([^\]（(]+)',desc)
-            if n and len(imgs)==1:cards.append(dict(kind='pickup',name=n[1].strip(),period=list(period),image=imgs[0],source=source))
+            local=re.search(r'이벤트 기간\s*:\s*([^\n]+)','\n'.join(q for q in section if isinstance(q,str)))
+            period=span(local[1],versions,v) if local else shared
+            if n and len(imgs)==1:cards.append(dict(kind='pickup',name=n[1].strip(),period=list(period) if period else None,image=imgs[0],source=source,version=v))
     else:
         n=re.fullmatch(r'「(.+)」\s*이벤트 설명',title)
         if not n:return []
@@ -261,7 +329,7 @@ def discover_lounge(rows,versions,cache,now):
                 match=re.fullmatch(r'「(.+)」\s*이벤트 설명',title)
                 if not ((match and name_key(match[1]) in event_names) or ('기간 한정 채널' in title and pickup_rounds)):continue
                 prior=posts.get(pid,{})
-                if prior.get('cards') or (now.timestamp()-prior.get('checked',0)<21600):continue
+                if prior.get('cards') or (now.timestamp()-prior.get('checked',0)<21600 and ('기간 한정 채널' not in title or prior.get('parser')==2)):continue
                 try:
                     source=LOUNGE+'detail/'+pid
                     page.goto(source,wait_until='domcontentloaded',timeout=10000)
@@ -277,20 +345,21 @@ def discover_lounge(rows,versions,cache,now):
                     for q in data['parts']:
                         if isinstance(q,dict) and q['image'] in sizes:q['w'],q['h']=sizes[q['image']]
                     cards=lounge_cards(title,data['parts'],versions,source)
-                    posts[pid]={'cards':cards,'checked':now.timestamp()}
+                    posts[pid]={'cards':cards,'checked':now.timestamp(),'parser':2}
+                    for card in cards:card['seenDate']=now.date().isoformat()
                     print('ZZZ Lounge',pid,title,len(cards),'banner candidates')
                 except Exception as exc:print('ZZZ Lounge notice deferred',pid,type(exc).__name__)
         finally:browser.close()
 
-def apply_lounge(rows,cache,fetch=download):
-    from collect_zzz import name_key
+def apply_lounge(rows,cache,fetch=download,versions=None):
+    from collect_zzz import name_key,pickup_art_rounds
     from PIL import Image
     cache.setdefault('officialArt',{})
     cards=[c for p in cache.get('loungePosts',{}).values() for c in p.get('cards',[])]
     for e in rows.values():
         if e['type'] not in ('event','pickup'):continue
         boundary=(e.get('noticePeriod') or {}).get('start') or e['start']
-        matched=[c for c in cards if c['kind']==e['type'] and name_key(c['name'])==name_key(e['title']) and c['period'][0][:10]==boundary[:10]]
+        matched=[c for c in cards if c['kind']==e['type'] and name_key(c['name'])==name_key(e['title']) and ((c.get('period') and c['period'][0][:10]==boundary[:10]) or (not c.get('period') and c['kind']=='pickup' and c.get('seenDate') and [e]==pickup_art_rounds(rows,c['name'],None,c['seenDate'],versions or {},c.get('version',''))))]
         if len({c['image'] for c in matched})!=1:continue
         c=matched[0];u=c['image']
         from urllib.parse import urlsplit
@@ -309,10 +378,10 @@ def process(rows,versions,previews,now,fetch=download):
     from collect_zzz import row,merge,VER,name_key
     cache=json.loads(CACHE.read_text()) if CACHE.exists() else {}
     entries=cache.setdefault('images',{})
+    revisions=cache.setdefault('imageScanRevision',{})
     verify_official_art(rows,cache,now,fetch)
     try:discover_lounge(rows,versions,cache,now)
     except Exception as exc:print('::warning::ZZZ Lounge lookup deferred',type(exc).__name__)
-    apply_lounge(rows,cache,fetch)
     for x,title,article,url,anchor in previews[-2:]:
         v=re.search(VER,title)
         if not v:continue
@@ -324,18 +393,23 @@ def process(rows,versions,previews,now,fetch=download):
         if m:new_names=re.findall(r'「([^」]+)」',m[1])
         sources=article.images
         for source in sources:
-            if source not in entries:
-                try:entries[source]=scan(fetch(source),source)
+            if source not in entries or (not entries[source] and revisions.get(source)!=2):
+                try:
+                    fresh=scan(fetch(source),source,[r['title'] for r in rows.values() if r['type']=='pickup']+new_names)
+                    # Preserve previously successful cards; no repeated hourly OCR.
+                    existing=entries.get(source,[])
+                    entries[source]=fresh if fresh else existing
+                    revisions[source]=2
                 except Exception as exc:print('::warning::ZZZ preview image deferred',type(exc).__name__)
             for card in entries.get(source,[]):
                 card.update(version=v,anchor=anchor.isoformat())
                 known=[e['title'] for e in rows.values() if e['type']==card['kind']]
                 candidates=known+new_names if card['kind']=='pickup' else known
-                name=match(card['name'],candidates)
+                name=card_match(card,candidates)
                 if card['kind']=='pickup':
                     # Only a clean OCR name may introduce a rerun; a phase is
                     # mandatory. Otherwise preserve the crop and match GG later.
-                    if not name and re.fullmatch(r'[가-힣]{2,5}',card['name']):name=card['name']
+                    if not name and card.get('matchMode')!='exact-name' and re.fullmatch(r'[가-힣]{2,5}',card['name']):name=card['name']
                     period=phase_span(card['phase'],anchor,version)
                     if name and period:
                         if '업데이트' in card['phase'] and not version:
@@ -348,7 +422,7 @@ def process(rows,versions,previews,now,fetch=download):
                         if name in ('로빈','카프카') and v=='3.4':e['pickupKind']='collab'
                         if '업데이트' in card['phase'] and 'T' not in period[0]:e['startLabel']='버전 업데이트 후'
                         merge(rows,e)
-                if name:
+                if name and card.get('matchMode')!='exact-name':
                     for e in rows.values():
                         if e['type']==card['kind'] and name_key(e['title'])==name_key(name) and e['start'][:10]>=anchor.isoformat() and not e.get('image'):
                             e.update(image=card['image'],imageKind='preview',imageSource=source)
@@ -358,14 +432,15 @@ def process(rows,versions,previews,now,fetch=download):
     pending=[e for e in rows.values() if e['type']=='broadcast' and (m:=re.search(VER,e['title'])) and m[1] not in recaps and 0<=(now.replace(tzinfo=None)-dt.datetime.fromisoformat(e['start'])).total_seconds()<=48*3600]
     if pending:
         for source in discord():
-            if source not in entries:
+            if source not in entries or (not entries[source] and revisions.get(source)!=2):
                 try:
-                    entries[source]=scan(fetch(source),source)
+                    entries[source]=scan(fetch(source),source,[r['title'] for r in rows.values() if r['type']=='pickup'])
+                    revisions[source]=2
                     for card in entries[source]:card['anchor']=pending[-1]['start'][:10]
                     # Match known pickup data; don't invent a name from an unrelated embed.
                     for card in entries[source]:
                         if card['kind']!='pickup':continue
-                        name=match(card['name'],[r['title'] for r in rows.values() if r['type']=='pickup'])
+                        name=card_match(card,[r['title'] for r in rows.values() if r['type']=='pickup'])
                         ver=re.search(VER,pending[-1]['title'])[1]
                         period=phase_span(card['phase'],dt.date.fromisoformat(card['anchor']),versions.get(ver,{}))
                         if name and period:
@@ -373,15 +448,26 @@ def process(rows,versions,previews,now,fetch=download):
                 except Exception as exc:print('::warning::ZZZ Discord image deferred',type(exc).__name__)
     # Apply validated cached temporary art to newly introduced GG/official rows.
     decorate(rows,entries)
+    apply_lounge(rows,cache,fetch,versions)
     CACHE.parent.mkdir(exist_ok=True);tmp=CACHE.with_suffix('.tmp');tmp.write_text(json.dumps(cache,ensure_ascii=False,indent=2)+'\n');tmp.replace(CACHE)
 
 def decorate(rows,entries):
     from collect_zzz import name_key
     source_rows=[c for cards in entries.values() for c in cards]
+    def round_ok(c,e):
+        if c.get('matchMode')!='exact-name':return True
+        v=c.get('version')
+        updates=sorted((r for r in rows.values() if r['type']=='update'),key=lambda r:r['start'])
+        begin=next((r['start'][:10] for r in updates if v and re.match(re.escape(v)+r'\s*버전',r['title'])),None)
+        end=next((r['start'][:10] for r in updates if begin and r['start'][:10]>begin),None)
+        candidates=[r for r in rows.values() if r['type']=='pickup' and name_key(r['title'])==name_key(e['title'])
+                    and 0<=(dt.date.fromisoformat(r['start'][:10])-dt.date.fromisoformat(c['anchor'])).days<=65
+                    and (not begin or r['start'][:10]>=begin) and (not end or r['start'][:10]<end)]
+        return len(candidates)==1 and candidates[0]['id']==e['id']
     for e in rows.values():
         if e['type'] not in ('pickup','event') or e.get('image'):continue
         names=[r['title'] for r in rows.values() if r['type']==e['type']]
-        possible=[c for c in source_rows if c['kind']==e['type'] and c.get('anchor') and 0<=(dt.date.fromisoformat(e['start'][:10])-dt.date.fromisoformat(c['anchor'])).days<=65 and match(c['name'],names)==e['title']]
+        possible=[c for c in source_rows if c['kind']==e['type'] and c.get('anchor') and 0<=(dt.date.fromisoformat(e['start'][:10])-dt.date.fromisoformat(c['anchor'])).days<=65 and card_match(c,names)==e['title'] and round_ok(c,e)]
         # Multiple crops of a character/event: require a unique match.
         if len(possible)==1:
             c=possible[0];e.update(image=c['image'],imageKind='preview',imageSource=c['source'])

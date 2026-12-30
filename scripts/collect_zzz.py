@@ -101,18 +101,50 @@ def patch_events(body,versions,v,url):
             e=event(title,rest,span(p[1],versions,v),url,preview=True)
             if e:yield e
 
+def pickup_sections(body,versions,v):
+    """Per-channel period and distinct agent/weapon sections; no global-period requirement."""
+    common=re.search(r'변조 이벤트 기간은\s*([^\n]+)',body)
+    shared=span(common[1],versions,v) if common else None
+    headings=list(re.finditer(r'「([^」]+)」\s*변조 이벤트(?=\s|$)',body))
+    for i,m in enumerate(headings):
+        text=body[m.end():headings[i+1].start() if i+1<len(headings) else len(body)]
+        agent=re.search(r'한정\s*S급\s*에이전트\s*\[([^\]（(]+)[^\n]*',text)
+        if not agent:continue
+        local=re.search(r'이벤트 기간\s*:\s*([^\n]+)',text)
+        period=span(local[1],versions,v) if local else shared
+        # Official website: agent description -> banner, not adjacent W-engine.
+        pic=re.match(r'\s+IMG (https://[^\s]+)',text[agent.end():])
+        images=re.findall(r'^IMG (https://[^\s]+)',text,re.M)
+        yield agent[1].strip(),period,pic[1] if pic else images[0] if len(images)==1 else ''
+
 def official_picks(body,versions,v,url):
-    p=re.search(r'변조 이벤트 기간은\s*([^\n]+)',body)
-    if not p:return
-    period=span(p[1],versions,v)
-    if not period:return
-    for m in re.finditer(r'「([^」]+)」\s*변조 이벤트\s*이벤트 기간 동안 한정\s*S급\s*에이전트\s*\[([^\]（(]+)[^\n]*',body):
-        title=m[2].strip()
-        e=row('pickup',title,*period,url,preview=False,**({'pickupKind':'collab'} if title in ('로빈','카프카') and v=='3.4' else {}) )
-        pic=re.match(r'\s+IMG (https://[^\s]+)',body[m.end():])
-        if pic:e.update(image=pic[1],imageKind='official-card',imageSource=url,imageMatch='after-heading-v2')
+    for title,period,pic in pickup_sections(body,versions,v):
+        if not period:continue
+        e=row('pickup',title,*period,url,preview=False,**({'pickupKind':'collab'} if title in ('로빈','카프카') and v=='3.4' else {}))
+        if pic:e.update(image=pic,imageKind='official-card',imageSource=url,imageMatch='after-heading-v2')
         if len(period[1])==10:e.update(untilUpdate=True,versionEndKind='estimated')
         yield e
+
+def official_pickup_art(rows,body,versions,v,url,anchor):
+    """A missing/changed period format cannot block a verified banner replacement.
+    Only a unique, current/near-future round can receive undated art."""
+    for title,period,pic in pickup_sections(body,versions,v):
+        if not pic or period:continue
+        matches=pickup_art_rounds(rows, title, None, anchor, versions, v)
+        if len(matches)==1:
+            matches[0].update(image=pic,imageKind='official-card',imageSource=url,imageMatch='after-heading-v2')
+
+def pickup_art_rounds(rows,title,period,anchor,versions,v):
+    candidates=[e for e in rows.values() if e['type']=='pickup' and name_key(e['title'])==name_key(title)]
+    if period:
+        return [e for e in candidates if ((e.get('noticePeriod') or {}).get('start') or e['start'])[:10]==period[0][:10]]
+    version=versions.get(v,{})
+    start=(version.get('open') or version.get('start') or '')[:10]
+    end=(version.get('end') or version.get('nextDate') or '')[:10]
+    day=anchor.isoformat() if isinstance(anchor,dt.date) else str(anchor)[:10]
+    future=(dt.date.fromisoformat(day)+dt.timedelta(days=14)).isoformat()
+    return [e for e in candidates if e['start'][:10]<=future and (e.get('end') or e['start'])[:10]>=day
+            and (not start or e['start'][:10]>=start) and (not end or e['start'][:10]<end)]
 
 def announcement(title,body,anchor,url):
     v=re.search(VER,title)
@@ -131,7 +163,7 @@ def merge(rows,e):
         if e['type']=='pickup':
             if old.get('pickupKind') in ('collab','rerun'):e['pickupKind']=old['pickupKind']
             e=reconcile(old,e)
-        if not e.get('image') and old.get('image'):
+        if old.get('image') and (not e.get('image') or (old.get('imageKind')=='official-card' and e.get('imageKind')!='official-card')):
             for k in ('image','imageKind','imageSource','imageMatch'):
                 if k in old:e[k]=old[k]
         if old.get('freeCharacter'):e['freeCharacter']=True
@@ -192,6 +224,7 @@ def collect(items=None,now=None,art=True):
             for e in patch_events(a.text,versions,v,url):merge(rows,e)
         elif '기간 한정 채널' in title:
             for e in official_picks(a.text,versions,v,url):merge(rows,e)
+            official_pickup_art(rows,a.text,versions,v,url,anchor)
         elif '이벤트 설명' in title:
             n=re.search(r'^「(.+)」\s*이벤트 설명',title)
             p=re.search(r'\[이벤트 기간\]\s*([^\n]+)',a.text)
@@ -236,6 +269,24 @@ def test():
     assert phase_span('변조 기간: 1월 121 13:00 ~ 1월 12일 15:59(KST)',dt.date(2026,11,20),versions['3.4'])==('2027-01-01T13:00','2027-01-12T15:59')
     assert phase_span('변조 기간: 1월 13일 업데이트 후 ~ 2월 2일 15:59(KST)',dt.date(2026,12,30),{})==('2027-01-13','2027-02-02T15:59')
     assert patch_info('3.4 버전 업데이트 공지','[업데이트 시작 시간] 2026/12/02 07:00(KST) 예상 소요 시간: 5시간 3.4 버전 종료 시각은 2027/01/13 07:00(KST)')[1]['end']=='2027-01-13T07:00'
+    notice=('「채널 A」 변조 이벤트\n이벤트 기간: 2027/01/01 13:00(KST) ~ 2027/01/21 15:59(KST)\n'
+            '한정 S급 에이전트 [캐릭터A(전기)]의 변조 획득 확률 증가\nIMG https://example.test/a.jpg\n'
+            '「무기」 변조 이벤트\n한정 S급 W-엔진 [무기]\nIMG https://example.test/w.jpg\n'
+            '「채널 B」 변조 이벤트\n이벤트 기간: 2027/01/01 13:00(KST) ~ 2027/01/12 15:59(KST)\n'
+            '한정 S급 에이전트 [캐릭터B(물리)]의 변조 획득 확률 증가\nIMG https://example.test/b.jpg')
+    parsed=list(official_picks(notice,versions,'3.4','u'))
+    assert [(p['title'],p['end'],p['image']) for p in parsed]==[
+        ('캐릭터A','2027-01-21T15:59','https://example.test/a.jpg'),
+        ('캐릭터B','2027-01-12T15:59','https://example.test/b.jpg')]
+    e=parsed[0];e['ggPeriod']={'start':e['start'],'end':e['end']}
+    rr={e['id']:e}
+    no_period='「채널 A」 변조 이벤트\n한정 S급 에이전트 [캐릭터A(전기)]\nIMG https://example.test/new.jpg'
+    official_pickup_art(rr,no_period,versions,'3.4','u',dt.date(2026,12,30))
+    assert e['image']=='https://example.test/new.jpg' and e['end']=='2027-01-21T15:59'
+    from zzz_preview import lounge_cards,card_match
+    parts=['「채널 A」 변조 이벤트',{'image':'https://example.test/a.jpg'},'이벤트 기간: 2027/01/01 13:00(KST) ~ 2027/01/21 15:59(KST)','한정 S급 에이전트 [캐릭터A(전기)]의 변조 획득 확률 증가']
+    assert lounge_cards('3.4 버전 기간 한정 채널',parts,versions,'u')[0]['period'][1]=='2027-01-21T15:59'
+    assert card_match({'name':'유기','aliases':['유기','휴기'],'matchMode':'exact-name'},['휴기'])=='휴기'
     print('ZZZ parser tests OK')
 
 if __name__=='__main__':
