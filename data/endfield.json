@@ -86,9 +86,9 @@
       "source": "endfield-official",
       "done": false,
       "untilUpdate": false,
-      "image": "https://web-static.hg-cdn.com/upload/image/20261123/e062bc698c0b51dc130cbebb8739a62d.png",
       "pickupKind": "rerun",
       "preview": false,
+      "image": "https://web-static.hg-cdn.com/upload/image/20261123/e062bc698c0b51dc130cbebb8739a62d.png",
       "imageKind": "official-card",
       "cachedBanner": "./data/endfield-banners/9fe64fb9a7a140e41db2.webp",
       "cachedSource": "https://web-static.hg-cdn.com/upload/image/20261123/e062bc698c0b51dc130cbebb8739a62d.png"
@@ -435,15 +435,15 @@
   "checked": {
     "0740": [
       "「뜻밖의 만남, 버섯 동산 대모험」 버전 업데이트 설명",
-      "2026-12-30"
+      "2026-12-31"
     ],
     "1318": [
       "「정리자! 선물을 관리할 시간이야!」 흥미 이벤트 안내",
-      "2026-12-30"
+      "2026-12-31"
     ],
     "0733": [
       "「붉은색의 진주」 재구축 헤드헌팅 #1과 「적아 신청」 재구축 신청 #1 개방",
-      "2026-12-30"
+      "2026-12-31"
     ]
   }
 }

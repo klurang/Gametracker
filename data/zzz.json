@@ -407,6 +407,86 @@
       "preview": true,
       "maintenance": "2027-01-13T07:00",
       "note": ""
+    },
+    {
+      "game": "zzz",
+      "title": "세실리아",
+      "type": "pickup",
+      "start": "2027-01-13T12:00",
+      "end": "2027-02-03T12:59",
+      "ggPeriod": {
+        "start": "2027-01-13T12:00",
+        "end": "2027-02-03T12:59"
+      },
+      "preview": true,
+      "source": "pickupgg",
+      "code": "",
+      "note": "",
+      "done": false,
+      "url": "https://pickupgg.com/game/zzz",
+      "pickupKind": "new",
+      "pickupKindSource": "pickupgg",
+      "id": "zzz-d31c6ac1eb7fc12ff008"
+    },
+    {
+      "game": "zzz",
+      "title": "비비안",
+      "type": "pickup",
+      "start": "2027-01-13T12:00",
+      "end": "2027-02-03T12:59",
+      "ggPeriod": {
+        "start": "2027-01-13T12:00",
+        "end": "2027-02-03T12:59"
+      },
+      "preview": true,
+      "source": "pickupgg",
+      "code": "",
+      "note": "",
+      "done": false,
+      "url": "https://pickupgg.com/game/zzz",
+      "pickupKind": "rerun",
+      "pickupKindSource": "pickupgg",
+      "id": "zzz-38eb16084efd149abbb8"
+    },
+    {
+      "game": "zzz",
+      "title": "휴기",
+      "type": "pickup",
+      "start": "2027-02-03T13:00",
+      "end": "2027-02-23T15:59",
+      "ggPeriod": {
+        "start": "2027-02-03T13:00",
+        "end": "2027-02-23T15:59"
+      },
+      "preview": true,
+      "source": "pickupgg",
+      "code": "",
+      "note": "",
+      "done": false,
+      "url": "https://pickupgg.com/game/zzz",
+      "pickupKind": "new",
+      "pickupKindSource": "pickupgg",
+      "id": "zzz-a67d492c4c8650a88c74"
+    },
+    {
+      "game": "zzz",
+      "title": "레미엘",
+      "type": "pickup",
+      "start": "2027-02-03T13:00",
+      "end": "2027-02-23T15:59",
+      "ggPeriod": {
+        "start": "2027-02-03T13:00",
+        "end": "2027-02-23T15:59"
+      },
+      "preview": true,
+      "source": "pickupgg",
+      "code": "",
+      "note": "",
+      "done": false,
+      "url": "https://pickupgg.com/game/zzz",
+      "pickupKind": "rerun",
+      "pickupKindSource": "pickupgg",
+      "id": "zzz-c41545ec44c9b7f7aa15"
     }
   ],
   "versions": {
