@@ -53,7 +53,7 @@ def get(url):
  p=Page();p.feed(raw.decode('utf-8','replace'));return p,raw.decode('utf-8','replace')
 def entry(kind,title,start,end,url,**kw):
  return dict(id='silver-'+hashlib.sha256((kind+'|'+title+'|'+start[:10]).encode()).hexdigest()[:20],game='silver',type=kind,title=title,start=start,end=end,url=url,source='silver-official',code='',note='',done=False,preview=False,**kw) if not kw else {**entry(kind,title,start,end,url),**kw}
-D=r'(\d{4})[./-](\d{1,2})[./-](\d{1,2})\s+(\d{1,2}):(\d{2})(?::\d{2})?'
+D=r'(\d{4})\s*[년./-]\s*(\d{1,2})\s*[월./-]\s*(\d{1,2})\s*일?\s+(\d{1,2}):(\d{2})(?::\d{2})?'
 def stamp(m): return dt.datetime(*map(int,m.groups())).isoformat(timespec='minutes')
 def parse_original(text,url):
  text=text.replace('\\~','~').replace('～','~'); lines=[re.sub(r'\s+',' ',x).strip() for x in text.splitlines() if x.strip()]; out=[]
@@ -102,7 +102,7 @@ def parse_original(text,url):
 
 CHANNEL='UC2_90rY9bL2-aAK1Ttox6Pw'
 ATOM={'a':'http://www.w3.org/2005/Atom','m':'http://search.yahoo.com/mrss/','yt':'http://www.youtube.com/xml/schemas/2015'}
-DATE=r'(\d{4})[./-](\d{1,2})[./-](\d{1,2})'
+DATE=r'(\d{4})\s*[년./-]\s*(\d{1,2})\s*[월./-]\s*(\d{1,2})\s*일?'
 BROADCAST=r'(?:특별\s*방송|프리뷰\s*방송|프리뷰\s*특별\s*방송)'
 def broadcast(title,text,url):
  if not re.search(BROADCAST+'|정식 출시 프리뷰',title):return []
@@ -260,6 +260,93 @@ def merge(prior,row):
   for k in ('start','end'):
    if len(row.get(k,''))==10 and prior.get(k,'')[:10]==row[k]: result[k]=prior[k]
  return result
+
+# The official detail API supplies the full article HTML, title, poster and date.
+# Only use verified Elementa hosts; no browser is launched on successful API reads.
+def official_image(src,url=BASE):
+ if not src:return ''
+ u=image_url(src,url)
+ host=urllib.parse.urlparse(u).hostname or ''
+ return u if host=='elementagames.com' or host.endswith('.elementagames.com') else ''
+
+class DetailHTML(Page):
+ def __init__(self):
+  super().__init__();self.images=[];self.context=''
+ def handle_starttag(self,t,attrs):
+  super().handle_starttag(t,attrs)
+  if t!='img' or self.skip:return
+  a=dict(attrs);src=official_image(a.get('data-src') or a.get('src') or '')
+  if not src:return
+  def dimension(k):
+   v=a.get(k,'')
+   return int(v) if re.fullmatch(r'[0-9]{1,5}',v or '') else 0
+  self.images.append(dict(src=src,label=' '.join((a.get('alt',''),a.get('title',''))),context=self.context,w=dimension('width'),h=dimension('height')))
+  self.context=''
+ def handle_data(self,data):
+  super().handle_data(data)
+  if not self.skip and re.search(r'[「【\[]',data) and not re.search(r'이벤트 기간|오픈 기간',data):
+   self.context=data.strip()[:100]
+
+def image_dimensions(im):
+ # Read only enough of the image to identify dimensions; chart OCR still owns
+ # complete downloads. Unknown sizes are never guessed.
+ if im.get('w') and im.get('h'):return im
+ try:
+  from PIL import ImageFile
+  req=urllib.request.Request(im['src'],headers={'User-Agent':'Gametracker public news reader'})
+  with urllib.request.urlopen(req,timeout=6) as r:
+   if not official_image(r.url):return im
+   parser=ImageFile.Parser()
+   for _ in range(8):
+    data=r.read(16384)
+    if not data:break
+    parser.feed(data)
+    if parser.image:
+     im.update(w=parser.image.width,h=parser.image.height);break
+ except (OSError,ValueError,ImportError):pass
+ return im
+
+def direct_detail(url,fetch=None):
+ import subprocess
+ detail_id=next(iter(discover(url)),'')
+ if not detail_id:raise ValueError('missing detail id')
+ api=urllib.parse.urljoin(BASE,'/server/index.php/home/news_detail')+'?'+urllib.parse.urlencode({'lang':'ko-kr','id':detail_id})
+ if fetch is None:
+  def fetch(u):
+   return subprocess.run(['curl','-fsS','--connect-timeout','5','--max-time','12','--max-filesize','2097152',u],capture_output=True,timeout=15,check=True).stdout
+ payload=json.loads(fetch(api));d=payload.get('data')
+ if payload.get('code')!=0 or not isinstance(d,dict) or str(d.get('id'))!=detail_id:raise ValueError('invalid detail response')
+ title=d.get('title','').strip();raw=d.get('content');day=d.get('publish_date','')
+ if not title or not isinstance(raw,str) or not raw.strip():raise ValueError('empty article')
+ dt.date.fromisoformat(day)
+ p=DetailHTML();p.feed(raw)
+ text=title+'\n'+day+'\n'+''.join(p.parts)
+ if not ''.join(p.parts).strip() and not p.images:raise ValueError('empty article content')
+ # Keep source order and context. No need to measure chart/preview images,
+ # which have their own OCR and verification path.
+ images=p.images[:50]
+ if images and not re.search(r'버전\s*일정표|특별\s*방송|프리뷰',title):
+  from concurrent.futures import ThreadPoolExecutor
+  with ThreadPoolExecutor(max_workers=min(4,len(images))) as pool:images=list(pool.map(image_dimensions,images))
+ return (url,text,raw,images),dict(title=title,date=day,thumbnail=official_image(d.get('banner_img') or d.get('cover') or ''))
+
+def detail_pages(urls,thumbnails,metadata):
+ from concurrent.futures import ThreadPoolExecutor
+ failed=[]
+ with ThreadPoolExecutor(max_workers=5) as pool:
+  futures=[pool.submit(direct_detail,u) for u in urls]
+  for url,future in zip(urls,futures):
+   try:
+    result,meta=future.result()
+    i=next(iter(discover(url)))
+    metadata[i]=meta
+    if meta['thumbnail']:thumbnails[i]=meta['thumbnail']
+    print('Silver detail API OK:',i,flush=True)
+    yield result
+   except Exception as exc:
+    print('Silver detail API unavailable; browser fallback:',url,type(exc).__name__,flush=True);failed.append(url)
+ if failed:
+  yield from rendered_pages(failed)
 
 def rendered_pages(urls):
  from playwright.sync_api import sync_playwright
@@ -769,28 +856,31 @@ def main():
   ordered=list(dict.fromkeys(ordered))[:25]; pending=[]
   for i in ordered:
    record=cache['details'].get(i,{})
-   if record.get('releaseChecked') and fresh(record) and isinstance(record.get('rows'),list) and (record.get('scopedTags') or not any(r.get('type')=='pickup' and r.get('preview') for r in record['rows'])):
+   if record.get('releaseChecked') and fresh(record) and isinstance(record.get('rows'),list) and (record.get('rows') or record.get('parserVersion')==2) and (record.get('scopedTags') or not any(r.get('type')=='pickup' and r.get('preview') for r in record['rows'])):
     hints.extend(record.get('hints',[]));apply_rows(record['rows']);print('Silver detail cache hit:',i,'rows=',len(record['rows']),flush=True)
    else:pending.append(BASE+'newsDetail?id='+i)
-  for url,text,raw,images in rendered_pages(pending) if pending else ():
+  metadata={}
+  for url,text,raw,images in detail_pages(pending,thumbnails,metadata) if pending else ():
    if time.monotonic()-started>245:
     print('Silver detail budget reached; retaining prior records');break
    rows=parse(text,url,raw,images)
    detail_id=next(iter(discover(url)), '')
    titles=[v.get('title','') for v in cache['cards'].values() if v.get('id')==detail_id]
+   meta=metadata.get(detail_id,{})
+   if meta.get('title') and meta['title'] not in titles:titles.insert(0,meta['title'])
    title=next((s for s in titles if vc.kind(s)),None) or vc.heading(text)
    vc.offer('silver',title,text,url,[i.get('src','') for i in images])
    update=bool(re.search(r'업데이트|패치\s*노트|점검', ' '.join(titles) or title or '')) and not any('이벤트 안내' in t for t in titles)
-   day=next((v['date'] for v in cache['cards'].values() if v.get('id')==detail_id and v.get('date')),None) or next((m[0] for m in re.finditer(r'20\d\d-\d\d-\d\d',text[:500])),None)
+   day=meta.get('date') or next((v['date'] for v in cache['cards'].values() if v.get('id')==detail_id and v.get('date')),None) or next((m[0] for m in re.finditer(r'20\d\d-\d\d-\d\d',text[:500])),None)
    sections,extra_hints=notice_events(text,url,images,thumbnails.get(detail_id),update,day)
    hints.extend(extra_hints)
-   if update or len(list(sc.sections(text)))>1:
+   if update or len({sc.norm(r['title']) for r in sections})>1:
     rows=[r for r in rows if r['type']!='event']+sections
    else:
     rows.extend(r for r in sections if not any(x['id']==r['id'] for x in rows))
    rows=[r for r in rows if r['type']!='event' or not re.search('스토리|중대사건|개인의뢰|퀘스트',sc.norm(r['title']))]
    schedule_rows=[r for r in rows if r['type'] in ('pickup','event') and not r.get('preview')]
-   if not update and len(schedule_rows)==1 and thumbnails.get(detail_id) and len(list(sc.sections(text)))<=1:
+   if not update and len(schedule_rows)==1 and thumbnails.get(detail_id) and len({sc.norm(r['title']) for r in sections})<=1:
     original=schedule_rows[0]; rows=[card_banner(r,thumbnails[detail_id],url) if r is original else r for r in rows]
    extra=official_broadcast_rows(text,url,raw)
    rows.extend(r for r in extra if not any(x["id"]==r["id"] for x in rows))
@@ -804,17 +894,18 @@ def main():
     if not any(r.get('chartPending') for r in rows):print('::warning::Silver image OCR review required: no limited events',url)
    if images and (rows or re.search('버전 일정표|특별 방송',text)):
     print('Silver article image candidates:',url, json.dumps(images,ensure_ascii=False)[:1800],flush=True)
-   print('Silver browser detail:',url,'parsed=',len(rows),flush=True)
+   print('Silver detail:',url,'parsed=',len(rows),flush=True)
    apply_rows(rows)
    # Empty results may be cached only when the article title was verified
    # from its own list card and appears as a full line in the loaded article.
    known_titles={v.get('title') for v in cache['cards'].values() if v.get('id')==detail_id and fresh(v)}
-   verified_title=bool(known_titles & {line.strip() for line in text.splitlines() if line.strip()}) and len(text)>500
+   verified_title=bool(meta) or (bool(known_titles & {line.strip() for line in text.splitlines() if line.strip()}) and len(text)>500)
    known_chart=chart and any(r.get('chartPending') for r in rows) and not any(v.get('review') and any(r in rows for r in v['rows']) for v in cache['ocr'].values())
-   if detail_id and ((rows or verified_title or extra_hints) and not chart or known_chart):
-    cache['details'][detail_id]={'checked':time.time(),'rows':rows,'hints':extra_hints,'scopedTags':True,'releaseChecked':True}
+   expected_period=bool(re.search(r'기간 한정 공연|이벤트 안내', ' '.join(titles)) and re.search(r'\[(?:오픈|이벤트)\s*기간\]',text) and '~' in st.normal(text))
+   if detail_id and ((rows or extra_hints or (verified_title and not expected_period)) and not chart or known_chart):
+    cache['details'][detail_id]={'checked':time.time(),'rows':rows,'hints':extra_hints,'scopedTags':True,'releaseChecked':True,'parserVersion':2}
  except Exception as exc:
-  print('Silver browser detail unavailable:',str(exc).splitlines()[0][:200]);errors+=1
+  print('Silver detail collection unavailable:',str(exc).splitlines()[0][:200]);errors+=1
  sc.enrich(events.values(),hints)
  print('Silver pending chart events:',[(e['title'],e['start']) for e in events.values() if e.get('chartPending')])
  stage('details')
@@ -918,7 +1009,16 @@ def test():
  preview={'type':'pickup','title':'분젠','preview':True,'image':PUBLIC_BANNERS+'v10-pickup-3.jpg','imageSource':CHART_URL}
  apply_intro_images([formal,preview],{'entries':{}})
  assert formal['imageKind']=='official-card' and not preview.get('image')
- print('Silver v1.19 parser, preview, broadcast, image and merge fixtures OK')
+ kr='「테스트 가이드」 이벤트 안내\n「테스트 가이드」: 퀘스트 완료 시 보상 획득\n◇ [오픈 기간]\n◆ 2026년 12월 31일 04:00:00 (KST) ~ 2027년 1월 14일 03:59:59 (KST)\n◇ [참가 조건]\n◆ [어젠다] 기능 해제\n◇ [이벤트 안내]\n◆ 기간 중 퀘스트 완료 시 보상'
+ assert (parse(kr,BASE)[0]['start'],parse(kr,BASE)[0]['end'])==('2026-12-31T04:00','2027-01-14T03:59')
+ assert len(list(sc.sections(kr)))==1
+ rr,_=notice_events(kr,BASE,[],'https://s.elementagames.com/cover.jpg',False,'2026-12-31')
+ assert len(rr)==1 and rr[0]['imageKind']=='official-card'
+ assert parse(kr.replace('KST','서버 시간'),BASE)[0]['end']=='2027-01-14'
+ fixture={'code':0,'data':{'id':'123','title':'「테스트 가이드」 이벤트 안내','publish_date':'2026-12-31','content':'<p>이벤트 본문</p><p><img src="https://s.elementagames.com/a.jpg" width="640" height="360"></p>','banner_img':'https://s.elementagames.com/cover.jpg'}}
+ r,meta=direct_detail(BASE+'newsDetail?id=123',lambda _:json.dumps(fixture).encode())
+ assert '이벤트 본문' in r[1] and r[3][0]['w']==640 and meta['thumbnail'].endswith('cover.jpg')
+ print('Silver v1.22 parser, preview, broadcast, API detail and merge fixtures OK')
 if __name__=='__main__':
  if '--test' in sys.argv:test()
  else:

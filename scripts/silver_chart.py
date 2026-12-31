@@ -151,7 +151,13 @@ def sections(text):
     for line in text.splitlines():
         line=line.strip()
         m=heading.match(line)
-        if m and norm(m[1]) not in ('이벤트기간','오픈기간','참여방법','이벤트내용','이벤트보상','주의사항','이벤트규칙'):
+        # These are subsections inside an event, not separate named events.
+        generic=('이벤트기간','오픈기간','참여방법','참가방법','이벤트내용','이벤트보상','주의사항','이벤트규칙','이벤트안내','참가조건','참여조건','보상안내','보상','상세내용')
+        tail=m[2].strip() if m else ''
+        candidate=bool(m and norm(m[1]) not in generic and
+                       (not tail or '이벤트' in tail or re.match(r'^[◆◇✦●※\d.\s-]*이벤트',line)))
+        # A repeated title in the intro (e.g. "「이름」: 퀘스트 완료") is body text.
+        if candidate and not (section and norm(section[0])==norm(m[1])):
             if section and ('이벤트' in section[1] or any('이벤트기간' in norm(t) for t in section[2:])):yield section
             section=None
             if '이벤트 기간' not in line and '공연' not in line:
