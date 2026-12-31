@@ -12,7 +12,7 @@ from urllib.error import HTTPError, URLError
 from pathlib import Path
 import version_calendar as vc
 
-CHANNEL_IDS = {'cza':'UCniAsoSWiHsfeCJNJPZ0Jzg','zzz':'UCmry1hfaRHI_iTfxUMhC8mA','endfield':'UCIf9gYpmmIJV7flBhUhuqYQ','ww':'UCKuq0c-RXYaulECSuu5hFug','nte':'UC0042GfGERAl0AzXR0j8TPA','silver':'UC2_90rY9bL2-aAK1Ttox6Pw','azur':'UC-oeDuoqDPpQ_OmgVP2Rh2Q'}
+CHANNEL_IDS = {'cza':'UCniAsoSWiHsfeCJNJPZ0Jzg','zzz':'UCmry1hfaRHI_iTfxUMhC8mA','endfield':'UCIf9gYpmmIJV7flBhUhuqYQ','ww':'UCKuq0c-RXYaulECSuu5hFug','nte':'UC0042GfGERAl0AzXR0j8TPA','silver':'UC2_90rY9bL2-aAK1Ttox6Pw','azur':'UC-oeDuoqDPpQ_OmgVP2Rh2Q','nikke':'UCzoVPjV8FF2om0Zj3XRPwVw'}
 API='https://www.googleapis.com/youtube/v3/'
 CACHE=Path('.youtube-cache/channels.json')
 LEGACY=Path('data/videos.json')
@@ -111,6 +111,14 @@ def schedules(game,item):
     sn=item.get('snippet',{});vid=item.get('id','');title=sn.get('title','');desc=sn.get('description','')
     if not VID.fullmatch(vid) or sn.get('channelId')!=CHANNEL_IDS[game] or item.get('status',{}).get('privacyStatus')!='public':return []
     url='https://www.youtube.com/watch?v='+vid;stamp=published(sn)
+    if game=='nikke':
+        from collect_nikke import PREVIEW, SKIP_BROADCAST
+        if not PREVIEW.search(title) or SKIP_BROADCAST.search(title):return []
+        live=item.get('liveStreamingDetails') or {}
+        start=live.get('scheduledStartTime') or live.get('actualStartTime')
+        if not start:return []
+        when=dt.datetime.fromisoformat(start.replace('Z','+00:00')).astimezone(KST).strftime('%Y-%m-%dT%H:%M')
+        return [dict(id='nikke-'+hashlib.sha1(('broadcast:'+vid).encode()).hexdigest()[:20],game='nikke',type='broadcast',title=title,start=when,end='',url=url,source='official-youtube',confirmedPreview=True,done=False,preview=False,**({'airedAt':live['actualStartTime']} if live.get('actualStartTime') else {}))]
     if game=='cza':
         import collect_cza as c
         live=item.get('liveStreamingDetails') or {}
@@ -388,7 +396,7 @@ def main():
 # consume the original rows, not these display-only merged rows.
 NOTICE_HOSTS={'nte':'nte.perfectworld.com','silver':'silverpalace.elementagames.com',
               'azur':'azurpromilia.nexon.com','ww':'game.naver.com',
-              'endfield':'endfield.gryphline.com','zzz':'zenless.hoyoverse.com','cza':'page.onstove.com'}
+              'endfield':'endfield.gryphline.com','zzz':'zenless.hoyoverse.com','cza':'page.onstove.com','nikke':'game.naver.com'}
 PREVIEW_NAME=re.compile(r'특별\s*(?:생)?방송|프리뷰|미리\s*보기|예고\s*방송|생\s*방송')
 NOT_PREVIEW=re.compile(r'드롭스|총\s*정리|요약|종료|다시\s*보기|하이라이트|당첨|방송\s*정보|응원\s*이벤트')
 
@@ -483,7 +491,7 @@ def publish(dest):
     for game,record in previous.items():
         archive,schedule=fresh_rows(record,include_expiry=True)
         videos.extend(archive)
-        if game not in ('nte','silver','azur','ww','endfield','zzz','cza'):continue
+        if game not in ('nte','silver','azur','ww','endfield','zzz','cza','nikke'):continue
         path=dest/(game+'.json');payload=read(path,{})
         if not isinstance(payload.get('events'),list):continue
         events={r['id']:r for r in payload['events']}

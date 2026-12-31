@@ -100,6 +100,7 @@ def add_end_times(cards,responses,today):
         slug=path.removeprefix('/game/') if isinstance(path,str) else ''
         if slug in ('arknightsendfield','arknights-endfield'):slug='endfield'
         if slug in ('cza','chaos-zero-nightmare','chaoszeronightmare'):slug='czn'
+        if slug in ('goddessofvictorynikke','goddess-of-victory-nikke'):slug='nikke'
         return slug
     periods={}
     current=today.isoformat()
@@ -195,6 +196,7 @@ def parse(rows,games,today):
              len(attrs)>1 and re.sub(r'[: ]','',str(attrs[1])) in ('명일방주엔드필드','엔드필드','ArknightsEndfield')):
             g='endfield'
         if not g and 'cza' in games and (path in ('/game/cza','/game/czn','/game/chaos-zero-nightmare','/game/chaoszeronightmare') or len(attrs)>1 and re.sub(r'[:\s-]','',str(attrs[1])).casefold() in ('카오스제로나이트메어','카제나','chaoszeronightmare','czn')):g='cza'
+        if not g and 'nikke' in games and (path in ('/game/goddessofvictorynikke','/game/goddess-of-victory-nikke') or len(attrs)>1 and re.sub(r'[:\s-]','',str(attrs[1])).casefold() in ('승리의여신니케','니케','nikke','goddessofvictorynikke')):g='nikke'
         if not g or not name or guess:continue
         d=day(text,today)
         if not d:continue

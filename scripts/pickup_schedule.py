@@ -13,7 +13,7 @@ from zoneinfo import ZoneInfo
 import pickup_kind as tags
 
 KST = ZoneInfo('Asia/Seoul')
-GAMES = {'cza':'czn','zzz':'zzz','endfield':'endfield','ww':'wuwa','nte':'nte','silver':'silverpalace','azur':'azurpromilia'}
+GAMES = {'nikke':'nikke','cza':'czn','zzz':'zzz','endfield':'endfield','ww':'wuwa','nte':'nte','silver':'silverpalace','azur':'azurpromilia'}
 STATE = Path('data/pickup-schedule-state.json')
 TICK = '33 15-21 * * *'
 KINDS = {'new':'new','신규':'new','픽업':'new','rerun':'rerun','복각':'rerun'}
@@ -95,6 +95,39 @@ def endfield_due(rows,now,state):
         if (when-dt.timedelta(hours=7)).date()==day:signals.append(when)
     if signals and now-max(signals)>=dt.timedelta(hours=3):return key
 
+def nikke_due(doc, rows, now, state, entry):
+    if 'nikke' not in state['ready']:return None
+    since=dt.datetime.fromisoformat(state['ready']['nikke'])
+    broadcasts=[]
+    for r in rows:
+        if r.get('type')!='broadcast' or not r.get('confirmedPreview'):continue
+        try:
+            start=dt.datetime.fromisoformat(r.get('airedAt') or r['start'])
+            start=start.astimezone(KST) if start.tzinfo else start.replace(tzinfo=KST)
+        except (ValueError,KeyError,TypeError):continue
+        if start<=now:broadcasts.append(start)
+    def available(key):
+        item=state['attempts'].get(key,{})
+        return not item.get('ok') and item.get('count',0)<2 and (not item or now-dt.datetime.fromisoformat(item['at'])>=dt.timedelta(hours=2))
+    if now.hour<7:
+        for start in sorted(broadcasts,reverse=True):
+            key='nikke|broadcast|'+start.date().isoformat()
+            if start>since and (now.date()-start.date()).days==1 and now-start>=dt.timedelta(hours=3) and available(key):return key
+    # New advance notice with actual pickup sections, only on the existing
+    # hourly/full collector, never a new schedule or a per-hour external poll.
+    if entry not in ('cloudflare-due-backup','nikke-notice-schedule'):return None
+    for item in sorted(doc.get('updateNotices',[]),key=lambda x:x['posted'],reverse=True):
+        posted=dt.datetime.fromisoformat(item['posted'])
+        if posted.tzinfo is None:posted=posted.replace(tzinfo=KST)
+        update=dt.datetime.fromisoformat(item['update']).replace(tzinfo=KST)
+        if not (since<posted<=now and now<=update+dt.timedelta(days=1)):continue
+        # If a broadcast already introduced this update, the ordinary
+        # midnight round owns the query instead of consuming a second budget.
+        if any(posted-dt.timedelta(days=7)<=b<=update for b in broadcasts):continue
+        key='nikke|notice|'+item['id']
+        if available(key):return key
+    return None
+
 def due(game,rows,now,state):
     if game=='endfield':return endfield_due(rows,now,state)
     if game=='cza':
@@ -145,6 +178,7 @@ def automatic_entry(env):
     # Native GitHub cron can be delayed or dropped. Existing Cloudflare hourly
     # dispatches are a backup clock only, not a new pickup polling cadence.
     if env.get('GITHUB_EVENT_NAME')=='schedule' and env.get('GT_CRON')==TICK:return 'github-schedule'
+    if env.get('GITHUB_EVENT_NAME')=='schedule' and env.get('GT_CRON') in ('23 0,6,12,18 * * *','23 1-5,7-11,13-17,19-23 * * *'):return 'nikke-notice-schedule'
     if env.get('GITHUB_EVENT_NAME')=='workflow_dispatch':
         if env.get('GT_TASK')=='pickup_tick':return 'eligible-manual-tick'
         if env.get('GT_TASK') in ('cf_hour','cf_full'):return 'cloudflare-due-backup'
@@ -152,7 +186,7 @@ def automatic_entry(env):
 
 
 def eligible_targets(docs,state,now,env):
-    if not (safe_run(env) and automatic_entry(env) and env.get('GT_AUTO')=='true' and env.get('GT_PAGE_ALLOWED')=='true' and now.hour<7):return {}
+    if not (safe_run(env) and automatic_entry(env) and env.get('GT_AUTO')=='true' and env.get('GT_PAGE_ALLOWED')=='true'):return {}
     import collect_videos as videos
     cache=videos.cache_read()
     targets={}
@@ -162,7 +196,9 @@ def eligible_targets(docs,state,now,env):
             p=Path('data/endfield-preview.json')
             post=json.loads(p.read_text()).get('post') if p.exists() else None
             if post:extra.append(dict(type='broadcast',game=g,source='endfield-official',confirmedPreview=True,start=post['at']))
-        key=due(g,doc['events']+extra,now,state)
+        if g=='nikke':key=nikke_due(doc,doc['events']+extra,now,state,automatic_entry(env))
+        elif now.hour<7 and automatic_entry(env)!='nikke-notice-schedule':key=due(g,doc['events']+extra,now,state)
+        else:continue
         print('Pickup check',g,now.isoformat(),key or 'not due')
         if key:targets[g]=key
     return targets
@@ -264,6 +300,18 @@ def batch(state,docs,targets,now,commit,request):
                  and (not e.get('end') or e['end'][:10]>=now.date().isoformat())
                  and not tags.gg_dates(e).get('end')]
         incomplete_planned=[e for e in docs[game]['events'] if e.get('type')=='pickup' and e.get('preview') and e.get('start','')[:10]>now.date().isoformat() and tags.gg_dates(e).get('start') and not tags.gg_dates(e).get('end')]
+        if game=='nikke' and key.startswith('nikke|notice|'):
+            signal=next((n for n in docs[game].get('updateNotices',[]) if key=='nikke|notice|'+n['id']),{})
+            expected={tags.identity(dict(game=game,title=n)) for n in signal.get('pickups',[])}
+            observed={tags.identity(e) for e in docs[game]['events'] if e.get('type')=='pickup' and e.get('end','')[:10]>=now.date().isoformat() and tags.gg_dates(e).get('start') and tags.gg_dates(e).get('end')}
+            if expected-observed:
+                state['attempts'][key]['partial']=True
+                print('::warning::NIKKE advance notice pickup period not fully confirmed',len(expected-observed))
+                continue
+        if game=='nikke' and key.startswith('nikke|broadcast|') and not any(e.get('type')=='pickup' and e.get('start','')[:10]>now.date().isoformat() and tags.gg_dates(e).get('start') and tags.gg_dates(e).get('end') for e in docs[game]['events']):
+            state['attempts'][key]['partial']=True
+            print('::warning::NIKKE post-broadcast planned pickups not yet confirmed')
+            continue
         if (missing or incomplete_planned) and game in valid:
             state['attempts'][key]['partial']=True
             print('::warning::Pickup schedule incomplete',game,'missing running ends',len(missing),'missing planned ends',len(incomplete_planned))
@@ -318,7 +366,7 @@ def review(state,docs,summary,today):
     import html
     def safe(s):return html.escape(str(s)).replace('|','&#124;').replace('\n',' ').replace('\r',' ')
     def period(d):return ' ~ '.join((d.get(k) or '—').replace('T',' ') for k in ('start','end'))
-    names={'cza':'카오스 제로 나이트메어','zzz':'젠레스 존 제로','ww':'명조','nte':'이환','silver':'실버 팰리스','azur':'아주르 프로밀리아','endfield':'엔드필드'}
+    names={'nikke':'승리의 여신: 니케','cza':'카오스 제로 나이트메어','zzz':'젠레스 존 제로','ww':'명조','nte':'이환','silver':'실버 팰리스','azur':'아주르 프로밀리아','endfield':'엔드필드'}
     before=state.get('periodConflicts',{})
     pending={}
     rows=[]

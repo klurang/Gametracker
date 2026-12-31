@@ -11,11 +11,11 @@ from zoneinfo import ZoneInfo
 
 STATUS = Path('data/collection-status.json')
 DELAYS = (15, 15, 30, 60, 120)
-FEEDS = ('nte', 'silver', 'azur', 'ww', 'endfield', 'zzz', 'cza', 'codes', 'news')
+FEEDS = ('nte', 'silver', 'azur', 'ww', 'endfield', 'zzz', 'cza', 'nikke', 'codes', 'news')
 AUX = {'uploads':'import_pickup_uploads', 'pickup':'collect_pickup_banners',
        'preview':'collect_azur_preview', 'banners':'collect_nte_banners',
        'x':'collect_nte_official_x'}
-HOURLY = {'nte','silver','azur','ww','endfield','zzz','cza','videos',*AUX}
+HOURLY = {'nte','silver','azur','ww','endfield','zzz','cza','nikke','videos',*AUX}
 FULL = HOURLY | {'codes','news'}
 UTC = dt.timezone.utc
 
@@ -153,7 +153,7 @@ def video_guard():
     doc=load()
     archive=cache_read()
     prior=doc['collectors'].get('videos',{}).get('lastSuccess')
-    if prior and not (set(CHANNEL_IDS)-({'endfield'} if not Path('data/endfield-youtube-ready').exists() else set())-({'ww'} if not Path('data/ww-youtube-ready').exists() else set())-({'zzz'} if not Path('data/zzz-youtube-ready').exists() else set())-({'cza'} if not Path('data/cza-youtube-ready').exists() else set())).issubset(archive):
+    if prior and not (set(CHANNEL_IDS)-({'endfield'} if not Path('data/endfield-youtube-ready').exists() else set())-({'ww'} if not Path('data/ww-youtube-ready').exists() else set())-({'zzz'} if not Path('data/zzz-youtube-ready').exists() else set())-({'cza'} if not Path('data/cza-youtube-ready').exists() else set())-({'nikke'} if not Path('data/nikke-youtube-ready').exists() else set())).issubset(archive):
         raise SystemExit('::error::Incomplete YouTube cache. Keeping live site until videos recover.')
 
 def compare():

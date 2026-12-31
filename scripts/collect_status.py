@@ -14,7 +14,7 @@ from zoneinfo import ZoneInfo
 
 STATUS = Path('data/collection-status.json')
 STATUS_LOCK = Lock()
-TARGETS = {'cza': ('collect_cza.py', 220), 'zzz': ('collect_zzz.py', 240), 'endfield': ('collect_endfield.py', 180), 'ww': ('collect_ww.py', 340), 'nte': ('collect_nte.py', 720), 'silver': ('collect_silver.py', 330), 'azur': ('collect_azur.py', 180), 'codes': ('collect_codes.py', 240), 'news': ('collect_news.py', 720), 'videos': ('collect_videos.py', 540)}
+TARGETS = {'nikke': ('collect_nikke.py', 100), 'cza': ('collect_cza.py', 220), 'zzz': ('collect_zzz.py', 240), 'endfield': ('collect_endfield.py', 180), 'ww': ('collect_ww.py', 340), 'nte': ('collect_nte.py', 720), 'silver': ('collect_silver.py', 330), 'azur': ('collect_azur.py', 180), 'codes': ('collect_codes.py', 240), 'news': ('collect_news.py', 720), 'videos': ('collect_videos.py', 540)}
 
 def now():
     return dt.datetime.now(dt.timezone.utc).isoformat()
@@ -48,6 +48,8 @@ def classify(key, rc, output, valid):
     if key == 'nte':
         if not re.search(r'^Parsed [1-9]\d* entries', output, re.M): return 'error'
         if re.search(r"YouTube unavailable:|NTE (?:index|article|official feed) unavailable|NEVERLESS unavailable|'failed': [1-9]",output):return 'partial'
+    elif key=='nikke':
+        if not re.search(r'NIKKE notices [1-9]',output):return 'error'
     elif key=='cza':
         if not re.search(r'CZA notices [1-9]',output):return 'error'
         if 'CZA Inven unavailable' in output:return 'partial'

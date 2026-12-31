@@ -238,7 +238,7 @@ def allowed_upload_hosts(game, root=ROOT):
     config_path=root/"data"/CONFIG.name
     config=read_json(config_path) if config_path.exists() else {}
     cfg=config.get("games",{}).get(game,{})
-    return {"pbs.twimg.com", *cfg.get("site_hosts",[]), *cfg.get("image_hosts",[])}
+    return {"pbs.twimg.com", *cfg.get("site_hosts",[]), *cfg.get("image_hosts",[]), *({"nng-phinf.pstatic.net", "game.naver.com"} if game=="nikke" else set())}
 
 def import_upload(index, path, root=ROOT):
     game, name, mode, digest = parse_upload_name(path.name, index)
