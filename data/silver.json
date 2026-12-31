@@ -2,7 +2,7 @@
   "schema": 1,
   "game": "silver",
   "mode": "automatic-partial",
-  "verified": "2026-12-31T17:39:33.642013+09:00",
+  "verified": "2026-12-31T18:42:11.655735+09:00",
   "events": [
     {
       "id": "silver-1057b025ac1ca3dde551",
@@ -150,6 +150,34 @@
       "imageKind": "official-card",
       "taskEligible": false,
       "seasonPass": true
+    },
+    {
+      "id": "silver-774920daa20ccceb27fb",
+      "game": "silver",
+      "type": "event",
+      "title": "가벼운 여행 가이드",
+      "start": "2026-12-31",
+      "end": "2027-01-14",
+      "url": "https://silverpalace.elementagames.com/ko-kr/newsDetail?id=414",
+      "source": "silver-official",
+      "code": "",
+      "note": "시간대 확인 필요 · 원문 2026-12-31 04:00 (서버 시간) ~ 2027-01-14 03:59 (서버 시간)",
+      "done": false,
+      "preview": false,
+      "image": "https://klurang.github.io/Gametracker/data/silver-banners/event-x-9047d16b6d20cd48c7bbef74.webp",
+      "imageSource": "https://x.com/SilverPalace_KO/status/2138122908115382536",
+      "imageKind": "official-card",
+      "eventXArt": {
+        "file": "event-x-9047d16b6d20cd48c7bbef74.webp",
+        "source": "https://x.com/SilverPalace_KO/status/2138122908115382536",
+        "width": 1920,
+        "height": 1080,
+        "website": {
+          "image": "https://s.elementagames.com/official/image/20261230/194b704384174bba93c7711bd60abb30.jpg",
+          "imageKind": "official-card",
+          "imageSource": "https://silverpalace.elementagames.com/ko-kr/newsDetail?id=414"
+        }
+      }
     }
   ]
 }

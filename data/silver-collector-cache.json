@@ -63,27 +63,71 @@
     }
   },
   "details": {
-    "450": {
-      "checked": 1798706359.6046154,
+    "27": {
+      "checked": 1798710130.9991322,
       "rows": [],
       "hints": [],
       "scopedTags": true,
-      "releaseChecked": true
+      "releaseChecked": true,
+      "parserVersion": 2
     },
-    "27": {
-      "checked": 1798699184.7102742,
+    "230": {
+      "checked": 1798710130.660987,
       "rows": [],
-      "hints": [
+      "hints": [],
+      "scopedTags": true,
+      "releaseChecked": true,
+      "parserVersion": 2
+    },
+    "270": {
+      "checked": 1798710130.6598341,
+      "rows": [],
+      "hints": [],
+      "scopedTags": true,
+      "releaseChecked": true,
+      "parserVersion": 2
+    },
+    "294": {
+      "checked": 1798710130.659394,
+      "rows": [],
+      "hints": [],
+      "scopedTags": true,
+      "releaseChecked": true,
+      "parserVersion": 2
+    },
+    "414": {
+      "checked": 1798710130.6588895,
+      "rows": [
         {
-          "name": "동일률 테스트",
-          "image": "https://s.elementagames.com/official/image/20260109/867ef60c255fb11907ddd0ed83ebe3a1.jpg",
-          "url": "https://silverpalace.elementagames.com/ko-kr/newsDetail?id=27",
-          "kind": "official-card",
-          "day": "2026-01-09"
+          "id": "silver-774920daa20ccceb27fb",
+          "game": "silver",
+          "type": "event",
+          "title": "가벼운 여행 가이드",
+          "start": "2026-12-31",
+          "end": "2027-01-14",
+          "url": "https://silverpalace.elementagames.com/ko-kr/newsDetail?id=414",
+          "source": "silver-official",
+          "code": "",
+          "note": "시간대 확인 필요 · 원문 2026-12-31 04:00 (서버 시간) ~ 2027-01-14 03:59 (서버 시간)",
+          "done": false,
+          "preview": false,
+          "image": "https://s.elementagames.com/official/image/20261230/194b704384174bba93c7711bd60abb30.jpg",
+          "imageSource": "https://silverpalace.elementagames.com/ko-kr/newsDetail?id=414",
+          "imageKind": "official-card"
         }
       ],
+      "hints": [],
       "scopedTags": true,
-      "releaseChecked": true
+      "releaseChecked": true,
+      "parserVersion": 2
+    },
+    "450": {
+      "checked": 1798710130.6536305,
+      "rows": [],
+      "hints": [],
+      "scopedTags": true,
+      "releaseChecked": true,
+      "parserVersion": 2
     },
     "258": {
       "checked": 1798699166.1398995,
@@ -106,13 +150,6 @@
           "imageKind": "official-card"
         }
       ],
-      "hints": [],
-      "scopedTags": true,
-      "releaseChecked": true
-    },
-    "270": {
-      "checked": 1798699164.5095434,
-      "rows": [],
       "hints": [],
       "scopedTags": true,
       "releaseChecked": true
@@ -140,13 +177,6 @@
           "imageKind": "official-card"
         }
       ],
-      "hints": [],
-      "scopedTags": true,
-      "releaseChecked": true
-    },
-    "294": {
-      "checked": 1798699161.4871225,
-      "rows": [],
       "hints": [],
       "scopedTags": true,
       "releaseChecked": true
@@ -195,13 +225,6 @@
           "preview": false
         }
       ],
-      "hints": [],
-      "scopedTags": true,
-      "releaseChecked": true
-    },
-    "414": {
-      "checked": 1798691947.081626,
-      "rows": [],
       "hints": [],
       "scopedTags": true,
       "releaseChecked": true
