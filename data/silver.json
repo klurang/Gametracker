@@ -2,7 +2,7 @@
   "schema": 1,
   "game": "silver",
   "mode": "automatic-partial",
-  "verified": "2026-12-31T18:42:11.655735+09:00",
+  "verified": "2026-12-31T18:50:18.088458+09:00",
   "events": [
     {
       "id": "silver-1057b025ac1ca3dde551",
@@ -14,7 +14,7 @@
       "url": "https://silverpalace.elementagames.com/ko-kr/newsDetail?id=258",
       "source": "silver-official",
       "code": "",
-      "note": "시간대 확인 필요 · 원문 2027-01-04 11:59 (서버 시간)",
+      "note": "",
       "done": false,
       "preview": false,
       "pickupKind": "new",
@@ -28,7 +28,7 @@
       },
       "noticePeriod": {
         "start": "2026-12-14T12:00",
-        "end": "2027-01-04"
+        "end": "2027-01-04T12:59"
       }
     },
     {
@@ -138,11 +138,11 @@
       "type": "event",
       "title": "탐정의 지령",
       "start": "2026-12-14T12:00",
-      "end": "2027-02-17",
+      "end": "2027-02-17T04:59",
       "url": "https://silverpalace.elementagames.com/ko-kr/newsDetail?id=282",
       "source": "silver-official",
       "code": "",
-      "note": "시간대 확인 필요 · 원문 2027-02-17 03:59 (서버 시간)",
+      "note": "",
       "done": false,
       "preview": false,
       "image": "https://s.elementagames.com/official/image/20261209/fdc8537b38c6430a869fce749747f327.jpg",
@@ -156,12 +156,12 @@
       "game": "silver",
       "type": "event",
       "title": "가벼운 여행 가이드",
-      "start": "2026-12-31",
-      "end": "2027-01-14",
+      "start": "2026-12-31T05:00",
+      "end": "2027-01-14T04:59",
       "url": "https://silverpalace.elementagames.com/ko-kr/newsDetail?id=414",
       "source": "silver-official",
       "code": "",
-      "note": "시간대 확인 필요 · 원문 2026-12-31 04:00 (서버 시간) ~ 2027-01-14 03:59 (서버 시간)",
+      "note": "",
       "done": false,
       "preview": false,
       "image": "https://klurang.github.io/Gametracker/data/silver-banners/event-x-9047d16b6d20cd48c7bbef74.webp",
