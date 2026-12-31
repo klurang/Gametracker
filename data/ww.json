@@ -266,9 +266,9 @@
       "done": false,
       "fromPatch": false,
       "patchVersion": "4.0",
-      "image": "./data/ww-banners/event-preview-9c4a88f3a5f47071666b.webp",
-      "imageKind": "lounge-event-preview",
-      "imageSource": "https://game.naver.com/lounge/WutheringWaves/board/detail/8602997"
+      "image": "./data/ww-banners/event-71af26f0e9ec790c918d.webp",
+      "imageKind": "official-event",
+      "imageSource": "https://x.com/WW_KR_Official/status/2138183320811057275"
     },
     {
       "game": "ww",
