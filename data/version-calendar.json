@@ -74,6 +74,23 @@
           "code": ""
         },
         "link": "fallback"
+      },
+      "1.1": {
+        "row": {
+          "game": "azur",
+          "type": "update",
+          "title": "1.1 버전 「미래로 부는 바람」",
+          "start": "2027-01-05",
+          "end": "",
+          "url": "https://www.youtube.com/watch?v=KXHcbAUgpOk",
+          "id": "azur-ad5e87c3ab6636c7f05b",
+          "preview": true,
+          "source": "azur-official",
+          "done": false,
+          "note": "",
+          "code": ""
+        },
+        "link": "preview"
       }
     },
     "ww": {
