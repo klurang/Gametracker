@@ -23,6 +23,7 @@ PREVIEW=re.compile(r'(?:특별|프리뷰|예고)\s*(?:생)?방송')
 SKIP_BROADCAST=re.compile(r'교환 코드|요약|총정리|당첨|다시 보기|보상|D-DAY|D-\d',re.I)
 PICK=re.compile(r'Pick\s*Up\s*모집(?:\s*기간)?\s*안내',re.I)
 EXCLUDE=re.compile(r'코스튬|패스|스텝업|특별 모집|캐시 상점|\bpass\b|출석|로그인|\bLogin\b|복귀|충전|유료|STEP\s*UP|아카이브|스토리 라인|생일|상시|영구|웹\s*이벤트|커뮤니티|드롭스',re.I)
+REPEAT_EVENT=re.compile(r'시뮬레이션\s*룸\s*[-–—:：]?\s*오버클럭',re.I)
 DATE=r'(?:(20\d\d)\s*[년/.-]\s*)?(\d{1,2})\s*(?:월|[/.-])\s*(\d{1,2})\s*일?\s*(?:\([월화수목금토일]\))?'
 CLOCK=r'(\d{1,2}):(\d{2})(?::\d{2})?'
 def clean(s):return re.sub(r'\s+',' ',html.unescape(str(s)).replace('\u200b','').replace('’',"'")).strip()
@@ -133,7 +134,7 @@ def update(post):
         if re.search(r'(?:풀 보이스 )?스토리 이벤트\s*:',head):
             main=head.split(':',1)[1].strip();title=main
         elif re.search(r'미니 게임\s*:',head):title=head.split(':',1)[1].strip()
-        elif EXCLUDE.search(head) or re.search(r'니케 임시 합류|스토리 이벤트 Part|챌린지 스테이지|애니메이션',head):continue
+        elif EXCLUDE.search(head) or REPEAT_EVENT.search(head) or re.search(r'니케 임시 합류|스토리 이벤트 Part|챌린지 스테이지|애니메이션',head):continue
         else:title=head
         # Multiple explicitly listed windows, but do not treat nested STORY
         # I/II windows as separate events. Limit to dated event sections.
@@ -225,7 +226,7 @@ def run(today=None,fetch=listing,search=request):
         raw=list(pool.map(lambda x:fetch(*x),[(48,15),(56,30),(11,25)]))
     posts=[[p for a in batch if (p:=source(a))] for batch in raw]
     if not posts[0] or not posts[1]:raise RuntimeError('Missing official boards, retained previous data')
-    rows={e['id']:e for e in doc['events']}
+    rows={e['id']:e for e in doc['events'] if not (e['type']=='event' and REPEAT_EVENT.search(e['title']))}
     clock=[x for p in posts[0] if (x:=maintenance(p))]
     signals={}
     for p in reversed(posts[0]):
@@ -286,6 +287,9 @@ def test():
     d=dt.date(2026,12,31)
     assert period('2027/1/1(금) 00:00 ~ 1/22(금) 4:59',d)==('2027-01-01T00:00','2027-01-22T04:59')
     assert period('2026년 12월 31일(목) 점검 완료 후 ~ 2027년 1월 21일(목) 4:59:59',d,('2026-12-31T11:00','2026-12-31T18:00'))==('2026-12-31T18:00','2027-01-21T04:59')
+    assert REPEAT_EVENT.search('시뮬레이션 룸 - 오버클럭 모드(시즌 11)')
+    assert REPEAT_EVENT.search('시뮬레이션 룸 – 오버클럭 모드(시즌 12)')
+    assert not REPEAT_EVENT.search('신년 FULL BURST DAY 이벤트')
     assert not safe_image('https://nng-phinf.pstatic.net/a',1080,1920)
     from pickup_schedule import nikke_due
     state={'ready':{'nikke':'2027-01-01T00:00:00+09:00'},'attempts':{}}
