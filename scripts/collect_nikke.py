@@ -2,6 +2,7 @@
 import datetime as dt
 import hashlib
 import html
+import io
 import json
 import re
 import sys
@@ -17,6 +18,8 @@ from event_rules import mark_attendance
 KST=ZoneInfo('Asia/Seoul')
 ROOT=Path(__file__).resolve().parents[1]
 DATA=ROOT/'data/nikke.json'
+BANNERS=ROOT/'data/nikke-banners'
+MAX_ART_BYTES=20_000_000
 API='https://comm-api.game.naver.com/nng_main/'
 BOARD='https://game.naver.com/lounge/nikke/board/detail/'
 PREVIEW=re.compile(r'(?:특별|프리뷰|예고)\s*(?:생)?방송')
@@ -28,10 +31,52 @@ DATE=r'(?:(20\d\d)\s*[년/.-]\s*)?(\d{1,2})\s*(?:월|[/.-])\s*(\d{1,2})\s*일?\s
 CLOCK=r'(\d{1,2}):(\d{2})(?::\d{2})?'
 def clean(s):return re.sub(r'\s+',' ',html.unescape(str(s)).replace('\u200b','').replace('’',"'")).strip()
 def token(s):return re.sub(r'[^\w]','',clean(s).casefold()).replace('_','')
-def safe_image(src,w,h):
+def image_url(src):
     u=up.urlsplit(src or '')
-    if u.scheme!='https' or u.hostname!='nng-phinf.pstatic.net' or not w or not h or w<800 or abs(w/h-16/9)>0.04:return ''
+    if u.scheme!='https' or u.hostname!='nng-phinf.pstatic.net' or u.username or u.password:return ''
     return up.urlunsplit((u.scheme,u.netloc,u.path,'',''))
+def safe_image(src,w,h):
+    if not w or not h or w<800 or abs(w/h-16/9)>0.04:return ''
+    return image_url(src)
+def long_image(src,w,h):
+    if not w or not h or w<800 or h<2*w or w*h>40_000_000:return ''
+    return image_url(src)
+def crop_name(url):
+    return hashlib.sha256(('nikke-event-top-v1|'+url).encode()).hexdigest()[:20]+'.webp'
+def download_art(url):
+    req=ur.Request(url,headers={'Referer':'https://game.naver.com/','User-Agent':'Mozilla/5.0'})
+    with ur.urlopen(req,timeout=8) as response:
+        if not image_url(response.geturl()):raise ValueError('Unexpected image host')
+        return response.read(MAX_ART_BYTES+1)
+def crop_event_art(url,fetch=download_art):
+    # A cached official image never needs to be fetched again.
+    url=image_url(url)
+    if not url:return ''
+    path=BANNERS/crop_name(url)
+    if path.is_file():return './data/nikke-banners/'+path.name
+    from PIL import Image, ImageOps
+    payload=fetch(url)
+    if len(payload)>MAX_ART_BYTES:raise ValueError('Image too large')
+    with Image.open(io.BytesIO(payload)) as im:
+        if im.width*im.height>40_000_000:raise ValueError('Image too large')
+        im=ImageOps.exif_transpose(im)
+        if not long_image(url,im.width,im.height):return ''
+        # Keep the full width and upper 16:9 area, without OCR or stretching text.
+        height=round(im.width*9/16)
+        out=im.crop((0,0,im.width,height)).convert('RGB')
+        out.thumbnail((1920,1080),Image.Resampling.LANCZOS)
+        # Exact ratio after integer rounding; at most one pixel trimmed.
+        w=min(out.width//16,out.height//9)*16
+        h=w*9//16
+        if w<800:return ''
+        out=out.crop(((out.width-w)//2,0,(out.width-w)//2+w,h))
+        BANNERS.mkdir(parents=True,exist_ok=True)
+        tmp=path.with_suffix('.tmp')
+        try:
+            out.save(tmp,format='WEBP',quality=92)
+            tmp.replace(path)
+        finally:tmp.unlink(missing_ok=True)
+    return './data/nikke-banners/'+path.name
 def request(path,params):
     req=ur.Request(API+path+'?'+up.urlencode(params),headers={'Referer':'https://game.naver.com/','Origin':'https://game.naver.com','User-Agent':'Mozilla/5.0','Accept':'application/json'})
     with ur.urlopen(req,timeout=12) as response:
@@ -45,16 +90,20 @@ def source(item):
     if item.get('user',{}).get('userRoleCode')!='game_manager':return None
     if f.get('loungeId')!='nikke':return None
     doc=json.loads(f['contents'])['document']
-    parts=[];images=[]
+    parts=[];images=[];long_images=[];image_count=0
     for c in doc['components']:
         if c.get('@ctype')=='text':
             for p in c.get('value',[]):
                 x=clean(''.join(str(n.get('value','')) for n in p.get('nodes',[])))
                 if x:parts.append(x)
         elif c.get('@ctype')=='image':
-            url=safe_image(c.get('src'),c.get('originalWidth',0),c.get('originalHeight',0))
-            if url:images.append((clean(c.get('fileName','')),url))
-    return dict(id=f['feedId'],title=clean(f['title']),date=dt.datetime.strptime(f['createdDate'][:8],'%Y%m%d').date(),created=dt.datetime.strptime(f['createdDate'][:14],'%Y%m%d%H%M%S').replace(tzinfo=KST).isoformat(),lines=parts,images=images,url=BOARD+str(f['feedId']))
+            image_count+=1
+            src,w,h=c.get('src'),c.get('originalWidth',0),c.get('originalHeight',0)
+            url=safe_image(src,w,h)
+            name=clean(c.get('fileName',''))
+            if url:images.append((name,url))
+            elif (url:=long_image(src,w,h)):long_images.append((name,url))
+    return dict(id=f['feedId'],title=clean(f['title']),date=dt.datetime.strptime(f['createdDate'][:8],'%Y%m%d').date(),created=dt.datetime.strptime(f['createdDate'][:14],'%Y%m%d%H%M%S').replace(tzinfo=KST).isoformat(),lines=parts,images=images,long_images=long_images,image_count=image_count,url=BOARD+str(f['feedId']))
 def date_at(m,anchor):
     y=int(m[1] or anchor.year);mo,day=int(m[2]),int(m[3])
     if not m[1]:
@@ -96,6 +145,12 @@ def art(row,post,*,single=False,kind='official-card'):
         if row['type']=='pickup' and kind=='official-card' and any(u==picked and re.search(r'캐릭터.?소개|니케.?소개',n) for n,u in post['images']):kind='preview-card'
         row.update(image=picked,imageKind=kind,imageSource=post['url'])
         if kind=='official-card':row.pop('reusedOfficialArt',None)
+        row.pop('_longArt',None)
+    elif row['type']=='event' and not row.get('image'):
+        long=post.get('long_images',[])
+        candidates=[u for n,u in long if name in token(n)]
+        if not candidates and single and post.get('image_count')==1 and len(long)==1:candidates=[long[0][1]]
+        if len(candidates)==1:row['_longArt']=(candidates[0],post['url'])
     return row
 def maintenance(post):
     lines=post['lines']
@@ -216,6 +271,7 @@ def merge(rows,incoming):
             if old.get('image') and (not r.get('image') or old.get('imageKind')=='official-card' and r.get('imageKind')!='official-card'):
                 for k in ('image','imageKind','imageSource','reusedOfficialArt'):
                     if k in old:r[k]=old[k]
+            if old.get('_longArt') and not r.get('image') and not r.get('_longArt'):r['_longArt']=old['_longArt']
             if r['type']=='broadcast' and 'youtube.com' in old.get('url','') and 'youtube.com' not in r['url']:r['url']=old['url']
         rows[r['id']]=r
 def run(today=None,fetch=listing,search=request):
@@ -259,6 +315,23 @@ def run(today=None,fetch=listing,search=request):
     tags.classify(rows.values())
     # One bounded search per missing rerun, cooldown retained only for failures.
     tried=doc.get('artSearch',{})
+    # Resolve only after all official notices had a chance to provide landscape art.
+    cropped=0
+    for r in rows.values():
+        candidate=r.pop('_longArt',None)
+        if not candidate or r['type']!='event' or r.get('image') or r.get('end','')[:10]<today.isoformat():continue
+        url,notice=candidate
+        key='event-crop:'+crop_name(url)
+        if cropped>=3 or tried.get(key,'')>=today.isoformat():continue
+        cropped+=1
+        try:
+            if (path:=crop_event_art(url)):
+                r.update(image=path,imageKind='official-crop',imageSource=notice)
+                tried.pop(key,None)
+            else:tried[key]=today.isoformat()
+        except Exception as e:
+            print('NIKKE event crop deferred',r['title'],type(e).__name__)
+            tried[key]=today.isoformat()
     count=0
     for r in rows.values():
         if r['type']!='pickup' or r.get('imageKind')=='official-card':continue
@@ -290,6 +363,9 @@ def test():
     assert REPEAT_EVENT.search('시뮬레이션 룸 - 오버클럭 모드(시즌 11)')
     assert REPEAT_EVENT.search('시뮬레이션 룸 – 오버클럭 모드(시즌 12)')
     assert not REPEAT_EVENT.search('신년 FULL BURST DAY 이벤트')
+    assert long_image('https://nng-phinf.pstatic.net/a',2000,6800)
+    assert not long_image('https://nng-phinf.pstatic.net/a',1920,1080)
+    assert not long_image('https://nng-phinf.pstatic.net/a',800,1200)
     assert not safe_image('https://nng-phinf.pstatic.net/a',1080,1920)
     from pickup_schedule import nikke_due
     state={'ready':{'nikke':'2027-01-01T00:00:00+09:00'},'attempts':{}}

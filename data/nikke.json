@@ -592,7 +592,10 @@
       "url": "https://game.naver.com/lounge/nikke/board/detail/8635323",
       "source": "nikke-official",
       "done": false,
-      "preview": false
+      "preview": false,
+      "image": "./data/nikke-banners/33094c0c1f493f1aa598.webp",
+      "imageKind": "official-crop",
+      "imageSource": "https://game.naver.com/lounge/nikke/board/detail/8642853"
     },
     {
       "id": "nikke-0abd161e748813fe2eff",
