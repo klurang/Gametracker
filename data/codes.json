@@ -221,8 +221,21 @@
       "url": "https://gachafeed.moe/nikke/codes/",
       "source": "gachafeed",
       "note": ""
+    },
+    {
+      "id": "gf-e2949813f62659fd4e9c",
+      "game": "nte",
+      "type": "code",
+      "title": "MIRTH",
+      "code": "MIRTH",
+      "end": "",
+      "expiryDate": "2027-01-30",
+      "active": true,
+      "url": "https://gachafeed.moe/nte/codes/",
+      "source": "gachafeed",
+      "note": ""
     }
   ],
   "mode": "rss",
-  "checked": "2026-12-31T15:39:14.143351+00:00"
+  "checked": "2026-12-31T22:08:42.412652+00:00"
 }
