@@ -671,7 +671,95 @@ def save_intros(index):
  BANNER_DIR.mkdir(parents=True,exist_ok=True)
  tmp=INTRO_INDEX.with_suffix('.tmp');tmp.write_text(json.dumps(index,ensure_ascii=False,indent=2)+'\n',encoding='utf-8');tmp.replace(INTRO_INDEX)
 
-def collect_intros(index):
+# Official X event notices have the event name in their text heading.
+# Reuse the existing Discord request, not OCR or another browser session.
+EVENT_X_TITLE=re.compile(r'^\s*[*#✦◆◇『「【]+\s*([^」』】\n]+)[」』】]\s*이벤트\s*안내(?:[\s*]|$)',re.M)
+def event_x_candidates(message,events):
+ message=intro_message(message)
+ if message is None:return
+ embeds=message.get('embeds',[])
+ if any(e.get('video') for e in embeds):return
+ parts=[message.get('content','')]+[str(e.get(k) or '') for e in embeds for k in ('title','description','url')]
+ posts=set(INTRO_POST.findall('\n'.join(parts)))
+ names={intro_key(m[1]) for part in parts for m in EVENT_X_TITLE.finditer(part)}
+ if len(posts)!=1 or len(names)!=1:return
+ post=next(iter(posts))
+ try:day=dt.datetime.fromtimestamp(((int(post)>>22)+1288834974657)/1000,KST).date()
+ except (ValueError,OverflowError,OSError):return
+ rows=[]
+ for row in events:
+  if row.get('type')!='event' or intro_key(row.get('title','')) not in names:continue
+  try:
+   start=dt.date.fromisoformat(row['start'][:10])
+   end=dt.date.fromisoformat(row['end'][:10]) if row.get('end') else start+dt.timedelta(days=42)
+  except (ValueError,KeyError,TypeError):continue
+  if start-dt.timedelta(days=30)<=day<=end:rows.append(row)
+ if len(rows)!=1:return
+ images={}
+ for a in message.get('attachments',[])+[e.get('image',{}) for e in embeds]:
+  url=a.get('url','');u=urllib.parse.urlsplit(url)
+  if u.scheme!='https' or u.hostname not in INTRO_MEDIA or not u.path.startswith(('/media/','/attachments/')):continue
+  w,h=a.get('width') or 0,a.get('height') or 0
+  if w and h and (w<500 or not 1.70<=w/h<=1.85):continue
+  if a.get('size',0)>INTRO_LIMIT:continue
+  # X's default CDN rendition can be smaller than the uploaded original.
+  if u.hostname=='pbs.twimg.com':
+   query=dict(urllib.parse.parse_qsl(u.query));query['name']='orig'
+   url=urllib.parse.urlunsplit(u._replace(query=urllib.parse.urlencode(query)))
+  images[(u.hostname,u.path)]=url
+ if 0<len(images)<=4:yield rows[0],post,list(images.values())
+
+def event_x_valid(item):
+ return bool(re.fullmatch(r'event-x-[a-f0-9]{24}\.webp',item.get('file','')) and
+             INTRO_POST.fullmatch(item.get('source','')) and (BANNER_DIR/item['file']).is_file())
+
+def read_discord_art(url,deadline):
+ if time.monotonic()>=deadline:raise TimeoutError('image budget exhausted')
+ req=urllib.request.Request(url,headers={'User-Agent':'Mozilla/5.0'})
+ with urllib.request.urlopen(req,timeout=min(5,max(1,deadline-time.monotonic()))) as response:
+  if urllib.parse.urlsplit(response.geturl()).hostname not in INTRO_MEDIA:raise ValueError('unexpected media host')
+  data=response.read(INTRO_LIMIT+1)
+ if len(data)>INTRO_LIMIT:raise ValueError('oversize Discord art')
+ return intro_art(data)
+
+def collect_event_x(message,events,deadline):
+ for row,post,urls in event_x_candidates(message,events):
+  prior=row.get('eventXArt',{})
+  if event_x_valid(prior) and int(INTRO_POST.fullmatch(prior['source'])[1])>=int(post):continue
+  found={}
+  try:
+   for url in urls:
+    art=read_discord_art(url,deadline)
+    if art:found[hashlib.sha256(art[0]).hexdigest()]=art
+   if len(found)!=1:continue
+   raw,w,h=next(iter(found.values()))
+   filename='event-x-'+hashlib.sha256(raw).hexdigest()[:24]+'.webp'
+   BANNER_DIR.mkdir(parents=True,exist_ok=True)
+   dest=BANNER_DIR/filename
+   if not dest.exists():
+    tmp=dest.with_suffix('.tmp');tmp.write_bytes(raw);tmp.replace(dest)
+   item={'file':filename,'source':'https://x.com/SilverPalace_KO/status/'+post,'width':w,'height':h}
+   if prior.get('website'):item['website']=prior['website']
+   row['eventXArt']=item
+   print('Silver X event image:',row['title'],w,h,flush=True)
+  except Exception as exc:print('Silver X event image unavailable:',row['title'],type(exc).__name__,flush=True)
+
+def apply_event_x(events):
+ for row in events:
+  if row.get('type')!='event':continue
+  item=row.get('eventXArt',{})
+  if not item:continue
+  keys=('image','imageKind','imageSource')
+  # Save the fresh homepage banner so it remains the fallback.
+  if row.get('image') and not row['image'].startswith(PUBLIC_BANNERS+'event-x-'):
+   item['website']={k:row[k] for k in keys if k in row}
+  if event_x_valid(item):
+   row.update(image=PUBLIC_BANNERS+item['file'],imageSource=item['source'],imageKind='official-card')
+  elif row.get('image','').startswith(PUBLIC_BANNERS+'event-x-'):
+   for k in keys:row.pop(k,None)
+   row.update(item.get('website',{}))
+
+def collect_intros(index,events=()):
  token=os.getenv('DISCORD_BOT_TOKEN','').strip()
  if not token:return
  deadline=time.monotonic()+25
@@ -682,19 +770,14 @@ def collect_intros(index):
  added=0
  for message in messages:
   if time.monotonic()>=deadline:break
+  collect_event_x(message,events,deadline)
   for name,post,urls in intro_candidates(message):
    prior=index['entries'].get(intro_key(name),{})
    if intro_valid(prior) and int(INTRO_POST.fullmatch(prior['source'])[1])>=int(post):continue
    found={}
    try:
     for url in urls:
-     if time.monotonic()>=deadline:raise TimeoutError('image budget exhausted')
-     req=urllib.request.Request(url,headers={'User-Agent':'Mozilla/5.0'})
-     with urllib.request.urlopen(req,timeout=min(5,max(1,deadline-time.monotonic()))) as response:
-      if urllib.parse.urlsplit(response.geturl()).hostname not in INTRO_MEDIA:raise ValueError('unexpected media host')
-      data=response.read(INTRO_LIMIT+1)
-     if len(data)>INTRO_LIMIT:raise ValueError('oversize character art')
-     art=intro_art(data)
+     art=read_discord_art(url,deadline)
      if art:found[hashlib.sha256(art[0]).hexdigest()]=art
     if len(found)==1:
      store_intro(index,name,post,next(iter(found.values())));added+=1
@@ -927,9 +1010,10 @@ def main():
  if parsed==0: print('No new readable official schedule extracted; preserving prior records and reviewed chart.')
  tags.classify(events.values(),old['events'])
  intros=intro_index()
- try:collect_intros(intros)
+ try:collect_intros(intros,events.values())
  except Exception as exc:print('Silver Discord introductions unavailable:',type(exc).__name__,flush=True)
  apply_intro_images(events.values(),intros)
+ apply_event_x(events.values())
  payload={**old,'mode':'automatic-partial','verified':dt.datetime.now(KST).isoformat(),'events':list(events.values())}
  if payload['events']!=old['events']:
   tmp=DATA.with_suffix('.tmp');tmp.write_text(json.dumps(payload,ensure_ascii=False,indent=2)+'\n');tmp.replace(DATA)
