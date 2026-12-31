@@ -4,8 +4,8 @@ import re
 import sys
 import unicodedata
 
-# Minutes east of UTC. A publication language alone cannot identify a server.
-SERVER_MINUTES = {'nte': 480, 'silver': None, 'azur': None}
+# Minutes east of UTC. Silver KR: official Cinderella end 11:59 server = verified pickup.gg 12:59 KST.
+SERVER_MINUTES = {'nte': 480, 'silver': 480, 'azur': None}
 DEFAULT_MINUTES = {'azur': 540}  # Nexon KR notices without an explicit label
 KST = dt.timezone(dt.timedelta(hours=9))
 ZONE = re.compile(
@@ -90,7 +90,7 @@ def self_test():
         assert offset(game,label('오전 4시 59분 (한국 표준시)'))==540
     assert clock('오후 12시 35분')=='12:35' and clock('오전 12:00')=='00:00'
     assert offset('nte',label(' (서버시간)'))==480
-    assert offset('silver',label('(서버 시간)')) is None
+    assert offset('silver',label('(서버 시간)')) == 480
     assert offset('azur','GMT-03:30')==-210
     assert offset('azur','UTC+15') is None
     assert offset('unknown','서버시간') is None

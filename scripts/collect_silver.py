@@ -912,9 +912,13 @@ def official_broadcast_rows(text,url,raw=''):
   out.append(entry('broadcast',name,start,'',target,noticeUrl=url));break
  return out
 
+def unresolved_server_clock(row):
+ return '시간대 확인 필요' in row.get('note','') and bool(re.search(r'서버\s*(?:시간|시각)|server\s*time',row.get('note',''),re.I))
+
 def main():
  started=time.monotonic()
  old=json.loads(DATA.read_text()); events={e['id']:dict(e) for e in old['events']}; ids={'258','306','282','244','230','210'}; discovered=set(); thumbnails={}; errors=0; parsed=0
+ ids.update(i for row in events.values() if unresolved_server_clock(row) and row.get('source')=='silver-official' for i in discover(row.get('url','')))
  cache=load_cache(); reviewed_chart(events); hints=[]
  def stage(label):
   print(f'Silver timing {label}: {time.monotonic()-started:.1f}s elapsed',flush=True)
@@ -939,7 +943,7 @@ def main():
   ordered=list(dict.fromkeys(ordered))[:25]; pending=[]
   for i in ordered:
    record=cache['details'].get(i,{})
-   if record.get('releaseChecked') and fresh(record) and isinstance(record.get('rows'),list) and (record.get('rows') or record.get('parserVersion')==2) and (record.get('scopedTags') or not any(r.get('type')=='pickup' and r.get('preview') for r in record['rows'])):
+   if record.get('releaseChecked') and fresh(record) and isinstance(record.get('rows'),list) and not any(unresolved_server_clock(r) for r in record['rows']) and (record.get('rows') or record.get('parserVersion')==2) and (record.get('scopedTags') or not any(r.get('type')=='pickup' and r.get('preview') for r in record['rows'])):
     hints.extend(record.get('hints',[]));apply_rows(record['rows']);print('Silver detail cache hit:',i,'rows=',len(record['rows']),flush=True)
    else:pending.append(BASE+'newsDetail?id='+i)
   metadata={}
@@ -1024,10 +1028,10 @@ def test():
  st.self_test()
  t='「개미의 복수」 기간 한정 공연 오프닝\n한정 5성 캐릭터 「신데렐라」\n◇ [오픈 기간]\n◆ 2026/12/14 12:00 ~ 2027/1/4 11:59:59 (KST)'
  assert parse(t.replace('KST','GMT +08:00'),BASE)[0]['end']=='2027-01-04T12:59'
- assert parse(t.replace('KST','서버시간'),BASE)[0]['end']=='2027-01-04'
+ assert parse(t.replace('KST','서버시간'),BASE)[0]['end']=='2027-01-04T12:59'
  assert parse(t,BASE)[0]['title']=='신데렐라'
- assert parse(t.replace('KST','서버 시간'),BASE)[0]['end']=='2027-01-04'
- assert parse('「탐정의 지령」 안내\n◇ [오픈 기간]\n◆ 1.0 버전 업데이트 이후 ~ 2027/2/17 03:59:59 (서버 시간)',BASE)[0]['end']=='2027-02-17'
+ assert parse(t.replace('KST','서버 시간'),BASE)[0]['end']=='2027-01-04T12:59'
+ assert parse('「탐정의 지령」 안내\n◇ [오픈 기간]\n◆ 1.0 버전 업데이트 이후 ~ 2027/2/17 03:59:59 (서버 시간)',BASE)[0]['end']=='2027-02-17T04:59'
  assert parse('Silver Palace Global Launch FAQs\nThe game will officially launch on 2026/12/14 at 11:00 (UTC+8).',BASE)[0]['start']==LAUNCH
  assert parse('「별을 줍는 밤」 이벤트 안내\n◇ [이벤트 기간]\n◆ 1.0 버전 업데이트 이후 ~ 2027/1/25 06:59:59 (KST)',BASE)[0]['end']=='2027-01-25T06:59'
  assert list_titles('소식\n2026-12-15\n공지사항\n규정 위반 계정 제재 내역 공지\n2026-12-14\n뉴스\n탐정님께 드리는 환영 선물')==['규정 위반 계정 제재 내역 공지','탐정님께 드리는 환영 선물']
@@ -1098,7 +1102,9 @@ def test():
  assert len(list(sc.sections(kr)))==1
  rr,_=notice_events(kr,BASE,[],'https://s.elementagames.com/cover.jpg',False,'2026-12-31')
  assert len(rr)==1 and rr[0]['imageKind']=='official-card'
- assert parse(kr.replace('KST','서버 시간'),BASE)[0]['end']=='2027-01-14'
+ assert (parse(kr.replace('KST','서버 시간'),BASE)[0]['start'],parse(kr.replace('KST','서버 시간'),BASE)[0]['end'])==('2026-12-31T05:00','2027-01-14T04:59')
+ assert not parse(kr.replace('KST','서버 시간'),BASE)[0]['note']
+ assert unresolved_server_clock({'note':'시간대 확인 필요 · 원문 2027-01-14 03:59 (서버 시간)'})
  fixture={'code':0,'data':{'id':'123','title':'「테스트 가이드」 이벤트 안내','publish_date':'2026-12-31','content':'<p>이벤트 본문</p><p><img src="https://s.elementagames.com/a.jpg" width="640" height="360"></p>','banner_img':'https://s.elementagames.com/cover.jpg'}}
  r,meta=direct_detail(BASE+'newsDetail?id=123',lambda _:json.dumps(fixture).encode())
  assert '이벤트 본문' in r[1] and r[3][0]['w']==640 and meta['thumbnail'].endswith('cover.jpg')
