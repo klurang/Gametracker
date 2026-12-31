@@ -8,6 +8,7 @@ from collect_videos import preview_title, preview_notice, merge_broadcast
 
 BASE='https://endfield.gryphline.com/ko-kr/news'
 OUT=Path('data/endfield.json')
+FIXED_EVENT_ART={'이성 보급':('./data/endfield-banners/25d8a2f9afc7fa0c4b71.webp','https://pbs.twimg.com/media/HXTEoZwbUAAGeMX?format=jpg&name=large')}
 STAMP=r'20\d\d/\d{1,2}/\d{1,2}\s+\d\d?:\d\d'
 PAIR=re.compile('('+STAMP+r')\s*(?:\([^)]*\))?\s*[~～]\s*('+STAMP+')')
 
@@ -83,6 +84,12 @@ def entries(heading,body,url,image,update):
             if re.search(r'웹 이벤트|게임에 로그인|접속만 해도',body):e['taskEligible']=False
         if not e.get('attendance'):yield e
 
+def fixed_event_art(e):
+    if e.get('type')=='event' and e.get('title') in FIXED_EVENT_ART:
+        path,source=FIXED_EVENT_ART[e['title']]
+        e.update(image=path,imageKind='official-card',imageSource=source,cachedBanner=path,cachedSource=path)
+    return e
+
 def collect(fetch=read,extra=None):
     old=json.loads(OUT.read_text()) if OUT.exists() else {}
     rows={e['id']:e for e in old.get('events',[])}
@@ -151,6 +158,7 @@ def collect(fetch=read,extra=None):
     if not rows:raise ValueError('Empty Endfield feed')
     stops=sorted(e['maintenance'] for e in rows.values() if e.get('maintenance'))
     for e in rows.values():
+        fixed_event_art(e)
         if e.get('untilUpdate'):
             end=next((s for s in stops if s>(e.get('noticePeriod',{}).get('start') or e['start'])),'')
             if e.get('noticePeriod') is not None:e['noticePeriod']['end']=end
@@ -165,4 +173,10 @@ if __name__=='__main__':
     if '--test' in sys.argv:
         assert kst('2026/12/31 23:30')=='2027-01-01T00:30'
         assert len(list(entries('「테스트」 이벤트','이벤트 시간: Asia 서버: 2026/12/09 04:00 ~ 2026/12/16 04:00 2026/12/31 04:00 ~ 2027/01/07 04:00 Americas / Europe 서버: 2026/12/09 04:00 ~ 2026/12/16 04:00','','','')))==2
+        for start in ('2026-12-09T05:00','2026-12-31T05:00','2027-02-01T05:00'):
+            e=dict(type='event',title='이성 보급',start=start,image='old')
+            assert fixed_event_art(e)['image']==FIXED_EVENT_ART['이성 보급'][0]
+            assert e['imageKind']=='official-card'
+        e=dict(type='event',title='다른 이성 보급',image='original')
+        assert fixed_event_art(e)==dict(type='event',title='다른 이성 보급',image='original')
     else:collect()

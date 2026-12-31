@@ -70,7 +70,7 @@ def guide(script,src):
 def norm(s):return re.sub('[^가-힣a-z0-9]','',s.lower())
 
 def decorate(doc,g):
-    from collect_endfield import row
+    from collect_endfield import row,fixed_event_art
     day=g['day']
     updates=[e for e in doc['events'] if e['type']=='update']
     if not any(e['start'][:10]==day for e in updates) and (not updates or max(e['start'][:10] for e in updates)<day):
@@ -124,6 +124,7 @@ def decorate(doc,g):
             if not info:continue
             if info['gift'] and not e.get('attendance') and not e.get('seasonPass'):e.update(freeCharacter=True,taskEligible=True)
 
+    for e in doc['events']:fixed_event_art(e)
 
 def discord_messages():
     token=os.getenv('DISCORD_BOT_TOKEN')

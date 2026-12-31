@@ -103,7 +103,12 @@
       "url": "https://endfield.gryphline.com/ko-kr/news/0740",
       "source": "endfield-official",
       "done": false,
-      "untilUpdate": false
+      "untilUpdate": false,
+      "image": "./data/endfield-banners/25d8a2f9afc7fa0c4b71.webp",
+      "imageKind": "official-card",
+      "imageSource": "https://pbs.twimg.com/media/HXTEoZwbUAAGeMX?format=jpg&name=large",
+      "cachedBanner": "./data/endfield-banners/25d8a2f9afc7fa0c4b71.webp",
+      "cachedSource": "./data/endfield-banners/25d8a2f9afc7fa0c4b71.webp"
     },
     {
       "id": "endfield-4a3582747b374ec156f9",
@@ -202,7 +207,12 @@
       "url": "https://endfield.gryphline.com/ko-kr/news/0740",
       "source": "endfield-official",
       "done": false,
-      "untilUpdate": false
+      "untilUpdate": false,
+      "image": "./data/endfield-banners/25d8a2f9afc7fa0c4b71.webp",
+      "imageKind": "official-card",
+      "imageSource": "https://pbs.twimg.com/media/HXTEoZwbUAAGeMX?format=jpg&name=large",
+      "cachedBanner": "./data/endfield-banners/25d8a2f9afc7fa0c4b71.webp",
+      "cachedSource": "./data/endfield-banners/25d8a2f9afc7fa0c4b71.webp"
     },
     {
       "id": "endfield-60a1345f4261dde7c638",
