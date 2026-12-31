@@ -1,21 +1,7 @@
 {
   "schema": 1,
-  "updated": "2026-12-31T21:24:50+09:00",
+  "updated": "2027-01-01T03:24:54+09:00",
   "items": [
-    {
-      "title": "삼국지: 제4의 군주",
-      "url": "https://www.inven.co.kr/webzine/calendar/game/14430",
-      "source": "INVEN",
-      "category": "출시 확정",
-      "image": "https://static.inven.co.kr/column/webzine3/gamelogo/2026/i1673531013.jpg",
-      "release": "2027-01-01",
-      "precision": "day",
-      "region": "",
-      "genre": "",
-      "platform": "PC, MOBILE",
-      "subculture": false,
-      "verified": true
-    },
     {
       "title": "룬 서머너즈",
       "url": "https://www.inven.co.kr/webzine/calendar/game/14440",
@@ -274,6 +260,20 @@
       "source": "INVEN",
       "category": "출시 확정",
       "image": "https://static.inven.co.kr/column/webzine3/gamelogo/2026/i1769330047.jpg",
+      "release": "2027-01-22",
+      "precision": "day",
+      "region": "",
+      "genre": "",
+      "platform": "PC",
+      "subculture": false,
+      "verified": true
+    },
+    {
+      "title": "브로큰 소드: 더 스모킹 미러 리포지드",
+      "url": "https://www.inven.co.kr/webzine/calendar/game/14442",
+      "source": "INVEN",
+      "category": "출시 확정",
+      "image": "https://static.inven.co.kr/column/webzine3/gamelogo/2026/i1761051399.jpg",
       "release": "2027-01-22",
       "precision": "day",
       "region": "",
