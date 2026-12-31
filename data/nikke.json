@@ -621,7 +621,15 @@
       "imageKind": "official-card",
       "imageSource": "https://game.naver.com/lounge/nikke/board/detail/8647309",
       "pickupKind": "new",
-      "pickupKindSource": "notice"
+      "pickupKindSource": "notice",
+      "ggPeriod": {
+        "start": "2027-01-01T00:00",
+        "end": "2027-01-22T04:59"
+      },
+      "noticePeriod": {
+        "start": "2027-01-01T00:00",
+        "end": "2027-01-22T04:59"
+      }
     },
     {
       "id": "nikke-2b66464aca0928c0c36f",
@@ -638,7 +646,15 @@
       "pickupKindSource": "notice",
       "image": "https://nng-phinf.pstatic.net/MjAyNjEyMjhfMjUz/MDAxNzk4NDQ0MTA3OTYx.4DKxwGNc6r8YcZ1mfeakPr_1oiLn8EFV-HL4csbyL8Mg.i_fDJNsmyQ4tSzsFCHjIB9UOP7XbtLceswGuaHolXLog.JPEG/NK261214_%EC%8B%A0%EB%85%84_%EC%8A%A4%ED%8E%98%EC%85%9C_%EC%9E%AC%EB%93%B1%EC%9E%A5_%EC%8A%A4%EB%85%B8%EC%9A%B0_%ED%99%94%EC%9D%B4%ED%8A%B8_%ED%97%A4%EB%B9%84%EC%95%94%EC%A6%88.jpg",
       "imageKind": "official-card",
-      "imageSource": "https://game.naver.com/lounge/nikke/board/detail/8635323"
+      "imageSource": "https://game.naver.com/lounge/nikke/board/detail/8635323",
+      "ggPeriod": {
+        "start": "2027-01-01T00:00",
+        "end": "2027-01-22T04:59"
+      },
+      "noticePeriod": {
+        "start": "2027-01-01T00:00",
+        "end": "2027-01-22T04:59"
+      }
     },
     {
       "id": "nikke-98fe9f4e5e259074c408",
