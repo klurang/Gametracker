@@ -247,6 +247,7 @@ jobs:
           git add data/pickup-schedule-state.json data/ww.json data/endfield.json data/zzz.json data/cza.json data/nikke.json
           if [ -f data/cza-collector-cache.json ]; then git add data/cza-collector-cache.json; fi
           if [ -f data/zzz-preview.json ]; then git add data/zzz-preview.json; fi
+          if [ -d data/nikke-banners ]; then git add data/nikke-banners; fi
           if [ -d data/zzz-banners ]; then git add data/zzz-banners; fi
           if [ -f data/ww-cache.json ]; then git add data/ww-cache.json; fi
           if [ -d data/ww-banners ]; then git add data/ww-banners; fi
@@ -326,6 +327,7 @@ jobs:
           cp data/default-tasks.json _site/data/
           if [ -d data/endfield-banners ]; then cp -r data/endfield-banners _site/data/; fi
           cp data/ww.json data/endfield.json data/zzz.json data/cza.json data/nikke.json _site/data/
+          if [ -d data/nikke-banners ]; then cp -r data/nikke-banners _site/data/; fi
           if [ -d data/zzz-banners ]; then cp -r data/zzz-banners _site/data/; fi
           if [ -d data/ww-banners ]; then cp -r data/ww-banners _site/data/; fi
           cp data/nte.json data/news.json data/codes.json data/silver.json data/azur.json _site/data/
