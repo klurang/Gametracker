@@ -156,8 +156,73 @@
       "url": "https://gachafeed.moe/zzz/codes/",
       "source": "gachafeed",
       "note": ""
+    },
+    {
+      "id": "gf-58b12b2bbee146acb007",
+      "game": "nikke",
+      "type": "code",
+      "title": "GODDESS2027GIFT",
+      "code": "GODDESS2027GIFT",
+      "end": "",
+      "expiryDate": "2027-01-27",
+      "active": true,
+      "url": "https://gachafeed.moe/nikke/codes/",
+      "source": "gachafeed",
+      "note": ""
+    },
+    {
+      "id": "gf-19c55a17951a3f86ce16",
+      "game": "nikke",
+      "type": "code",
+      "title": "COUNTERS2027GIFT",
+      "code": "COUNTERS2027GIFT",
+      "end": "",
+      "expiryDate": "2027-01-27",
+      "active": true,
+      "url": "https://gachafeed.moe/nikke/codes/",
+      "source": "gachafeed",
+      "note": ""
+    },
+    {
+      "id": "gf-d486383d8d9f92018b40",
+      "game": "nikke",
+      "type": "code",
+      "title": "EDEN2027GIFT",
+      "code": "EDEN2027GIFT",
+      "end": "",
+      "expiryDate": "2027-01-27",
+      "active": true,
+      "url": "https://gachafeed.moe/nikke/codes/",
+      "source": "gachafeed",
+      "note": ""
+    },
+    {
+      "id": "gf-92e359bd4a21d469c71e",
+      "game": "nikke",
+      "type": "code",
+      "title": "MATIS2027GIFT",
+      "code": "MATIS2027GIFT",
+      "end": "",
+      "expiryDate": "2027-01-27",
+      "active": true,
+      "url": "https://gachafeed.moe/nikke/codes/",
+      "source": "gachafeed",
+      "note": ""
+    },
+    {
+      "id": "gf-2ef99f3cc20f0f9beea9",
+      "game": "nikke",
+      "type": "code",
+      "title": "DOROTHY2027GIFT",
+      "code": "DOROTHY2027GIFT",
+      "end": "",
+      "expiryDate": "2027-01-27",
+      "active": true,
+      "url": "https://gachafeed.moe/nikke/codes/",
+      "source": "gachafeed",
+      "note": ""
     }
   ],
   "mode": "rss",
-  "checked": "2026-12-30T11:53:40.854034+00:00"
+  "checked": "2026-12-31T15:39:14.143351+00:00"
 }
