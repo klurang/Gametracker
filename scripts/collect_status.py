@@ -63,9 +63,10 @@ def classify(key, rc, output, valid):
     elif key=='azur':
         if 'Azur thumbnail listing unavailable:' in output or 'Azur unresolved notice unavailable:' in output:return 'partial'
     elif key == 'silver':
+        # A readable chart with ambiguous OCR needs review, not backoff of the official notice feed.
         m = re.search(r'Silver official discovery=(\d+) parsed=(\d+) errors=(\d+);', output)
         if not m or not int(m[2]): return 'error'
-        if not int(m[1]) or int(m[3]) or re.search(r'Silver (?:category unavailable|card failed|card no detail|browser error|discovery unavailable|browser detail unavailable|detail budget reached|YouTube unavailable|chart crop unavailable|image OCR unavailable|image OCR review required):?', output): return 'partial'
+        if not int(m[1]) or int(m[3]) or re.search(r'Silver (?:category unavailable|card failed|card no detail|browser error|discovery unavailable|browser detail unavailable|detail budget reached|YouTube unavailable|chart crop unavailable|image OCR unavailable):?', output): return 'partial'
     elif key == 'codes':
         m = re.search(r'RSS OK: (\d+) records; Supported games matched=(\d+); parsed=(\d+); unsupported=(\d+)', output)
         if not m: return 'error'

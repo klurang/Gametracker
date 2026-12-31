@@ -858,7 +858,7 @@ def image_schedule_rows(images,url,cache=None):
    if len(data)>12_000_000:continue
    key=hashlib.sha256(data+b'\0'+url.encode()+b'\0'+src.encode()).hexdigest()
    record=cache['ocr'].get(key,{})
-   if record.get('rows') and (not record.get('review') or fresh(record)):
+   if isinstance(record.get('rows'),list) and ((record['rows'] and not record.get('review')) or fresh(record)):
     if record.get('review'):print('::warning::Silver image OCR review required',record['review'],url)
     rows=record['rows'];out.extend(rows)
     print('Silver image OCR cache hit:',len(rows),'source=',src,flush=True)
