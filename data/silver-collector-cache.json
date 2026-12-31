@@ -1,62 +1,169 @@
 {
   "schema": 4,
   "cards": {
-    "38c032cf2893c48eb2613e3de128fa6a1617a5dacc4922d789702d8cd8e9bcfa": {
-      "id": "414",
-      "title": "「가벼운 여행 가이드」 이벤트 안내",
-      "date": "2026-12-31",
-      "checked": 1798663157.3690705
-    },
     "811ca19e99d1848f21d4b907011256dbdca2ef79f1b93b8a71b911e939784366": {
       "id": "230",
       "title": "<실버 팰리스> 정식 출시 프리뷰 특별 방송 정보 총정리",
       "date": "2026-12-05",
-      "checked": 1798655951.990609
+      "checked": 1798677555.6764455
     },
     "38c7eff61a538d812eaefbb90f59cfc2a8b1148683157ef5e1060cd2f41169b7": {
       "id": "27",
       "title": "「동일률 테스트」 테스트 소식 & 주요 보상 안내",
       "date": "2026-01-09",
-      "checked": 1798655951.9906
+      "checked": 1798677555.6764402
     },
     "347a042982c14f89dd806a387c41bd90e376c8987d0422183035c0b080248abd": {
       "id": "282",
       "title": "「탐정의 지령」 안내",
       "date": "2026-12-11",
-      "checked": 1798655951.9905913
+      "checked": 1798677555.6764348
     },
     "a5cf5b10a30036727031e74d16a8f89d19c9696d7b42c012a94f7ea457f284b5": {
       "id": "270",
       "title": "특가 패키지 신규 일람",
       "date": "2026-12-11",
-      "checked": 1798655951.9905815
+      "checked": 1798677555.6764288
     },
     "c58f819870e6ecb0b6c9cc31728df5ac8b32389781756ca5a66498cb2351afdd": {
       "id": "210",
       "title": "버전 일정표",
       "date": "2026-12-12",
-      "checked": 1798655951.9905703
+      "checked": 1798677555.6764226
     },
     "0f663f98b5114ca9baca9fd1c24e849ed23c54aa49e12ac711da20a67009eeb7": {
       "id": "306",
       "title": "「별을 줍는 밤」 이벤트 안내",
       "date": "2026-12-12",
-      "checked": 1798655951.9905586
+      "checked": 1798677555.676416
     },
     "ec1eb7e217eb239dd786fcc09bb745a32b4285a340cae6ddb6a7393f9243f2ff": {
       "id": "258",
       "title": "「개미의 복수」 기간 한정 공연 오프닝",
       "date": "2026-12-14",
-      "checked": 1798655951.990543
+      "checked": 1798677555.676408
     },
     "839811de57589711bc9f540f762c02097eba17245864530110d4eec29e5d06fb": {
       "id": "294",
       "title": "「그녀의 마음, 용광로」 기간 한정 독백 오프닝",
       "date": "2026-12-14",
-      "checked": 1798655951.990516
+      "checked": 1798677555.6763966
+    },
+    "38c032cf2893c48eb2613e3de128fa6a1617a5dacc4922d789702d8cd8e9bcfa": {
+      "id": "414",
+      "title": "「가벼운 여행 가이드」 이벤트 안내",
+      "date": "2026-12-31",
+      "checked": 1798663157.3690705
     }
   },
   "details": {
+    "27": {
+      "checked": 1798677578.9489667,
+      "rows": [],
+      "hints": [
+        {
+          "name": "동일률 테스트",
+          "image": "https://s.elementagames.com/official/image/20260109/867ef60c255fb11907ddd0ed83ebe3a1.jpg",
+          "url": "https://silverpalace.elementagames.com/ko-kr/newsDetail?id=27",
+          "kind": "official-card",
+          "day": "2026-01-09"
+        }
+      ],
+      "scopedTags": true,
+      "releaseChecked": true
+    },
+    "258": {
+      "checked": 1798677563.6058874,
+      "rows": [
+        {
+          "id": "silver-1057b025ac1ca3dde551",
+          "game": "silver",
+          "type": "pickup",
+          "title": "신데렐라",
+          "start": "2026-12-14T12:00",
+          "end": "2027-01-04",
+          "url": "https://silverpalace.elementagames.com/ko-kr/newsDetail?id=258",
+          "source": "silver-official",
+          "code": "",
+          "note": "시간대 확인 필요 · 원문 2027-01-04 11:59 (서버 시간)",
+          "done": false,
+          "preview": false,
+          "image": "https://s.elementagames.com/official/image/20261209/7f8f9b9c6eba44bf8f9437f4638a3376.png",
+          "imageSource": "https://silverpalace.elementagames.com/ko-kr/newsDetail?id=258",
+          "imageKind": "official-card"
+        }
+      ],
+      "hints": [],
+      "scopedTags": true,
+      "releaseChecked": true
+    },
+    "270": {
+      "checked": 1798677562.136237,
+      "rows": [],
+      "hints": [],
+      "scopedTags": true,
+      "releaseChecked": true
+    },
+    "282": {
+      "checked": 1798677560.6093478,
+      "rows": [
+        {
+          "id": "silver-b521d682323837ac412b",
+          "game": "silver",
+          "type": "event",
+          "title": "탐정의 지령",
+          "start": "2026-12-14T12:00",
+          "end": "2027-02-17",
+          "url": "https://silverpalace.elementagames.com/ko-kr/newsDetail?id=282",
+          "source": "silver-official",
+          "code": "",
+          "note": "시간대 확인 필요 · 원문 2027-02-17 03:59 (서버 시간)",
+          "done": false,
+          "preview": false,
+          "seasonPass": true,
+          "taskEligible": false,
+          "image": "https://s.elementagames.com/official/image/20261209/fdc8537b38c6430a869fce749747f327.jpg",
+          "imageSource": "https://silverpalace.elementagames.com/ko-kr/newsDetail?id=282",
+          "imageKind": "official-card"
+        }
+      ],
+      "hints": [],
+      "scopedTags": true,
+      "releaseChecked": true
+    },
+    "294": {
+      "checked": 1798677559.2937057,
+      "rows": [],
+      "hints": [],
+      "scopedTags": true,
+      "releaseChecked": true
+    },
+    "306": {
+      "checked": 1798677558.0185723,
+      "rows": [
+        {
+          "id": "silver-d4c960c719b89a6f7aa7",
+          "game": "silver",
+          "type": "event",
+          "title": "별을 줍는 밤",
+          "start": "2026-12-14T12:00",
+          "end": "2027-01-25T06:59",
+          "url": "https://silverpalace.elementagames.com/ko-kr/newsDetail?id=306",
+          "source": "silver-official",
+          "code": "",
+          "note": "",
+          "done": false,
+          "preview": false,
+          "taskEligible": false,
+          "image": "https://s.elementagames.com/official/image/20261209/695f90b569ae4765aa27d301ed882013.png",
+          "imageSource": "https://silverpalace.elementagames.com/ko-kr/newsDetail?id=306",
+          "imageKind": "official-card"
+        }
+      ],
+      "hints": [],
+      "scopedTags": true,
+      "releaseChecked": true
+    },
     "244": {
       "checked": 1798663175.896412,
       "rows": [
@@ -85,118 +192,11 @@
       "hints": [],
       "scopedTags": true,
       "releaseChecked": true
-    },
-    "27": {
-      "checked": 1798655972.5892007,
-      "rows": [],
-      "hints": [
-        {
-          "name": "동일률 테스트",
-          "image": "https://s.elementagames.com/official/image/20260109/867ef60c255fb11907ddd0ed83ebe3a1.jpg",
-          "url": "https://silverpalace.elementagames.com/ko-kr/newsDetail?id=27",
-          "kind": "official-card",
-          "day": "2026-01-09"
-        }
-      ],
-      "scopedTags": true,
-      "releaseChecked": true
-    },
-    "258": {
-      "checked": 1798655957.84294,
-      "rows": [
-        {
-          "id": "silver-1057b025ac1ca3dde551",
-          "game": "silver",
-          "type": "pickup",
-          "title": "신데렐라",
-          "start": "2026-12-14T12:00",
-          "end": "2027-01-04",
-          "url": "https://silverpalace.elementagames.com/ko-kr/newsDetail?id=258",
-          "source": "silver-official",
-          "code": "",
-          "note": "시간대 확인 필요 · 원문 2027-01-04 11:59 (서버 시간)",
-          "done": false,
-          "preview": false,
-          "image": "https://s.elementagames.com/official/image/20261209/7f8f9b9c6eba44bf8f9437f4638a3376.png",
-          "imageSource": "https://silverpalace.elementagames.com/ko-kr/newsDetail?id=258",
-          "imageKind": "official-card"
-        }
-      ],
-      "hints": [],
-      "scopedTags": true,
-      "releaseChecked": true
-    },
-    "270": {
-      "checked": 1798655956.9876926,
-      "rows": [],
-      "hints": [],
-      "scopedTags": true,
-      "releaseChecked": true
-    },
-    "282": {
-      "checked": 1798655955.9395437,
-      "rows": [
-        {
-          "id": "silver-b521d682323837ac412b",
-          "game": "silver",
-          "type": "event",
-          "title": "탐정의 지령",
-          "start": "2026-12-14T12:00",
-          "end": "2027-02-17",
-          "url": "https://silverpalace.elementagames.com/ko-kr/newsDetail?id=282",
-          "source": "silver-official",
-          "code": "",
-          "note": "시간대 확인 필요 · 원문 2027-02-17 03:59 (서버 시간)",
-          "done": false,
-          "preview": false,
-          "seasonPass": true,
-          "taskEligible": false,
-          "image": "https://s.elementagames.com/official/image/20261209/fdc8537b38c6430a869fce749747f327.jpg",
-          "imageSource": "https://silverpalace.elementagames.com/ko-kr/newsDetail?id=282",
-          "imageKind": "official-card"
-        }
-      ],
-      "hints": [],
-      "scopedTags": true,
-      "releaseChecked": true
-    },
-    "294": {
-      "checked": 1798655954.8034265,
-      "rows": [],
-      "hints": [],
-      "scopedTags": true,
-      "releaseChecked": true
-    },
-    "306": {
-      "checked": 1798655953.585713,
-      "rows": [
-        {
-          "id": "silver-d4c960c719b89a6f7aa7",
-          "game": "silver",
-          "type": "event",
-          "title": "별을 줍는 밤",
-          "start": "2026-12-14T12:00",
-          "end": "2027-01-25T06:59",
-          "url": "https://silverpalace.elementagames.com/ko-kr/newsDetail?id=306",
-          "source": "silver-official",
-          "code": "",
-          "note": "",
-          "done": false,
-          "preview": false,
-          "taskEligible": false,
-          "image": "https://s.elementagames.com/official/image/20261209/695f90b569ae4765aa27d301ed882013.png",
-          "imageSource": "https://silverpalace.elementagames.com/ko-kr/newsDetail?id=306",
-          "imageKind": "official-card"
-        }
-      ],
-      "hints": [],
-      "scopedTags": true,
-      "releaseChecked": true
     }
   },
   "ocr": {
     "4270e088090da26768d9996151767c5689abd4db7596a84bd7dd84c8cf6990e5": {
-      "checked": 1798670404.2619205,
+      "checked": 1798677577.6278932,
       "rows": []
     }
   }
