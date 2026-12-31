@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "updated": "2026-12-31T09:24:53+09:00",
+  "updated": "2026-12-31T15:24:26+09:00",
   "items": [
     {
       "title": "삼국지: 제4의 군주",
@@ -40,7 +40,7 @@
       "precision": "day",
       "region": "",
       "genre": "",
-      "platform": "PC, PS, XBOX, SWITCH",
+      "platform": "XBOX, SWITCH",
       "subculture": false,
       "verified": true
     },
@@ -50,7 +50,7 @@
       "source": "INVEN",
       "category": "출시 확정",
       "image": "https://static.inven.co.kr/column/webzine3/gamelogo/2026/i1743110837.jpg",
-      "release": "2027-01-07",
+      "release": "2027-01-08",
       "precision": "day",
       "region": "",
       "genre": "",
@@ -96,7 +96,7 @@
       "precision": "day",
       "region": "",
       "genre": "",
-      "platform": "PC, PS, SWITCH",
+      "platform": "PS, SWITCH",
       "subculture": false,
       "verified": true
     },
@@ -199,12 +199,12 @@
       "verified": true
     },
     {
-      "title": "키캡 키캡!",
-      "url": "https://www.inven.co.kr/webzine/calendar/game/14267",
+      "title": "보이드 다이버",
+      "url": "https://www.inven.co.kr/webzine/calendar/game/13678",
       "source": "INVEN",
       "category": "출시 확정",
-      "image": "https://static.inven.co.kr/column/webzine3/gamelogo/2026/i1987885765.jpg",
-      "release": "2027-01-19",
+      "image": "https://static.inven.co.kr/column/webzine3/gamelogo/2026/i1748606859.jpg",
+      "release": "2027-01-20",
       "precision": "day",
       "region": "",
       "genre": "",
@@ -213,11 +213,11 @@
       "verified": true
     },
     {
-      "title": "보이드 다이버",
-      "url": "https://www.inven.co.kr/webzine/calendar/game/13678",
+      "title": "키캡 키캡!",
+      "url": "https://www.inven.co.kr/webzine/calendar/game/14267",
       "source": "INVEN",
       "category": "출시 확정",
-      "image": "https://static.inven.co.kr/column/webzine3/gamelogo/2026/i1748606859.jpg",
+      "image": "https://static.inven.co.kr/column/webzine3/gamelogo/2026/i1987885765.jpg",
       "release": "2027-01-20",
       "precision": "day",
       "region": "",
@@ -241,11 +241,11 @@
       "verified": true
     },
     {
-      "title": "롤러코스터 타이쿤 원더웍스",
-      "url": "https://www.inven.co.kr/webzine/calendar/game/14421",
+      "title": "유주얼 준",
+      "url": "https://www.inven.co.kr/webzine/calendar/game/14441",
       "source": "INVEN",
       "category": "출시 확정",
-      "image": "https://static.inven.co.kr/column/webzine3/gamelogo/2026/i1769330047.jpg",
+      "image": "https://static.inven.co.kr/column/webzine3/gamelogo/2026/i1288832472.jpg",
       "release": "2027-01-21",
       "precision": "day",
       "region": "",
@@ -269,11 +269,11 @@
       "verified": true
     },
     {
-      "title": "애리조나 선샤인",
-      "url": "https://www.inven.co.kr/webzine/calendar/game/13747",
+      "title": "롤러코스터 타이쿤 원더웍스",
+      "url": "https://www.inven.co.kr/webzine/calendar/game/14421",
       "source": "INVEN",
       "category": "출시 확정",
-      "image": "https://static.inven.co.kr/column/webzine3/gamelogo/2026/i1440178309.jpg",
+      "image": "https://static.inven.co.kr/column/webzine3/gamelogo/2026/i1769330047.jpg",
       "release": "2027-01-22",
       "precision": "day",
       "region": "",
