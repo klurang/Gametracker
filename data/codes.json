@@ -152,7 +152,7 @@
       "code": "WITHCECILIA",
       "end": "",
       "expiryDate": "2027-01-01",
-      "active": true,
+      "active": false,
       "url": "https://gachafeed.moe/zzz/codes/",
       "source": "gachafeed",
       "note": ""
@@ -263,5 +263,5 @@
     }
   ],
   "mode": "rss",
-  "checked": "2027-01-01T05:08:50.112320+00:00"
+  "checked": "2027-01-01T15:08:49.819068+00:00"
 }
