@@ -90,36 +90,12 @@
       "preview": false
     },
     {
-      "id": "nikke-beaf159062a51f78d989",
-      "game": "nikke",
-      "type": "event",
-      "title": "주말 한정 FULL BURST DAY 이벤트",
-      "start": "2026-10-17T05:00",
-      "end": "2026-10-19T04:59",
-      "url": "https://game.naver.com/lounge/nikke/board/detail/8289927",
-      "source": "nikke-official",
-      "done": false,
-      "preview": false
-    },
-    {
       "id": "nikke-73e807c2a39a9f008aa2",
       "game": "nikke",
       "type": "event",
       "title": "협동작전",
       "start": "2026-10-23T12:00",
       "end": "2026-10-25T23:59",
-      "url": "https://game.naver.com/lounge/nikke/board/detail/8289927",
-      "source": "nikke-official",
-      "done": false,
-      "preview": false
-    },
-    {
-      "id": "nikke-bb0404d1759f83595aed",
-      "game": "nikke",
-      "type": "event",
-      "title": "주말 한정 FULL BURST DAY 이벤트",
-      "start": "2026-10-24T05:00",
-      "end": "2026-10-26T04:59",
       "url": "https://game.naver.com/lounge/nikke/board/detail/8289927",
       "source": "nikke-official",
       "done": false,
@@ -144,18 +120,6 @@
       "title": "VOLT TRIP",
       "start": "2026-10-29T07:00",
       "end": "2026-11-19T04:59",
-      "url": "https://game.naver.com/lounge/nikke/board/detail/8369216",
-      "source": "nikke-official",
-      "done": false,
-      "preview": false
-    },
-    {
-      "id": "nikke-531931ee05953c0580c9",
-      "game": "nikke",
-      "type": "event",
-      "title": "FULL BURST DAY 이벤트",
-      "start": "2026-10-29T07:00",
-      "end": "2026-11-08T04:59",
       "url": "https://game.naver.com/lounge/nikke/board/detail/8369216",
       "source": "nikke-official",
       "done": false,
@@ -221,18 +185,6 @@
       "title": "TRAIL MARKER 이벤트",
       "start": "2026-10-29T07:00",
       "end": "2026-11-19T04:59",
-      "url": "https://game.naver.com/lounge/nikke/board/detail/8369216",
-      "source": "nikke-official",
-      "done": false,
-      "preview": false
-    },
-    {
-      "id": "nikke-e669f9925baeb400a1f5",
-      "game": "nikke",
-      "type": "event",
-      "title": "Daily Bonus Reward",
-      "start": "2026-10-29T07:00",
-      "end": "2026-11-08T04:59",
       "url": "https://game.naver.com/lounge/nikke/board/detail/8369216",
       "source": "nikke-official",
       "done": false,
@@ -494,48 +446,12 @@
       "preview": false
     },
     {
-      "id": "nikke-b9ebb4f3752d6e492587",
-      "game": "nikke",
-      "type": "event",
-      "title": "주말 FULL BURST DAY 이벤트",
-      "start": "2026-12-12T05:00",
-      "end": "2026-12-14T04:59",
-      "url": "https://game.naver.com/lounge/nikke/board/detail/8527225",
-      "source": "nikke-official",
-      "done": false,
-      "preview": false
-    },
-    {
       "id": "nikke-795848736884a0bcf57d",
       "game": "nikke",
       "type": "event",
       "title": "협동작전",
       "start": "2026-12-18T12:00",
       "end": "2026-12-20T23:59",
-      "url": "https://game.naver.com/lounge/nikke/board/detail/8527225",
-      "source": "nikke-official",
-      "done": false,
-      "preview": false
-    },
-    {
-      "id": "nikke-5ce395183dac61841241",
-      "game": "nikke",
-      "type": "event",
-      "title": "주말 FULL BURST DAY 이벤트",
-      "start": "2026-12-19T05:00",
-      "end": "2026-12-21T04:59",
-      "url": "https://game.naver.com/lounge/nikke/board/detail/8527225",
-      "source": "nikke-official",
-      "done": false,
-      "preview": false
-    },
-    {
-      "id": "nikke-59cc4beb288fc4d2fa26",
-      "game": "nikke",
-      "type": "event",
-      "title": "주말 FULL BURST DAY 이벤트",
-      "start": "2026-12-26T05:00",
-      "end": "2026-12-28T04:59",
       "url": "https://game.naver.com/lounge/nikke/board/detail/8527225",
       "source": "nikke-official",
       "done": false,
@@ -648,30 +564,6 @@
       }
     },
     {
-      "id": "nikke-98fe9f4e5e259074c408",
-      "game": "nikke",
-      "type": "event",
-      "title": "신년 Daily Bonus Reward 이벤트",
-      "start": "2027-01-01T05:00",
-      "end": "2027-01-08T04:59",
-      "url": "https://game.naver.com/lounge/nikke/board/detail/8635323",
-      "source": "nikke-official",
-      "done": false,
-      "preview": false
-    },
-    {
-      "id": "nikke-a7ab5c8eb044f7f3a07e",
-      "game": "nikke",
-      "type": "event",
-      "title": "신년 FULL BURST DAY 이벤트",
-      "start": "2027-01-01T05:00",
-      "end": "2027-01-08T04:59",
-      "url": "https://game.naver.com/lounge/nikke/board/detail/8635323",
-      "source": "nikke-official",
-      "done": false,
-      "preview": false
-    },
-    {
       "id": "nikke-2fd427d0211cb67ef3dd",
       "game": "nikke",
       "type": "event",
@@ -681,7 +573,10 @@
       "url": "https://game.naver.com/lounge/nikke/board/detail/8635323",
       "source": "nikke-official",
       "done": false,
-      "preview": false
+      "preview": false,
+      "image": "https://video-phinf.pstatic.net/20261231_270/1798695743032CbXef_JPEG/bcBcruwif3_01.jpg",
+      "imageKind": "official-video-thumb",
+      "imageSource": "https://game.naver.com/lounge/nikke/board/detail/8648645"
     }
   ],
   "updateNotices": [

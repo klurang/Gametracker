@@ -26,7 +26,7 @@ PREVIEW=re.compile(r'(?:특별|프리뷰|예고)\s*(?:생)?방송')
 SKIP_BROADCAST=re.compile(r'교환 코드|요약|총정리|당첨|다시 보기|보상|D-DAY|D-\d',re.I)
 PICK=re.compile(r'Pick\s*Up\s*모집(?:\s*기간)?\s*안내',re.I)
 EXCLUDE=re.compile(r'코스튬|패스|스텝업|특별 모집|캐시 상점|\bpass\b|출석|로그인|\bLogin\b|복귀|충전|유료|STEP\s*UP|아카이브|스토리 라인|생일|상시|영구|웹\s*이벤트|커뮤니티|드롭스',re.I)
-REPEAT_EVENT=re.compile(r'시뮬레이션\s*룸\s*[-–—:：]?\s*오버클럭',re.I)
+REPEAT_EVENT=re.compile(r'시뮬레이션\s*룸\s*[-–—:：]?\s*오버클럭|\bFULL\s*BURST\s*DAY\b|\bDaily\s*Bonus\s*Reward\b',re.I)
 DATE=r'(?:(20\d\d)\s*[년/.-]\s*)?(\d{1,2})\s*(?:월|[/.-])\s*(\d{1,2})\s*일?\s*(?:\([월화수목금토일]\))?'
 CLOCK=r'(\d{1,2}):(\d{2})(?::\d{2})?'
 def clean(s):return re.sub(r'\s+',' ',html.unescape(str(s)).replace('\u200b','').replace('’',"'")).strip()
@@ -38,6 +38,12 @@ def image_url(src):
 def safe_image(src,w,h):
     if not w or not h or w<800 or abs(w/h-16/9)>0.04:return ''
     return image_url(src)
+def safe_video_thumbnail(src,w,h):
+    u=up.urlsplit(src or '')
+    if u.scheme!='https' or u.hostname!='video-phinf.pstatic.net' or u.username or u.password:return ''
+    if not w or not h or w<800 or abs(w/h-16/9)>0.04:return ''
+    if not re.search(r'\.(?:jpg|jpeg|png|webp)$',u.path,re.I):return ''
+    return up.urlunsplit((u.scheme,u.netloc,u.path,'',''))
 def long_image(src,w,h):
     if not w or not h or w<800 or h<2*w or w*h>40_000_000:return ''
     return image_url(src)
@@ -90,7 +96,7 @@ def source(item):
     if item.get('user',{}).get('userRoleCode')!='game_manager':return None
     if f.get('loungeId')!='nikke':return None
     doc=json.loads(f['contents'])['document']
-    parts=[];images=[];long_images=[];image_count=0
+    parts=[];images=[];long_images=[];video_thumbnails=[];image_count=0
     for c in doc['components']:
         if c.get('@ctype')=='text':
             for p in c.get('value',[]):
@@ -103,7 +109,11 @@ def source(item):
             name=clean(c.get('fileName',''))
             if url:images.append((name,url))
             elif (url:=long_image(src,w,h)):long_images.append((name,url))
-    return dict(id=f['feedId'],title=clean(f['title']),date=dt.datetime.strptime(f['createdDate'][:8],'%Y%m%d').date(),created=dt.datetime.strptime(f['createdDate'][:14],'%Y%m%d%H%M%S').replace(tzinfo=KST).isoformat(),lines=parts,images=images,long_images=long_images,image_count=image_count,url=BOARD+str(f['feedId']))
+        elif c.get('@ctype')=='video':
+            thumb=c.get('thumbnail') or {}
+            url=safe_video_thumbnail(thumb.get('src'),c.get('originalWidth',0),c.get('originalHeight',0))
+            if url:video_thumbnails.append(url)
+    return dict(id=f['feedId'],title=clean(f['title']),date=dt.datetime.strptime(f['createdDate'][:8],'%Y%m%d').date(),created=dt.datetime.strptime(f['createdDate'][:14],'%Y%m%d%H%M%S').replace(tzinfo=KST).isoformat(),lines=parts,images=images,long_images=long_images,video_thumbnails=video_thumbnails,image_count=image_count,url=BOARD+str(f['feedId']))
 def date_at(m,anchor):
     y=int(m[1] or anchor.year);mo,day=int(m[2]),int(m[3])
     if not m[1]:
@@ -146,6 +156,12 @@ def art(row,post,*,single=False,kind='official-card'):
         row.update(image=picked,imageKind=kind,imageSource=post['url'])
         if kind=='official-card':row.pop('reusedOfficialArt',None)
         row.pop('_longArt',None)
+    elif row['type']=='event' and name=='협동작전' and single and '협동작전' in token(post['title']) and len(post.get('video_thumbnails',[]))==1 and (not row.get('image') or row.get('imageKind')=='official-video-thumb'):
+        # The official boss thumbnail is round-specific. Never reuse an earlier round.
+        spans={v for line in post['lines'] if (v:=period(line,post['date']))}
+        if (row['start'],row['end']) in spans:
+            row.update(image=post['video_thumbnails'][0],imageKind='official-video-thumb',imageSource=post['url'])
+            row.pop('_longArt',None)
     elif row['type']=='event' and not row.get('image'):
         long=post.get('long_images',[])
         candidates=[u for n,u in long if name in token(n)]
@@ -362,7 +378,13 @@ def test():
     assert period('2026년 12월 31일(목) 점검 완료 후 ~ 2027년 1월 21일(목) 4:59:59',d,('2026-12-31T11:00','2026-12-31T18:00'))==('2026-12-31T18:00','2027-01-21T04:59')
     assert REPEAT_EVENT.search('시뮬레이션 룸 - 오버클럭 모드(시즌 11)')
     assert REPEAT_EVENT.search('시뮬레이션 룸 – 오버클럭 모드(시즌 12)')
-    assert not REPEAT_EVENT.search('신년 FULL BURST DAY 이벤트')
+    assert REPEAT_EVENT.search('신년 FULL BURST DAY 이벤트')
+    assert REPEAT_EVENT.search('신년 Daily Bonus Reward 이벤트')
+    assert REPEAT_EVENT.search('주말 한정 FULL BURST DAY 이벤트')
+    assert not REPEAT_EVENT.search('협동작전')
+    assert safe_video_thumbnail('https://video-phinf.pstatic.net/a.jpg',1920,1080)
+    assert not safe_video_thumbnail('https://example.com/a.jpg',1920,1080)
+    assert not safe_video_thumbnail('https://video-phinf.pstatic.net/a.jpg',1080,1920)
     assert long_image('https://nng-phinf.pstatic.net/a',2000,6800)
     assert not long_image('https://nng-phinf.pstatic.net/a',1920,1080)
     assert not long_image('https://nng-phinf.pstatic.net/a',800,1200)
