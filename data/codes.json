@@ -234,8 +234,21 @@
       "url": "https://gachafeed.moe/nte/codes/",
       "source": "gachafeed",
       "note": ""
+    },
+    {
+      "id": "gf-cf88d61798df1cd0db68",
+      "game": "nikke",
+      "type": "code",
+      "title": "REBORNINTOLIGHT",
+      "code": "REBORNINTOLIGHT",
+      "end": "",
+      "expiryDate": "2027-01-21",
+      "active": true,
+      "url": "https://gachafeed.moe/nikke/codes/",
+      "source": "gachafeed",
+      "note": ""
     }
   ],
   "mode": "rss",
-  "checked": "2026-12-31T22:08:42.412652+00:00"
+  "checked": "2027-01-01T01:08:42.060390+00:00"
 }
