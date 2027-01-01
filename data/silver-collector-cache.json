@@ -1,6 +1,12 @@
 {
   "schema": 4,
   "cards": {
+    "38c032cf2893c48eb2613e3de128fa6a1617a5dacc4922d789702d8cd8e9bcfa": {
+      "id": "414",
+      "title": "「가벼운 여행 가이드」 이벤트 안내",
+      "date": "2026-12-31",
+      "checked": 1798809869.8822381
+    },
     "187fedebd0ba9433ce68028dafd97eeaa05723777f5f72dcb6e6991e3ef02f8d": {
       "id": "450",
       "title": "1.0 버전 알려진 문제 안내-2026/12/31",
@@ -54,15 +60,58 @@
       "title": "「그녀의 마음, 용광로」 기간 한정 독백 오프닝",
       "date": "2026-12-14",
       "checked": 1798791870.7101207
-    },
-    "38c032cf2893c48eb2613e3de128fa6a1617a5dacc4922d789702d8cd8e9bcfa": {
-      "id": "414",
-      "title": "「가벼운 여행 가이드」 이벤트 안내",
-      "date": "2026-12-31",
-      "checked": 1798788257.8314471
     }
   },
   "details": {
+    "244": {
+      "checked": 1798809870.5600684,
+      "rows": [
+        {
+          "id": "silver-146a13a5dd7e825b804f",
+          "game": "silver",
+          "type": "update",
+          "title": "1.0 버전 정식 출시",
+          "start": "2026-12-14T12:00",
+          "end": "",
+          "url": "https://silverpalace.elementagames.com/ko-kr/newsDetail?id=244",
+          "source": "silver-official",
+          "code": "",
+          "note": "",
+          "done": false,
+          "preview": false
+        }
+      ],
+      "hints": [],
+      "scopedTags": true,
+      "releaseChecked": true,
+      "parserVersion": 2
+    },
+    "414": {
+      "checked": 1798809870.347785,
+      "rows": [
+        {
+          "id": "silver-774920daa20ccceb27fb",
+          "game": "silver",
+          "type": "event",
+          "title": "가벼운 여행 가이드",
+          "start": "2026-12-31T05:00",
+          "end": "2027-01-14T04:59",
+          "url": "https://silverpalace.elementagames.com/ko-kr/newsDetail?id=414",
+          "source": "silver-official",
+          "code": "",
+          "note": "",
+          "done": false,
+          "preview": false,
+          "image": "https://s.elementagames.com/official/image/20261230/194b704384174bba93c7711bd60abb30.jpg",
+          "imageSource": "https://silverpalace.elementagames.com/ko-kr/newsDetail?id=414",
+          "imageKind": "official-card"
+        }
+      ],
+      "hints": [],
+      "scopedTags": true,
+      "releaseChecked": true,
+      "parserVersion": 2
+    },
     "450": {
       "checked": 1798799069.3208113,
       "rows": [],
@@ -176,55 +225,6 @@
           "taskEligible": false,
           "image": "https://s.elementagames.com/official/image/20261209/695f90b569ae4765aa27d301ed882013.png",
           "imageSource": "https://silverpalace.elementagames.com/ko-kr/newsDetail?id=306",
-          "imageKind": "official-card"
-        }
-      ],
-      "hints": [],
-      "scopedTags": true,
-      "releaseChecked": true,
-      "parserVersion": 2
-    },
-    "244": {
-      "checked": 1798788258.9659169,
-      "rows": [
-        {
-          "id": "silver-146a13a5dd7e825b804f",
-          "game": "silver",
-          "type": "update",
-          "title": "1.0 버전 정식 출시",
-          "start": "2026-12-14T12:00",
-          "end": "",
-          "url": "https://silverpalace.elementagames.com/ko-kr/newsDetail?id=244",
-          "source": "silver-official",
-          "code": "",
-          "note": "",
-          "done": false,
-          "preview": false
-        }
-      ],
-      "hints": [],
-      "scopedTags": true,
-      "releaseChecked": true,
-      "parserVersion": 2
-    },
-    "414": {
-      "checked": 1798788258.6827357,
-      "rows": [
-        {
-          "id": "silver-774920daa20ccceb27fb",
-          "game": "silver",
-          "type": "event",
-          "title": "가벼운 여행 가이드",
-          "start": "2026-12-31T05:00",
-          "end": "2027-01-14T04:59",
-          "url": "https://silverpalace.elementagames.com/ko-kr/newsDetail?id=414",
-          "source": "silver-official",
-          "code": "",
-          "note": "",
-          "done": false,
-          "preview": false,
-          "image": "https://s.elementagames.com/official/image/20261230/194b704384174bba93c7711bd60abb30.jpg",
-          "imageSource": "https://silverpalace.elementagames.com/ko-kr/newsDetail?id=414",
           "imageKind": "official-card"
         }
       ],
