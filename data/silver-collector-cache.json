@@ -1,6 +1,12 @@
 {
   "schema": 4,
   "cards": {
+    "187fedebd0ba9433ce68028dafd97eeaa05723777f5f72dcb6e6991e3ef02f8d": {
+      "id": "450",
+      "title": "1.0 버전 알려진 문제 안내-2026/12/31",
+      "date": "2026-12-31",
+      "checked": 1798874655.4074953
+    },
     "811ca19e99d1848f21d4b907011256dbdca2ef79f1b93b8a71b911e939784366": {
       "id": "230",
       "title": "<실버 팰리스> 정식 출시 프리뷰 특별 방송 정보 총정리",
@@ -54,15 +60,17 @@
       "title": "「가벼운 여행 가이드」 이벤트 안내",
       "date": "2026-12-31",
       "checked": 1798860248.5445173
-    },
-    "187fedebd0ba9433ce68028dafd97eeaa05723777f5f72dcb6e6991e3ef02f8d": {
-      "id": "450",
-      "title": "1.0 버전 알려진 문제 안내-2026/12/31",
-      "date": "2026-12-31",
-      "checked": 1798849461.5361817
     }
   },
   "details": {
+    "450": {
+      "checked": 1798874655.8175461,
+      "rows": [],
+      "hints": [],
+      "scopedTags": true,
+      "releaseChecked": true,
+      "parserVersion": 2
+    },
     "27": {
       "checked": 1798867467.328619,
       "rows": [],
@@ -224,19 +232,11 @@
       "scopedTags": true,
       "releaseChecked": true,
       "parserVersion": 2
-    },
-    "450": {
-      "checked": 1798849461.8299463,
-      "rows": [],
-      "hints": [],
-      "scopedTags": true,
-      "releaseChecked": true,
-      "parserVersion": 2
     }
   },
   "ocr": {
     "4270e088090da26768d9996151767c5689abd4db7596a84bd7dd84c8cf6990e5": {
-      "checked": 1798849470.3482387,
+      "checked": 1798874661.9941747,
       "rows": []
     }
   }
